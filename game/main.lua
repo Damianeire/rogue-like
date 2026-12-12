@@ -249,3 +249,16 @@ function love.keyreleased(key) Input.keyreleased(key) end
 function love.gamepadpressed(_, button) Input.gamepadpressed(button) end
 function love.gamepadreleased(_, button) Input.gamepadreleased(button) end
 function love.gamepadaxis(_, axis, value) Input.gamepadaxis(axis, value) end
+
+-- raw joystick fallback (pads SDL doesn't know as gamepads)
+function love.joystickpressed(js, button) if not js:isGamepad() then Input.rawpressed(button) end end
+function love.joystickreleased(js, button) if not js:isGamepad() then Input.rawreleased(button) end end
+function love.joystickhat(js, _, direction) if not js:isGamepad() then Input.hat(direction) end end
+function love.joystickaxis(js, axis, value)
+  if js:isGamepad() then return end
+  if axis == 1 then Input.gamepadaxis("leftx", value) elseif axis == 2 then Input.gamepadaxis("lefty", value) end
+end
+function love.joystickadded(js)
+  print(("joystick added: %s gamepad=%s guid=%s buttons=%d hats=%d axes=%d"):format(
+    js:getName(), tostring(js:isGamepad()), js:getGUID(), js:getButtonCount(), js:getHatCount(), js:getAxisCount()))
+end

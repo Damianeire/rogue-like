@@ -1,0 +1,7 @@
+libtheoradec_1.0 {
+  global:
+    th_comment_clear; th_comment_init; th_info_init; th_info_clear; th_setup_free;
+    th_decode_alloc; th_decode_free; th_decode_ctl; th_decode_headerin;
+    th_decode_packetin; th_decode_ycbcr_out; th_granule_time;
+  local: *;
+};

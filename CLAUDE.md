@@ -1,7 +1,9 @@
 # Dungeon Primetime: instructions for Claude
 
 Dungeon Primetime is a turn-based roguelike dungeon crawler for the **TrimUI Smart Pro**
-(1280x720, Allwinner A133P, gamepad only), run through **PortMaster** with **LOVE 11.5**.
+(1280x720, Allwinner A133P, gamepad only, **stock TrimUI firmware**). It ships as a
+self-contained app for the SD card's `Apps` folder with a bundled **LOVE 11.5** ARM runtime
+(`trimui/`), plus a PortMaster package (`port/`) for other firmwares.
 Theme: a dungeon run as an intergalactic TV game show, with a snarky AI host (VOX),
 sarcastic achievements, Fan Boxes (loot boxes) and a live viewer count.
 
@@ -36,7 +38,10 @@ game/                LOVE game folder (main.lua, conf.lua)
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        bot plays N seeded games; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
+tools/build_trimui.sh  build dist/DungeonPrimetime-TrimUI.zip (the one the owner uses)
 tools/build_port.sh  build dist/dungeonprimetime.zip for PortMaster
+trimui/              TrimUI app launcher, config.json, icon, bundled ARM LOVE runtime
+                     (runtime/ is vendored; don't modify unless you know why)
 port/                PortMaster launcher, port.json, README
 BACKLOG.md           ordered work queue
 CHANGELOG.md         one entry per night, newest first
@@ -62,6 +67,7 @@ Each night you are run unattended. Work steadily for the whole session; aim to c
 5. Verify:
    - `luajit tests/run.lua` passes
    - `luajit tests/sim.lua 100` passes (no crashes). Note the balance numbers.
+   - `tools/build_trimui.sh` succeeds.
    - Screenshot every screen you changed: `tools/screenshot.sh /tmp/x.png <mode> <turns> <seed>`
      and **look at the PNG** with the Read tool. Fix anything ugly, overlapping or clipped.
 6. Tick the item in BACKLOG.md (`- [x]`). If fewer than 10 unchecked items remain,
@@ -78,6 +84,12 @@ Each night you are run unattended. Work steadily for the whole session; aim to c
 9. Commit with a clear message and push to `main`. CI rebuilds the `latest` release
    (dist zip) on every push.
 10. Repeat from step 3 while you have time.
+
+## Controls on the device
+
+On stock TrimUI firmware SDL may expose the pad as a raw joystick rather than a gamepad.
+`src/ui/input.lua` handles both (raw mapping in `Input.RAW`, D-pad via hat). If the owner
+reports a wrong button, `Apps/DungeonPrimetime/log.txt` logs every raw button number.
 
 ## Balance targets (from `tests/sim.lua 100`)
 

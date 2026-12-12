@@ -14,4 +14,6 @@ function love.conf(t)
   t.modules.physics = false
   t.modules.video = false
   t.modules.touch = false
+  -- test harnesses without input devices (e.g. emulated ARM runs) set DP_NOJOYSTICK=1
+  if os.getenv("DP_NOJOYSTICK") == "1" then t.modules.joystick = false end
 end

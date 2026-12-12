@@ -83,6 +83,33 @@ function Input.gamepadreleased(button)
   if b then release(b, "pad") end
 end
 
+-- Raw joystick fallback for when SDL doesn't recognise the pad as a gamepad
+-- (e.g. TrimUI stock firmware). LOVE button numbers are SDL index + 1.
+-- TrimUI Smart Pro layout: B=0 A=1 Y=2 X=3 L1=4 R1=5 SELECT=6 START=7 MENU=8 (SDL indices).
+Input.RAW = { [2] = "a", [1] = "b", [4] = "x", [3] = "y", [7] = "select", [8] = "start", [9] = "start" }
+
+function Input.rawpressed(button)
+  local b = Input.RAW[button]
+  print("joystick button " .. tostring(button) .. " -> " .. tostring(b))
+  if b then press(b, "pad") end
+end
+
+function Input.rawreleased(button)
+  local b = Input.RAW[button]
+  if b then release(b, "pad") end
+end
+
+local HAT = { u = { "up" }, d = { "down" }, l = { "left" }, r = { "right" },
+  lu = { "left", "up" }, ld = { "left", "down" }, ru = { "right", "up" }, rd = { "right", "down" }, c = {} }
+function Input.hat(direction)
+  local want = {}
+  for _, d in ipairs(HAT[direction] or {}) do want[d] = true end
+  for _, d in ipairs({ "up", "down", "left", "right" }) do
+    local has = Input.sources[d] and Input.sources[d].hat
+    if want[d] and not has then press(d, "hat") elseif not want[d] and has then release(d, "hat") end
+  end
+end
+
 local stick = { x = 0, y = 0 }
 function Input.gamepadaxis(axis, value)
   if axis == "leftx" then stick.x = value elseif axis == "lefty" then stick.y = value else return end

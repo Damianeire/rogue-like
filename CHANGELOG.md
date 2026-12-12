@@ -9,6 +9,7 @@
 - 17 achievements, most of which reward Bronze, Silver or Gold Fan Boxes.
 - Live viewer count, floor timer ("BREAK"): when it runs out, extra monsters are sent in.
 - Pixel art tiles and sprites at 3x scale, made for the 1280x720 screen.
+- Ships as a self-contained TrimUI app (Apps folder, no PortMaster needed) with LOVE bundled.
 - Try it: Start on the title screen shows the controls. Start in game opens the pause menu
   (swap A/B lives there).
 Sim: median floor 7, p90 8, died 150/150.
