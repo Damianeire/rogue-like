@@ -8,5 +8,6 @@ The nightly run reads this file first and acts on new notes before anything else
 ## Handled
 - Needs a level map. (queued as top backlog item, 12 Dec)
 - Too easy: reached floor 5 on the first run. (queued: difficulty retune, 12 Dec)
+- Make it harder through tougher monsters only; keep tonics, healing and the timer as they are. A dumb autopilot should die; a clever one should survive about 80% of the time. Do it well, not quickly; spilling into another night is fine. (queued: two benchmark bots + monster-only retune, 12 Dec)
 - Sometimes there are no walls; there should always be walls. (fixed in v0.1.1: side walls were drawn almost black)
 - Level bosses. (queued: floor bosses every third floor, 12 Dec)

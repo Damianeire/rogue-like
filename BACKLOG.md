@@ -13,11 +13,30 @@ Do these first, in this order, before Phase 1.
   screen (about 180x108 px, semi-transparent, just explored tiles + player + stairs) with a
   pause menu option to hide it. Add a unit-testable helper in core that returns the explored
   tile grid so the renderer stays dumb.
-- [ ] **Make it harder.** The owner reached floor 5 without trouble on his first run. Retune so a
-  careful human finds floors 3 to 5 genuinely dangerous: more and tougher monsters per floor,
-  monsters that hit harder as depth grows, fewer Healing Tonics (and tonics heal less), slower
-  natural regen, shorter floor timer. New simulator target: **bot median death floor 3 to 4,
-  p90 at most 6** (update the target in CLAUDE.md). Mention the new numbers in the changelog.
+- [ ] **Two benchmark bots: dumb and clever.** The simulator currently has one middling bot.
+  Replace it with two, selectable with `luajit tests/sim.lua 200 --bot dumb|clever`:
+  - *Dumb bot*: explores and fights whatever it meets head-on, takes the stairs as soon as it
+    sees them, never retreats, only drinks a tonic when nearly dead, ignores Fizzy Courage,
+    coupons and floor plans. Plays like someone mashing buttons.
+  - *Clever bot*: plays like a careful, experienced roguelike player using only information
+    the player has (seen tiles, visible monsters, its own inventory; no omniscient map, no
+    peeking at RNG). Fights in corridors and doorways rather than open rooms, retreats and
+    rests out of sight when hurt, drinks tonics at sensible thresholds, saves Fizzy Courage
+    for tough monsters and bosses, uses a Teleport Coupon to escape a fight it is losing,
+    equips upgrades, explores enough to find loot but leaves before the timer runs out, and
+    avoids waking monsters it doesn't need to fight.
+  - Sim output reports both bots side by side: % of runs that reach floor 10, median and p90
+    death floor, top killers, boss kills.
+  - Take time over the clever bot: it is the yardstick for every future balance change.
+- [ ] **Make it harder, through monsters only.** The owner reached floor 5 easily on his first run.
+  Make the monsters tougher (more per floor, better stats as depth grows, smarter behaviour such
+  as some monsters keeping their distance or ganging up, more varied threats). Do NOT reduce
+  Healing Tonics, tonic strength, natural healing or the floor timer: those stay as they are.
+  Targets (200+ seeded runs each, benchmark = reaching floor 10):
+  - Clever bot reaches floor 10 in about **80%** of runs (75 to 85% is fine).
+  - Dumb bot reaches floor 10 in **under 10%** of runs; most of its deaths on floors 3 to 6.
+  Iterate carefully: change a few numbers, run both bots, record the results in the changelog.
+  It's fine for this to take more than one night. Do it well rather than quickly.
 - [ ] **Floor bosses.** Every third floor (3, 6, 9, ...) has a boss guarding the stairs room.
   The stairs are sealed (shown as a locked hatch sprite) until the boss is dead. Bosses are
   original show characters with their own 16x16 sprite (drawn at 2x2 tiles if it looks good),
@@ -25,8 +44,8 @@ Do these first, in this order, before Phase 1.
   each (e.g. a charge that hits from 2 tiles, summoning two minions, a stunning shout), a VOX
   intro line when first seen, and a guaranteed Silver/Gold Fan Box drop. At least three
   bosses, cycling with more HP each time. Add achievements for the first boss kill and for
-  killing a boss without drinking a tonic on that floor. The bot must still be able to beat
-  them sometimes (sim: boss kills should appear in the stats output).
+  killing a boss without drinking a tonic on that floor. Bosses must keep the clever bot at
+  roughly the 80% floor-10 target above; re-tune after adding them.
 
 ## Phase 1: Handheld essentials and game feel
 

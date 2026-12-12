@@ -55,8 +55,9 @@ apt-get install -y luajit love xvfb zip     # love may print a dpkg error; it st
 
 ## The nightly routine
 
-Each night you are run unattended. Work steadily for the whole session; aim to complete
-**two or three backlog items**, more if they're small.
+Each night you are run unattended. Work steadily for the whole session. Quality beats
+quantity: finishing one item properly is better than rushing three. Unfinished work that
+isn't solid stays out of main (keep it on a branch, e.g. `wip/<item>`, and pick it up next night).
 
 1. `git pull`. Read `FEEDBACK.md` first, then `BACKLOG.md` and the latest `CHANGELOG.md` entry.
    Anything new in FEEDBACK.md comes from the owner after playing: it outranks the backlog.
@@ -94,12 +95,23 @@ On stock TrimUI firmware SDL may expose the pad as a raw joystick rather than a 
 `src/ui/input.lua` handles both (raw mapping in `Input.RAW`, D-pad via hat). If the owner
 reports a wrong button, `Apps/DungeonPrimetime/log.txt` logs every raw button number.
 
-## Balance targets (from `tests/sim.lua 100`)
+## Balance targets (from `tests/sim.lua`)
 
-The bot is a cautious beginner. Target: **median death floor 3 to 4**, p90 at most 6 (the owner found v0.1 too easy).
-A human should usually do a few floors better than the bot. If a change pushes the
-median outside the range, tune numbers (monster stats, item weights, timer) in the same
-night and mention it in the changelog.
+Difficulty is measured with two benchmark bots (see BACKLOG.md until they exist), over at
+least 200 seeded runs each, with "survive" meaning reaching floor 10:
+
+- **Clever bot** (plays like a careful, experienced player, with no cheating): reaches floor 10
+  in about **80%** of runs (75 to 85%).
+- **Dumb bot** (charges everything, never retreats, barely uses items): reaches floor 10 in
+  **under 10%** of runs.
+
+Difficulty comes from the monsters (numbers, stats, behaviour, bosses). Do not make the game
+harder by cutting healing: tonic frequency and strength, natural regen and the floor timer
+are deliberately generous. The owner prefers careful, well-tested balance over fast changes;
+taking several nights over a balance item is fine.
+
+If a change moves either bot outside its target, re-tune in the same night or revert, and
+record both bots' numbers in the changelog.
 
 ## Style of the show
 
