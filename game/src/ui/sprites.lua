@@ -1,0 +1,554 @@
+-- 16x16 pixel art stored as text so it can be edited (and diffed) like code.
+-- '.' is transparent; every other character is a palette key.
+-- Palette based on Sweetie 16 by GrafxKid, plus a few extras.
+
+local S = {}
+
+S.palette = {
+  k = { 0x1a, 0x1c, 0x2c }, -- outline
+  K = { 0x33, 0x3c, 0x57 }, -- dark stone
+  g = { 0x56, 0x6c, 0x86 }, -- grey
+  G = { 0x94, 0xb0, 0xc2 }, -- light grey
+  w = { 0xf4, 0xf4, 0xf4 }, -- white
+  r = { 0xb1, 0x3e, 0x53 }, -- red
+  R = { 0xef, 0x7d, 0x57 }, -- orange
+  y = { 0xff, 0xcd, 0x75 }, -- yellow
+  l = { 0xa7, 0xf0, 0x70 }, -- light green
+  e = { 0x38, 0xb7, 0x64 }, -- green
+  E = { 0x25, 0x71, 0x79 }, -- teal
+  b = { 0x29, 0x36, 0x6f }, -- dark blue
+  B = { 0x3b, 0x5d, 0xc9 }, -- blue
+  c = { 0x41, 0xa6, 0xf6 }, -- light blue
+  C = { 0x73, 0xef, 0xf7 }, -- cyan
+  p = { 0x5d, 0x27, 0x5d }, -- purple
+  m = { 0xc8, 0x37, 0x8c }, -- magenta
+  n = { 0x7a, 0x4a, 0x2a }, -- brown
+  N = { 0xb0, 0x70, 0x3c }, -- light brown
+  s = { 0xe8, 0xb7, 0x96 }, -- skin
+  f = { 0x3b, 0x41, 0x60 }, -- floor
+  F = { 0x4b, 0x52, 0x76 }, -- floor highlight
+  d = { 0x2b, 0x2f, 0x47 }, -- floor grout
+}
+
+local D = {}
+S.data = D
+
+D.floor = {
+  "FffffffdFffffffd",
+  "fffffffdfffFfffd",
+  "ffFffffdfffffffd",
+  "fffffffdfffffffd",
+  "ffffdffdfffffffd",
+  "fffffffdffFffffd",
+  "fffffffdfffffffd",
+  "dddddddddddddddd",
+  "FffffffdFffffffd",
+  "fffffffdfffffdfd",
+  "fffFfffdfffffffd",
+  "fffffffdfffffffd",
+  "ffffffFdffFffffd",
+  "fffffffdfffffffd",
+  "fdfffffdfffffffd",
+  "dddddddddddddddd",
+}
+
+D.floor2 = {
+  "FffffffdFffffffd",
+  "fffffffdfffffffd",
+  "ffffEffdfffffffd",
+  "fffEeEfdffffffdd",
+  "ffffEffdfffffdfd",
+  "fffffffdffffdffd",
+  "fffffffdfffffffd",
+  "dddddddddddddddd",
+  "FffffffdFffffffd",
+  "fffffffdfffffffd",
+  "ffdffffdfffffffd",
+  "fffdfffdfffEfffd",
+  "ffffdffdffEeEffd",
+  "fffffffdfffffffd",
+  "fffffffdfffffffd",
+  "dddddddddddddddd",
+}
+
+D.wall = {
+  "GGGGGGGGGGGGGGGG",
+  "gggggggKgggggggK",
+  "gGgggggKgGgggggK",
+  "gggggggKgggggggK",
+  "KKKKKKKKKKKKKKKK",
+  "gggKgggggggKgggg",
+  "gggKgGgggggKgGgg",
+  "gggKgggggggKgggg",
+  "KKKKKKKKKKKKKKKK",
+  "gggggggKgggggggK",
+  "gGgggggKgGgggggK",
+  "gggggggKgggggggK",
+  "KKKKKKKKKKKKKKKK",
+  "gggKgggggggKgggg",
+  "gggKgggggggKgggg",
+  "kkkkkkkkkkkkkkkk",
+}
+
+-- a wall seen from above (used when another wall is directly below it)
+D.wall_top = {
+  "kkkkkkkkkkkkkkkk",
+  "kKkkkkkkkkkkkkkk",
+  "kkkkkkkkkkkKkkkk",
+  "kkkkkkbkkkkkkkkk",
+  "kkkkkkkkkkkkkkkk",
+  "kkkKkkkkkkkkkkKk",
+  "kkkkkkkkkkkkkkkk",
+  "kkkkkkkkkbkkkkkk",
+  "kkkkkkkkkkkkkkkk",
+  "kbkkkkkkkkkkkkkk",
+  "kkkkkkkKkkkkkkkk",
+  "kkkkkkkkkkkkkkkk",
+  "kkkkkkkkkkkkkbkk",
+  "kkkKkkkkkkkkkkkk",
+  "kkkkkkkkkkkKkkkk",
+  "kkkkkkkkkkkkkkkk",
+}
+
+D.stairs = {
+  "kkkkkkkkkkkkkkkk",
+  "kGGGGGGGGGGGGGGk",
+  "kggggggggggggggk",
+  "kKKKKKKKKKKKKKKk",
+  "kKKGGGGGGGGGGGGk",
+  "kKKggggggggggggk",
+  "kKKKKKKKKKKKKKKk",
+  "kKKKKGGGGGGGGGGk",
+  "kKKKKggggggggggk",
+  "kbbbbbbbbbbbbbbk",
+  "kbbbbbbGGGGGGGGk",
+  "kbbbbbbggggggggk",
+  "kddddddddddddddk",
+  "kddddddddddyyddk",
+  "kdddddddddyyyydk",
+  "kkkkkkkkkkkkkkkk",
+}
+
+D.player = {
+  "................",
+  "......kkkk......",
+  ".....kNNNNk.....",
+  "....kNNNNNNk....",
+  "....kssssssk....",
+  "....kskssksk....",
+  "....kssssssk....",
+  ".....kssssk.....",
+  "....kRRRRRRk....",
+  "...kRRRwwRRRk...",
+  "...ksRRwwRRsk...",
+  "...kskRRRRksk...",
+  ".....kRRRRk.....",
+  ".....kRkkRk.....",
+  ".....kbk.kbk....",
+  "....kkk...kkk...",
+}
+
+D.rat = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "...........kk...",
+  "....kkkkkkkGgk..",
+  "...kggggggggggk.",
+  "..kggggggggkgggk",
+  "..kgggggggggggrk",
+  "kkkgggggggggggk.",
+  "m.kgggggggggkk..",
+  ".mkkgkkkkgkk....",
+  "..m.k...k.......",
+  "................",
+  "................",
+}
+
+D.bat = {
+  "................",
+  "................",
+  "................",
+  "..k..........k..",
+  ".kpk..kkkk..kpk.",
+  "kpppk.kppk.kpppk",
+  "kppppkppppkppppk",
+  "kpppppwppwpppppk",
+  ".kppppprrpppppk.",
+  "..kpppkppkpppk..",
+  "...kkk.kk.kkk...",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+}
+
+D.intern = {
+  "................",
+  ".....kkkkk......",
+  "....kyyyyyk.....",
+  "...kyykyyykk....",
+  "....kssssk......",
+  "....ksrsrk......",
+  "....kssssk......",
+  ".....kssk.......",
+  "...kBBBBBBk.....",
+  "..kBBwBBBBBk.kk.",
+  "..kBBwBBBBBsskwk",
+  "..kBByBBBBBk.kk.",
+  "...kKKKKKKk.....",
+  "...kKKk.KKk.....",
+  "...kKKk.KKk.....",
+  "..kkkk..kkkk....",
+}
+
+D.slime = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "...kkllllllkk...",
+  "..kllwlllllllk..",
+  ".kllwllllllllek.",
+  ".klllkwlllkwllek",
+  "kllllkkllllkklek",
+  "klllllllllllllek",
+  "klllllrrrlllleek",
+  "kelllllllllleeek",
+  ".keeeeeeeeeeeek.",
+  "..kkkkkkkkkkkk..",
+}
+
+D.imp = {
+  "................",
+  "...k........k...",
+  "...kRk....kRk...",
+  "....krkkkkrk....",
+  "....krrrrrrk....",
+  "...kkryrryrk....",
+  "...gkrrrrrrk....",
+  "...gkrkkkkrk....",
+  "....kkrrrrkk....",
+  "..kKKKKKKKKk....",
+  ".krKKKKKKKKKrk..",
+  ".kr.kKKKKKKk.rk.",
+  "....kKKKKKKk....",
+  "....kKKkkKKk....",
+  "....krrk.krrk...",
+  "...kkkk..kkkk...",
+}
+
+D.golem = {
+  "................",
+  "....kkkkkkkk....",
+  "...kGGgGGgGGk...",
+  "..kGgGGGGGGgGGk.",
+  "..kGGckGGckGGGk.",
+  "..kGGGGGGGGGGGk.",
+  ".kGGgGGGGGGgGGGk",
+  ".kGGGkkkkkkGGGGk",
+  "kGgGGGGGGGGGGgGk",
+  "kGGGGgGGGGGgGGGk",
+  "kgGGGGGGGGGGGGgk",
+  "kGGGgGGGGGGgGGGk",
+  ".kGGGGGGGGGGGGk.",
+  ".kgGGkk..kkGGgk.",
+  ".kkkkk....kkkkk.",
+  "................",
+}
+
+D.troll = {
+  "....kkkkkkkk....",
+  "...keeeeeeeek...",
+  "..keeeeeeeeeek..",
+  "..kekkkkkkkkek..",
+  "..kekCkkkCkkek..",
+  "..keeeeeeeeeek..",
+  "..keewkkkkweek..",
+  ".kkkeeeeeeeekkk.",
+  "keekKKKKKKKKkeek",
+  "keekKKKwwKKKkeek",
+  "keekKKKKKKKKkeek",
+  "kkk.KKKKKKKK.kkk",
+  "....kKKKKKKk....",
+  "....kKKkkKKk....",
+  "....kKKk.kKKk...",
+  "...kkkkk.kkkkk..",
+}
+
+D.wisp = {
+  "......kkkk......",
+  "....kkyyyykk....",
+  "...kyywwwwyyk...",
+  "..kywwwwwwwwyk..",
+  "..kywwkwwkwwyk..",
+  "..kywwwwwwwwyk..",
+  "..kyywwrrwwyyk..",
+  "...kyywwwwyyk...",
+  "....kkyyyykk....",
+  ".....kyyyyk.....",
+  "......kyyk......",
+  ".....y.yy.y.....",
+  "....y..yy..y....",
+  ".......yy.......",
+  "......y..y......",
+  "................",
+}
+
+D.potion_red = {
+  "................",
+  "................",
+  "................",
+  "......kkkk......",
+  "......knnk......",
+  "......kGGk......",
+  "......kGGk......",
+  ".....kGGGGk.....",
+  "....kwrrrrrk....",
+  "...kwrrrrrrrk...",
+  "...krrrrrrrrk...",
+  "...krrRrrrrrk...",
+  "...krrrrrrrrk...",
+  "....krrrrrrk....",
+  ".....kkkkkk.....",
+  "................",
+}
+
+D.coupon = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "..kkkkkkkkkkkk..",
+  "..kyyyyyyyyyyk..",
+  ".kyyBByyyyyyyyk.",
+  "kyyyBByyyyyyyyyk",
+  ".kyyyyyRRRRRyyk.",
+  "kyyyyyyyyyyyyyyk",
+  ".kyyyyyRRRyyyyk.",
+  "..kyyyyyyyyyyk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+  "................",
+  "................",
+}
+
+D.floorplan = {
+  "................",
+  "................",
+  "...kkkkkkkkkk...",
+  "...kwwwwwwwwk...",
+  "...kwBBBBwBBk...",
+  "...kwBwwBwwBk...",
+  "...kwBwwBBBBk...",
+  "...kwBBwwwwBk...",
+  "...kwwBwwBBBk...",
+  "...kwBBBBBwBk...",
+  "...kwwwwwBwBk...",
+  "...kwBBBBBBBk...",
+  "...kwwwwwwwwk...",
+  "...kkkkkkkkkk...",
+  "................",
+  "................",
+}
+
+D.chair = {
+  "................",
+  "................",
+  "....kGGGGk......",
+  "....kGkkGk......",
+  "....kGGGGk......",
+  ".....kGk........",
+  ".....kGk........",
+  "....kGGGGGGGGk..",
+  "....kkkkkkkkkk..",
+  ".....kGk..kGk...",
+  "......kGkkGk....",
+  ".......kGGk.....",
+  "......kGkkGk....",
+  ".....kGk..kGk...",
+  "....kGk....kGk..",
+  "....kk......kk..",
+}
+
+D.micstand = {
+  "...........kkk..",
+  "..........kgGgk.",
+  "..........kGgGk.",
+  "..........kgGgk.",
+  "...........kkk..",
+  "..........kGk...",
+  ".........kGk....",
+  "........kGk.....",
+  ".......kGk......",
+  "......kGk.......",
+  ".....kGk........",
+  "....kGk.........",
+  "...kGk..........",
+  "..kKKKk.........",
+  ".kKKKKKk........",
+  "..kkkkk.........",
+}
+
+D.clipboard = {
+  "................",
+  "......kgggk.....",
+  "..kkkkkgggkkkk..",
+  "..kNNNNNNNNNNk..",
+  ".RkNwwwwwwwwNkR.",
+  "..kNwKKKKKwwNk..",
+  "..kNwwwwwwwwNk..",
+  ".RkNwKKKKwwwNkR.",
+  "..kNwwwwwwwwNk..",
+  "..kNwKKKKKKwNk..",
+  ".RkNwwwwwwwwNkR.",
+  "..kNwKKKwwwwNk..",
+  "..kNwwwwwwwwNk..",
+  "..kNNNNNNNNNNk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+}
+
+D.fireaxe = {
+  "..........kk....",
+  ".........krrk...",
+  "........krrrrk..",
+  ".......kGrrrrrk.",
+  "......kGGkrrrrk.",
+  ".....kNkk.krrk..",
+  "....kNk....kk...",
+  "...kNk..........",
+  "..kNk...........",
+  ".kNk............",
+  "kNk.............",
+  "kk..............",
+  "................",
+  "................",
+  "................",
+  "................",
+}
+
+D.vest = {
+  "................",
+  "................",
+  "....kk....kk....",
+  "...kyyk..kyyk...",
+  "..kyyyykkyyyyk..",
+  "..kyyyyyyyyyyk..",
+  "..kGGGGGGGGGGk..",
+  "..kyyyyyyyyyyk..",
+  "..kyyyyyyyyyyk..",
+  "..kGGGGGGGGGGk..",
+  "..kyyyyyyyyyyk..",
+  "..kyyyyyyyyyyk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+  "................",
+  "................",
+}
+
+D.jacket = {
+  "................",
+  "................",
+  "....kk....kk....",
+  "...kmmk..kmmk...",
+  "..kmmwmkkmmmmk..",
+  "..kmmmmmmmwmmk..",
+  ".kmmwmmmmmmmmmk.",
+  ".kmmmmmmmmmwmmk.",
+  ".kmkmmmwmmmmkmk.",
+  ".kmkmmmmmmwmkmk.",
+  ".kmkmwmmmmmmkmk.",
+  ".kmkmmmmmwmmkmk.",
+  ".kkkmmmmmmmmkkk.",
+  "...kkkkkkkkkk...",
+  "................",
+  "................",
+}
+
+D.riot = {
+  "................",
+  ".....kkkkkk.....",
+  "....kbbbbbbk....",
+  "...kbccccccbk...",
+  "...kbccccccbk...",
+  "...kbbbbbbbbk...",
+  "....kkkkkkkk....",
+  "..kBBBBBBBBBBk..",
+  ".kBBbBBBBBBbBBk.",
+  ".kBBbBwwwwBbBBk.",
+  ".kBBbBBBBBBbBBk.",
+  ".kkkbBBBBBBbkkk.",
+  "...kbBBBBBBbk...",
+  "...kbbbbbbbbk...",
+  "...kkkkkkkkkk...",
+  "................",
+}
+
+local BOX = {
+  "................",
+  "................",
+  ".....kk..kk.....",
+  "....kRRkkRRk....",
+  ".....kRRRRk.....",
+  "..kkkkkRRkkkkk..",
+  "..kXXXXRRXXXXk..",
+  "..kXXXXRRXXXXk..",
+  "..kkkkkRRkkkkk..",
+  "..kxxxxRRxxxxk..",
+  "..kxxxxRRxxxxk..",
+  "..kxxxxRRxxxxk..",
+  "..kxxxxRRxxxxk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+  "................",
+}
+
+local function recolor(rows, map)
+  local out = {}
+  for i, row in ipairs(rows) do
+    out[i] = (row:gsub(".", function(ch) return map[ch] or ch end))
+  end
+  return out
+end
+
+D.box_bronze = recolor(BOX, { X = "N", x = "n" })
+D.box_silver = recolor(BOX, { X = "w", x = "G", R = "B" })
+D.box_gold = recolor(BOX, { X = "y", x = "R", R = "r" })
+D.potion_yellow = recolor(D.potion_red, { r = "y", R = "w" })
+
+-- Build a single texture atlas. Requires LOVE; not called by tests.
+function S.buildAtlas()
+  local names = {}
+  for name in pairs(D) do names[#names + 1] = name end
+  table.sort(names)
+  local cols = 8
+  local rows = math.ceil(#names / cols)
+  local img = love.image.newImageData(cols * 16, rows * 16)
+  local quads = {}
+  for n, name in ipairs(names) do
+    local ox = ((n - 1) % cols) * 16
+    local oy = math.floor((n - 1) / cols) * 16
+    for y, row in ipairs(D[name]) do
+      for x = 1, 16 do
+        local ch = row:sub(x, x)
+        local c = S.palette[ch]
+        if c then img:setPixel(ox + x - 1, oy + y - 1, c[1] / 255, c[2] / 255, c[3] / 255, 1) end
+      end
+    end
+    quads[name] = { ox, oy }
+  end
+  local atlas = love.graphics.newImage(img)
+  atlas:setFilter("nearest", "nearest")
+  for name, o in pairs(quads) do
+    quads[name] = love.graphics.newQuad(o[1], o[2], 16, 16, atlas:getDimensions())
+  end
+  return atlas, quads
+end
+
+return S

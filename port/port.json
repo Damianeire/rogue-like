@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "name": "dungeonprimetime.zip",
+  "items": [
+    "DungeonPrimetime.sh",
+    "dungeonprimetime"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Dungeon Primetime",
+    "porter": [
+      "Damianeire"
+    ],
+    "desc": "A turn-based roguelike dungeon crawler staged as an intergalactic game show. Survive, entertain the viewers, unlock sarcastic achievements and open Fan Boxes.",
+    "inst": "Ready to run. No extra files needed.",
+    "genres": [
+      "rpg"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": [],
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ]
+  }
+}

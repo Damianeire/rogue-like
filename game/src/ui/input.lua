@@ -1,0 +1,128 @@
+-- Turns keyboard and gamepad input into abstract buttons:
+-- up, down, left, right, a, b, x, y, start, select.
+-- Directions auto-repeat while held. When a gamepad is connected the keyboard is
+-- ignored, so PortMaster's gptokeyb (which mirrors buttons as keys) can't double up.
+
+local Input = {}
+
+local KEYS = {
+  up = "up", down = "down", left = "left", right = "right",
+  z = "a", space = "a",
+  x = "b", backspace = "b",
+  c = "x", i = "x",
+  v = "y",
+  ["return"] = "start", escape = "start",
+  tab = "select",
+}
+
+local PAD = {
+  dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
+  a = "a", b = "b", x = "x", y = "y",
+  start = "start", back = "select", guide = "select",
+}
+
+local DIRECTIONS = { up = true, down = true, left = true, right = true }
+local REPEAT_DELAY, REPEAT_RATE = 0.22, 0.10
+local STICK_DEADZONE = 0.55
+
+Input.queue = {}
+Input.held = {}     -- button -> seconds held (directions only)
+Input.sources = {}  -- button -> { key=true, pad=true, stick=true }
+Input.swapAB = false
+
+local function padConnected()
+  if not love.joystick then return false end
+  for _, js in ipairs(love.joystick.getJoysticks()) do
+    if js:isGamepad() then return true end
+  end
+  return false
+end
+
+local function press(button, source)
+  if Input.swapAB then
+    if button == "a" then button = "b" elseif button == "b" then button = "a" end
+  end
+  if DIRECTIONS[button] then
+    Input.sources[button] = Input.sources[button] or {}
+    local wasHeld = next(Input.sources[button]) ~= nil
+    Input.sources[button][source] = true
+    if wasHeld then return end
+    Input.held[button] = 0
+  end
+  Input.queue[#Input.queue + 1] = button
+end
+
+local function release(button, source)
+  if Input.swapAB then
+    if button == "a" then button = "b" elseif button == "b" then button = "a" end
+  end
+  if DIRECTIONS[button] and Input.sources[button] then
+    Input.sources[button][source] = nil
+    if next(Input.sources[button]) == nil then Input.held[button] = nil end
+  end
+end
+
+function Input.keypressed(key)
+  if padConnected() then return end
+  local b = KEYS[key]
+  if b then press(b, "key") end
+end
+
+function Input.keyreleased(key)
+  local b = KEYS[key]
+  if b then release(b, "key") end
+end
+
+function Input.gamepadpressed(button)
+  local b = PAD[button]
+  if b then press(b, "pad") end
+end
+
+function Input.gamepadreleased(button)
+  local b = PAD[button]
+  if b then release(b, "pad") end
+end
+
+local stick = { x = 0, y = 0 }
+function Input.gamepadaxis(axis, value)
+  if axis == "leftx" then stick.x = value elseif axis == "lefty" then stick.y = value else return end
+  local want = {
+    left = stick.x < -STICK_DEADZONE, right = stick.x > STICK_DEADZONE,
+    up = stick.y < -STICK_DEADZONE, down = stick.y > STICK_DEADZONE,
+  }
+  for dir, on in pairs(want) do
+    local has = Input.sources[dir] and Input.sources[dir].stick
+    if on and not has then press(dir, "stick") elseif not on and has then release(dir, "stick") end
+  end
+end
+
+function Input.update(dt)
+  for button, t in pairs(Input.held) do
+    local nt = t + dt
+    if t < REPEAT_DELAY and nt >= REPEAT_DELAY then
+      Input.queue[#Input.queue + 1] = button
+      nt = REPEAT_DELAY
+    elseif t >= REPEAT_DELAY then
+      local before = math.floor((t - REPEAT_DELAY) / REPEAT_RATE)
+      local after = math.floor((nt - REPEAT_DELAY) / REPEAT_RATE)
+      if after > before then Input.queue[#Input.queue + 1] = button end
+    end
+    Input.held[button] = nt
+  end
+end
+
+-- Returns the next pressed button, or nil.
+function Input.pop()
+  return table.remove(Input.queue, 1)
+end
+
+function Input.clear()
+  Input.queue = {}
+end
+
+-- Stop auto-repeat (e.g. when a monster comes into view) until the direction is pressed again.
+function Input.cancelRepeat()
+  for b in pairs(Input.held) do Input.held[b] = -math.huge end
+end
+
+return Input

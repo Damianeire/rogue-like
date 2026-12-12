@@ -1,0 +1,244 @@
+local RNG = require("src.core.rng")
+local Map = require("src.core.map")
+local MapGen = require("src.core.mapgen")
+local FOV = require("src.core.fov")
+local Game = require("src.core.game")
+local Items = require("src.core.items")
+local Entities = require("src.core.entities")
+local Achievements = require("src.core.achievements")
+local Host = require("src.core.host")
+
+local T = Map.T
+local t = {}
+
+local function eq(a, b, msg)
+  if a ~= b then error((msg or "values differ") .. ": " .. tostring(a) .. " ~= " .. tostring(b), 2) end
+end
+
+function t.rng_is_deterministic()
+  local a, b = RNG.new(42), RNG.new(42)
+  for _ = 1, 100 do eq(a:next(), b:next()) end
+end
+
+function t.rng_int_stays_in_range()
+  local r = RNG.new(7)
+  local seenLo, seenHi = false, false
+  for _ = 1, 5000 do
+    local v = r:int(3, 9)
+    assert(v >= 3 and v <= 9 and v == math.floor(v), "out of range " .. v)
+    if v == 3 then seenLo = true end
+    if v == 9 then seenHi = true end
+  end
+  assert(seenLo and seenHi, "range ends never produced")
+end
+
+function t.mapgen_stairs_reachable_for_many_seeds()
+  for seed = 1, 300 do
+    local rng = RNG.new(seed)
+    local map, rooms, start, stairs = MapGen.generate(rng, 60, 36)
+    assert(#rooms >= 4, "too few rooms for seed " .. seed)
+    eq(map:get(stairs.x, stairs.y), T.STAIRS, "stairs tile")
+    local dist = map:distances(start.x, start.y)
+    assert(dist[map:idx(stairs.x, stairs.y)], "stairs unreachable for seed " .. seed)
+    -- border is solid wall
+    for x = 1, map.w do
+      eq(map:get(x, 1), T.WALL); eq(map:get(x, map.h), T.WALL)
+    end
+    for y = 1, map.h do
+      eq(map:get(1, y), T.WALL); eq(map:get(map.w, y), T.WALL)
+    end
+  end
+end
+
+function t.fov_sees_open_room_and_is_blocked_by_walls()
+  local map = Map.new(20, 20)
+  for y = 2, 19 do for x = 2, 19 do map:set(x, y, T.FLOOR) end end
+  for y = 2, 19 do map:set(10, y, T.WALL) end -- dividing wall
+  FOV.compute(map, 5, 10, 12, function(x, y) map:markVisible(x, y) end)
+  assert(map:isVisible(5, 10), "own tile")
+  assert(map:isVisible(8, 10), "open tile in room")
+  assert(map:isVisible(10, 10), "the wall itself")
+  assert(not map:isVisible(12, 10), "tile behind wall should be hidden")
+end
+
+function t.new_game_is_sane()
+  local g = Game.new(123)
+  eq(g.depth, 1)
+  assert(g.map:isWalkable(g.player.x, g.player.y), "player on floor")
+  assert(#g.monsters > 0, "has monsters")
+  assert(#g.items > 0, "has items")
+  assert(g.player.weapon and g.player.weapon.id == "chair", "starts with chair")
+  assert(#g.log > 0 and g.log[1].kind == "host", "host intro line")
+end
+
+function t.same_seed_same_game()
+  local Bot = require("src.core.bot")
+  local a, b = Game.new(99), Game.new(99)
+  for _ = 1, 200 do
+    if a.dead then break end
+    Bot.step(a); Bot.step(b)
+  end
+  eq(a.turn, b.turn, "turn")
+  eq(a.player.x, b.player.x, "x")
+  eq(a.player.hp, b.player.hp, "hp")
+  eq(a.depth, b.depth, "depth")
+end
+
+function t.bumping_a_wall_costs_no_turn()
+  local g = Game.new(5)
+  local p = g.player
+  local before = g.turn
+  for _, d in ipairs(Map.DIRS) do
+    if not g.map:isWalkable(p.x + d[1], p.y + d[2]) then
+      assert(not g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
+      eq(g.turn, before, "turn advanced")
+      return
+    end
+  end
+end
+
+function t.pickup_and_use_tonic()
+  local g = Game.new(11)
+  local p = g.player
+  g.items = {}
+  g.monsters = {}
+  local tonic = Items.create("tonic")
+  -- put the tonic on an adjacent walkable tile
+  for _, d in ipairs(Map.DIRS) do
+    if g.map:isWalkable(p.x + d[1], p.y + d[2]) then
+      g:placeItem(tonic, p.x + d[1], p.y + d[2])
+      assert(g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
+      break
+    end
+  end
+  eq(#p.inventory, 1, "picked up")
+  assert(not g:playerAction({ type = "use", index = 1 }), "full HP tonic should not be used")
+  p.hp = 5
+  assert(g:playerAction({ type = "use", index = 1 }))
+  eq(p.hp, 17, "healed 12")
+  eq(#p.inventory, 0)
+end
+
+function t.equip_swaps_weapon()
+  local g = Game.new(12)
+  local p = g.player
+  p.inventory = { Items.create("fireaxe") }
+  assert(g:playerAction({ type = "use", index = 1 }))
+  eq(p.weapon.id, "fireaxe")
+  eq(p.inventory[1].id, "chair")
+end
+
+function t.fan_boxes_give_items()
+  for _, tier in ipairs({ "bronze", "silver", "gold" }) do
+    local g = Game.new(13)
+    local p = g.player
+    p.inventory = { Items.create("box_" .. tier) }
+    assert(g:playerAction({ type = "use", index = 1 }))
+    local expected = ({ bronze = 1, silver = 2, gold = 3 })[tier]
+    local floorItems = 0
+    for _, it in ipairs(g.items) do if it.x == p.x and it.y == p.y then floorItems = floorItems + 1 end end
+    -- achievements may add a box of their own (Professional Unboxer gives none)
+    assert(#p.inventory + floorItems >= expected, tier .. " box gave too little")
+  end
+end
+
+function t.killing_grants_xp_and_first_blood()
+  local g = Game.new(21)
+  local p = g.player
+  g.monsters = {}
+  local d
+  for _, dd in ipairs(Map.DIRS) do
+    if g.map:isWalkable(p.x + dd[1], p.y + dd[2]) then d = dd break end
+  end
+  local m = Entities.monster(Entities.byId.ratings_rat, p.x + d[1], p.y + d[2], 1)
+  m.hp = 1
+  g.monsters = { m }
+  p.acc = 50 -- guarantee the hit
+  assert(g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
+  eq(#g.monsters, 0, "rat removed")
+  eq(g.stats.kills, 1)
+  assert(g.achievements.unlocked.first_blood, "first blood unlocked")
+  assert(p.xp > 0 or p.level > 1, "xp gained")
+end
+
+function t.descending_builds_a_new_floor()
+  local g = Game.new(31)
+  local p = g.player
+  p.x, p.y = g.stairs.x, g.stairs.y
+  assert(g:playerAction({ type = "interact" }))
+  eq(g.depth, 2)
+  assert(g.achievements.unlocked.speedrunner, "speedrunner on instant descent")
+end
+
+function t.timer_runs_out_and_spawns_wave()
+  local g = Game.new(41)
+  g.monsters = {}
+  g.floorTimer = 1
+  g:playerAction({ type = "wait" })
+  assert(g.overtime, "overtime flag")
+  assert(#g.monsters > 0, "wave spawned")
+end
+
+function t.player_can_die()
+  local g = Game.new(51)
+  local p = g.player
+  g.monsters = {}
+  local d
+  for _, dd in ipairs(Map.DIRS) do
+    if g.map:isWalkable(p.x + dd[1], p.y + dd[2]) then d = dd break end
+  end
+  local m = Entities.monster(Entities.byId.bouncer_troll, p.x + d[1], p.y + d[2], 6)
+  m.acc = 50
+  m.awake = true
+  g.monsters = { m }
+  p.hp = 1
+  g:playerAction({ type = "wait" })
+  assert(g.dead, "should be dead")
+  eq(g.deathCause, "Bouncer Troll")
+  assert(not g:playerAction({ type = "wait" }), "no actions after death")
+end
+
+function t.every_achievement_has_text_and_unique_id()
+  local seen = {}
+  for _, a in ipairs(Achievements.defs) do
+    assert(a.id and a.name and a.text and a.event, "incomplete achievement")
+    assert(not seen[a.id], "duplicate id " .. a.id)
+    seen[a.id] = true
+    if a.reward then assert(Items.defs["box_" .. a.reward], "bad reward tier " .. a.reward) end
+  end
+end
+
+function t.host_lines_have_known_placeholders()
+  for name, lines in pairs(Host.lines) do
+    for _, line in ipairs(lines) do
+      for key in line:gmatch("{(%w+)}") do
+        assert(key == "depth" or key == "monster" or key == "killer" or key == "viewers",
+          "unknown placeholder {" .. key .. "} in " .. name)
+      end
+    end
+  end
+end
+
+function t.every_sprite_reference_exists()
+  local Sprites = require("src.ui.sprites")
+  for _, d in ipairs(Entities.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite) end
+  for id, d in pairs(Items.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite .. " for " .. id) end
+  for _, name in ipairs({ "player", "floor", "floor2", "wall", "stairs" }) do
+    assert(Sprites.data[name], "missing sprite " .. name)
+  end
+end
+
+function t.sprites_are_16x16_with_known_colours()
+  local Sprites = require("src.ui.sprites")
+  for name, rows in pairs(Sprites.data) do
+    eq(#rows, 16, "row count for " .. name)
+    for r, row in ipairs(rows) do
+      eq(#row, 16, ("width of %s row %d"):format(name, r))
+      for ch in row:gmatch(".") do
+        assert(ch == "." or Sprites.palette[ch], ("unknown colour '%s' in %s row %d"):format(ch, name, r))
+      end
+    end
+  end
+end
+
+return t

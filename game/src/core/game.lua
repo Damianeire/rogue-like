@@ -1,0 +1,635 @@
+-- Core game state and turn logic. Pure Lua: no LOVE calls, so it runs in tests and the simulator.
+
+local RNG = require("src.core.rng")
+local Map = require("src.core.map")
+local MapGen = require("src.core.mapgen")
+local FOV = require("src.core.fov")
+local Entities = require("src.core.entities")
+local Items = require("src.core.items")
+local Host = require("src.core.host")
+local Achievements = require("src.core.achievements")
+local Version = require("src.core.version")
+
+local T = Map.T
+local DIRS = Map.DIRS
+
+local Game = {}
+Game.__index = Game
+
+Game.VERSION = Version
+Game.VIEW_RADIUS = 8
+Game.INV_SIZE = 10
+Game.MAP_W = 60
+Game.MAP_H = 36
+Game.MAX_LOG = 120
+Game.MAX_EVENTS = 200
+Game.Items = Items
+
+function Game.new(seed)
+  local self = setmetatable({}, Game)
+  self.seed = math.floor(tonumber(seed) or os.time())
+  self.rng = RNG.new(self.seed)
+  self.flavor = RNG.new(self.seed + 7777)
+  self.turn = 0
+  self.depth = 0
+  self.viewers = 1200
+  self.peakViewers = self.viewers
+  self.log = {}
+  self.popups = {}
+  self.events = {}
+  self.eventSeq = 0
+  self.hostQuietUntil = 0
+  self.stats = {
+    kills = 0, damageDealt = 0, damageTaken = 0, itemsPicked = 0, tonicsDrunk = 0,
+    boxesOpened = 0, floorKills = 0, floorStartTurn = 0, maxHit = 0, idleTurns = 0,
+  }
+  self.achievements = Achievements.newTracker()
+  local p = Entities.player()
+  p.weapon = Items.create("chair")
+  self.player = p
+  self.dead = false
+  self:newFloor(1)
+  return self
+end
+
+---------------------------------------------------------------------------
+-- messages and events
+---------------------------------------------------------------------------
+
+-- kind: info, good, bad, host, achievement, loot
+function Game:message(text, kind)
+  self.log[#self.log + 1] = { text = text, kind = kind or "info", turn = self.turn }
+  if #self.log > self.MAX_LOG then table.remove(self.log, 1) end
+end
+
+local VIEWER_DELTA = {
+  crit = 80, descend = 250, achievement = 600, level_up = 300,
+  low_hp = 400, box_open = 100, timer_out = 200,
+}
+
+function Game:addViewers(n)
+  self.viewers = math.max(0, math.floor(self.viewers + n))
+  if self.viewers > self.peakViewers then self.peakViewers = self.viewers end
+end
+
+function Game:emit(name, data)
+  data = data or {}
+  self.eventSeq = self.eventSeq + 1
+  self.events[#self.events + 1] = { id = self.eventSeq, name = name, data = data, turn = self.turn }
+  if #self.events > self.MAX_EVENTS then table.remove(self.events, 1) end
+
+  if name == "kill" then
+    self:addViewers(data.monster.xp * 35 * (1 + self.depth * 0.15))
+  elseif VIEWER_DELTA[name] then
+    self:addViewers(VIEWER_DELTA[name])
+  end
+
+  Achievements.onEvent(self, name, data)
+  Host.onEvent(self, name, data)
+end
+
+---------------------------------------------------------------------------
+-- floors
+---------------------------------------------------------------------------
+
+function Game:newFloor(depth)
+  self.depth = depth
+  local map, rooms, start, stairs = MapGen.generate(self.rng, self.MAP_W, self.MAP_H)
+  self.map, self.rooms, self.stairs = map, rooms, stairs
+  self.monsters, self.items = {}, {}
+  local p = self.player
+  p.x, p.y = start.x, start.y
+
+  local startDist = map:distances(start.x, start.y)
+  local far, any = {}, {}
+  for y = 1, map.h do
+    for x = 1, map.w do
+      local i = map:idx(x, y)
+      if map.tiles[i] == T.FLOOR and startDist[i] and startDist[i] > 0 then
+        any[#any + 1] = { x, y }
+        if startDist[i] >= 7 then far[#far + 1] = { x, y } end
+      end
+    end
+  end
+  self.rng:shuffle(far)
+  self.rng:shuffle(any)
+
+  local nMon = math.min(4 + depth + self.rng:int(0, 2), 18)
+  for k = 1, math.min(nMon, #far) do
+    local pos = far[k]
+    self.monsters[#self.monsters + 1] = Entities.monster(Entities.pick(self.rng, depth), pos[1], pos[2], depth)
+  end
+
+  local nItems = 3 + self.rng:int(0, 2)
+  local k = 1
+  for _ = 1, nItems do
+    local pos = any[k]
+    if not pos then break end
+    k = k + 1
+    self:placeItem(Items.random(self.rng, depth), pos[1], pos[2])
+  end
+  if self.rng:chance(0.3) and any[k] then
+    local tier = (depth >= 4 and self.rng:chance(0.35)) and "box_silver" or "box_bronze"
+    self:placeItem(Items.create(tier), any[k][1], any[k][2])
+  end
+
+  self.floorTimer = 300 + depth * 20
+  self.overtime = false
+  self.stats.floorKills = 0
+  self.stats.floorStartTurn = self.turn
+  self.stats.idleTurns = 0
+  self:updateFOV()
+  self:emit("floor_start", { depth = depth })
+end
+
+function Game:placeItem(item, x, y)
+  item.x, item.y = x, y
+  self.items[#self.items + 1] = item
+end
+
+function Game:updateFOV()
+  local map = self.map
+  map:clearVisible()
+  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS, function(x, y)
+    map:markVisible(x, y)
+  end)
+end
+
+---------------------------------------------------------------------------
+-- queries
+---------------------------------------------------------------------------
+
+function Game:monsterAt(x, y)
+  for _, m in ipairs(self.monsters) do
+    if m.x == x and m.y == y then return m end
+  end
+  return nil
+end
+
+function Game:hasItemAt(x, y)
+  for _, it in ipairs(self.items) do
+    if it.x == x and it.y == y then return true end
+  end
+  return false
+end
+
+function Game:visibleMonsters()
+  local list = {}
+  for _, m in ipairs(self.monsters) do
+    if self.map:isVisible(m.x, m.y) then list[#list + 1] = m end
+  end
+  return list
+end
+
+-- idx -> true for every monster-occupied tile
+function Game:occupancy()
+  local occ = {}
+  for _, m in ipairs(self.monsters) do occ[self.map:idx(m.x, m.y)] = true end
+  return occ
+end
+
+function Game:damageRange(e)
+  if e.kind == "player" then
+    local w = e.weapon and e.weapon.def.dmg or { 1, 2 }
+    local bonus = math.floor((e.level - 1) / 2)
+    if e.buffs.courage then bonus = bonus + e.buffs.courage.amount end
+    return w[1] + bonus, w[2] + bonus
+  end
+  return e.dmg[1], e.dmg[2]
+end
+
+function Game:armorOf(e)
+  if e.kind == "player" then return e.armor and e.armor.def.armor or 0 end
+  return e.armor or 0
+end
+
+function Game:accuracyOf(e)
+  if e.kind == "player" then return e.acc + (e.weapon and e.weapon.def.acc or 0) end
+  return e.acc or 0
+end
+
+function Game:turnsLeftOnFloor()
+  return self.floorTimer
+end
+
+---------------------------------------------------------------------------
+-- player actions
+---------------------------------------------------------------------------
+
+-- action: {type="move", dx, dy} | {type="wait"} | {type="interact"}
+--         {type="use", index} | {type="drop", index}
+-- Returns true if the action used a turn.
+function Game:playerAction(action)
+  if self.dead then return false end
+  local p = self.player
+  local acted = false
+  local idle = false
+
+  if action.type == "move" then
+    local nx, ny = p.x + action.dx, p.y + action.dy
+    local m = self:monsterAt(nx, ny)
+    if m then
+      self:attack(p, m)
+      acted = true
+    elseif self.map:isWalkable(nx, ny) then
+      p.x, p.y = nx, ny
+      acted = true
+      self:onPlayerEnter()
+    end
+  elseif action.type == "wait" then
+    acted = true
+    idle = true
+  elseif action.type == "interact" then
+    if self.map:get(p.x, p.y) == T.STAIRS then
+      self:descend()
+      return true
+    end
+    self:message("Nothing here but dust and broken dreams.", "info")
+  elseif action.type == "use" then
+    acted = self:useItem(action.index)
+  elseif action.type == "drop" then
+    acted = self:dropItem(action.index)
+  end
+
+  if acted then
+    if idle then
+      self.stats.idleTurns = self.stats.idleTurns + 1
+    else
+      self.stats.idleTurns = 0
+    end
+    self:endPlayerTurn()
+  end
+  return acted
+end
+
+function Game:onPlayerEnter()
+  local p = self.player
+  for i = #self.items, 1, -1 do
+    local it = self.items[i]
+    if it.x == p.x and it.y == p.y then
+      if #p.inventory < self.INV_SIZE then
+        table.remove(self.items, i)
+        it.x, it.y = nil, nil
+        p.inventory[#p.inventory + 1] = it
+        self.stats.itemsPicked = self.stats.itemsPicked + 1
+        self:message("You pick up the " .. it.name .. ".", "loot")
+        self:emit("pickup", { item = it })
+      else
+        self:message("Your pockets are full. The " .. it.name .. " stays put.", "bad")
+      end
+    end
+  end
+  if self.map:get(p.x, p.y) == T.STAIRS then
+    self:message("Stairs down. Press A to descend.", "info")
+  end
+end
+
+-- Put an item in the inventory, or on the floor if there's no room.
+function Game:giveItem(item, quiet)
+  local p = self.player
+  if #p.inventory < self.INV_SIZE then
+    p.inventory[#p.inventory + 1] = item
+    if not quiet then self:message("You get: " .. item.name .. ".", "loot") end
+  else
+    self:placeItem(item, p.x, p.y)
+    self:message("No room! The " .. item.name .. " lands at your feet.", "bad")
+  end
+end
+
+function Game:useItem(index)
+  local p = self.player
+  local it = p.inventory[index]
+  if not it then return false end
+  local d = it.def
+
+  if d.kind == "weapon" then
+    table.remove(p.inventory, index)
+    if p.weapon then table.insert(p.inventory, index, p.weapon) end
+    p.weapon = it
+    self:message("You wield the " .. it.name .. ".", "good")
+    self:emit("equip", { item = it })
+    return true
+  elseif d.kind == "armor" then
+    table.remove(p.inventory, index)
+    if p.armor then table.insert(p.inventory, index, p.armor) end
+    p.armor = it
+    self:message("You put on the " .. it.name .. ".", "good")
+    self:emit("equip", { item = it })
+    return true
+  end
+
+  -- consumables
+  if d.effect == "heal" and p.hp >= p.maxHp then
+    self:message("You're already at full health. Save it for the drama.", "info")
+    return false
+  end
+  table.remove(p.inventory, index)
+
+  if d.effect == "heal" then
+    local before = p.hp
+    p.hp = math.min(p.maxHp, p.hp + d.amount)
+    self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
+    self:message(("You drink the %s. +%d HP."):format(it.name, p.hp - before), "good")
+  elseif d.effect == "buff_dmg" then
+    p.buffs.courage = { turns = d.turns, amount = d.amount, endText = "The Fizzy Courage goes flat." }
+    self:message("Fizzy Courage! You feel dangerously confident.", "good")
+  elseif d.effect == "teleport" then
+    self:teleportPlayer()
+    self:message("The coupon crackles. You're somewhere else.", "info")
+  elseif d.effect == "reveal" then
+    self.map:revealAll()
+    self:message("You study the Leaked Floor Plan. Now you know where everything is.", "good")
+  elseif d.effect == "box" then
+    self:openBox(d.tier)
+  end
+  self:emit("use_item", { item = it })
+  return true
+end
+
+function Game:dropItem(index)
+  local p = self.player
+  local it = table.remove(p.inventory, index)
+  if not it then return false end
+  self:placeItem(it, p.x, p.y)
+  self:message("You drop the " .. it.name .. ".", "info")
+  return true
+end
+
+function Game:teleportPlayer()
+  local map, p = self.map, self.player
+  for _ = 1, 500 do
+    local x, y = self.rng:int(2, map.w - 1), self.rng:int(2, map.h - 1)
+    if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y)
+        and math.abs(x - p.x) + math.abs(y - p.y) > 10 then
+      p.x, p.y = x, y
+      self:updateFOV()
+      return true
+    end
+  end
+  return false
+end
+
+function Game:openBox(tier)
+  local n, bonus = 1, 0
+  if tier == "silver" then n, bonus = 2, 1 elseif tier == "gold" then n, bonus = 3, 3 end
+  self.stats.boxesOpened = self.stats.boxesOpened + 1
+  self:message(("You open the %s Fan Box..."):format(Items.tierName[tier]), "loot")
+  for k = 1, n do
+    local category = (k == 1 and tier ~= "bronze") and "equipment" or nil
+    local item = Items.random(self.rng, self.depth + bonus, category)
+    self:giveItem(item)
+  end
+  self:emit("box_open", { tier = tier })
+end
+
+function Game:descend()
+  local data = {
+    turnsOnFloor = self.turn - self.stats.floorStartTurn,
+    floorKills = self.stats.floorKills,
+    depth = self.depth,
+  }
+  self:message("You descend to Floor " .. (self.depth + 1) .. ".", "info")
+  self:emit("descend", data)
+  self.turn = self.turn + 1
+  self:newFloor(self.depth + 1)
+end
+
+---------------------------------------------------------------------------
+-- turn processing
+---------------------------------------------------------------------------
+
+function Game:endPlayerTurn()
+  local p = self.player
+  self.turn = self.turn + 1
+  self:updateFOV()
+
+  for name, b in pairs(p.buffs) do
+    b.turns = b.turns - 1
+    if b.turns <= 0 then
+      p.buffs[name] = nil
+      self:message(b.endText or "An effect wears off.", "info")
+    end
+  end
+
+  self.playerDist = self.map:distances(p.x, p.y, 30)
+  local list = {}
+  for i, m in ipairs(self.monsters) do list[i] = m end
+  for _, m in ipairs(list) do
+    if m.hp > 0 and not self.dead then
+      m.energy = m.energy + m.speed
+      while m.energy >= 100 and m.hp > 0 and not self.dead do
+        m.energy = m.energy - 100
+        self:monsterAct(m)
+      end
+    end
+  end
+  if self.dead then return end
+
+  local anyVisible = #self:visibleMonsters() > 0
+  if not anyVisible and self.turn % 6 == 0 and p.hp < p.maxHp then
+    p.hp = p.hp + 1
+  end
+
+  if self.stats.idleTurns >= 8 and not anyVisible then
+    self:addViewers(-self.viewers * 0.01)
+    if self.stats.idleTurns == 8 then self:emit("idle") end
+  end
+
+  if p.hp <= p.maxHp * 0.25 and not p.lowWarned then
+    p.lowWarned = true
+    self:emit("low_hp")
+  elseif p.hp > p.maxHp * 0.5 then
+    p.lowWarned = false
+  end
+
+  self:tickTimer()
+end
+
+function Game:tickTimer()
+  self.floorTimer = self.floorTimer - 1
+  if self.floorTimer == 50 and not self.overtime then
+    self:message("50 turns until the commercial break ends.", "bad")
+    self:emit("timer_warn")
+  end
+  if self.floorTimer <= 0 then
+    self.overtime = true
+    self.floorTimer = 60
+    self:spawnWave()
+    self:emit("timer_out")
+  end
+end
+
+function Game:spawnWave()
+  local map, p = self.map, self.player
+  local dist = self.playerDist or map:distances(p.x, p.y, 30)
+  local spots = {}
+  for i, d in pairs(dist) do
+    if d >= 6 and d <= 14 then
+      local x, y = map:xy(i)
+      if map.tiles[i] == T.FLOOR and not self:monsterAt(x, y) then spots[#spots + 1] = { x, y } end
+    end
+  end
+  table.sort(spots, function(a, b) return a[2] * 1000 + a[1] < b[2] * 1000 + b[1] end)
+  self.rng:shuffle(spots)
+  local n = 2 + math.floor(self.depth / 3)
+  for k = 1, math.min(n, #spots) do
+    local m = Entities.monster(Entities.pick(self.rng, self.depth + 1), spots[k][1], spots[k][2], self.depth + 1)
+    m.awake = true
+    self.monsters[#self.monsters + 1] = m
+  end
+  self:message("The producers release fresh talent onto the floor!", "bad")
+end
+
+function Game:monsterStepRandom(m)
+  local d = DIRS[self.rng:int(1, 4)]
+  local nx, ny = m.x + d[1], m.y + d[2]
+  local p = self.player
+  if self.map:isWalkable(nx, ny) and not self:monsterAt(nx, ny) and not (nx == p.x and ny == p.y) then
+    m.x, m.y = nx, ny
+  end
+end
+
+function Game:monsterAct(m)
+  local p, map = self.player, self.map
+  if map:isVisible(m.x, m.y) then
+    m.awake = true
+    m.lost = 0
+  elseif m.awake then
+    m.lost = m.lost + 1
+    if m.lost > 15 then m.awake = false end
+  end
+
+  if not m.awake then
+    if self.rng:chance(0.25) then self:monsterStepRandom(m) end
+    return
+  end
+
+  if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
+    self:attack(m, p)
+    return
+  end
+
+  if m.def.erratic and self.rng:chance(m.def.erratic) then
+    self:monsterStepRandom(m)
+    return
+  end
+
+  local dist = self.playerDist
+  local here = dist[map:idx(m.x, m.y)]
+  if not here then
+    -- out of tracking range: drift toward the player
+    local dx = (p.x > m.x and 1) or (p.x < m.x and -1) or 0
+    local dy = (p.y > m.y and 1) or (p.y < m.y and -1) or 0
+    if dx ~= 0 and map:isWalkable(m.x + dx, m.y) and not self:monsterAt(m.x + dx, m.y) then
+      m.x = m.x + dx
+    elseif dy ~= 0 and map:isWalkable(m.x, m.y + dy) and not self:monsterAt(m.x, m.y + dy) then
+      m.y = m.y + dy
+    end
+    return
+  end
+
+  local best, bestD = {}, here
+  for _, d in ipairs(DIRS) do
+    local nx, ny = m.x + d[1], m.y + d[2]
+    local nd = dist[map:idx(nx, ny)]
+    if nd and nd < here and not self:monsterAt(nx, ny) and not (nx == p.x and ny == p.y) then
+      if nd < bestD then
+        best, bestD = { d }, nd
+      elseif nd == bestD then
+        best[#best + 1] = d
+      end
+    end
+  end
+  if #best > 0 then
+    local d = best[self.rng:int(1, #best)]
+    m.x, m.y = m.x + d[1], m.y + d[2]
+  end
+end
+
+---------------------------------------------------------------------------
+-- combat
+---------------------------------------------------------------------------
+
+function Game:attack(a, d)
+  local rng, p = self.rng, self.player
+  local hitChance = 0.85 + 0.05 * (self:accuracyOf(a) - (d.eva or 0))
+  hitChance = math.max(0.35, math.min(0.97, hitChance))
+  local byPlayer = (a == p)
+
+  if not rng:chance(hitChance) then
+    if byPlayer then
+      self:message("You miss the " .. d.name .. ".", "info")
+    else
+      self:message("The " .. a.name .. " misses you.", "info")
+    end
+    self:emit("miss", { x = d.x, y = d.y, byPlayer = byPlayer })
+    return
+  end
+
+  local lo, hi = self:damageRange(a)
+  local dmg = rng:int(lo, hi)
+  local crit = rng:chance(byPlayer and 0.08 or 0.05)
+  if crit then dmg = dmg * 2 end
+  local armor = self:armorOf(d)
+  if armor > 0 then dmg = dmg - rng:int(0, armor) end
+  dmg = math.max(1, dmg)
+  d.hp = d.hp - dmg
+
+  if byPlayer then
+    self.stats.damageDealt = self.stats.damageDealt + dmg
+    if dmg > self.stats.maxHit then self.stats.maxHit = dmg end
+    self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
+  else
+    self.stats.damageTaken = self.stats.damageTaken + dmg
+    self:message(("The %s %s you for %d."):format(a.name, crit and "wallops" or "hits", dmg), "bad")
+  end
+  self:emit("damage", { x = d.x, y = d.y, amount = dmg, crit = crit, byPlayer = byPlayer })
+  if crit and byPlayer then self:emit("crit", { monster = d }) end
+
+  if d.hp <= 0 then
+    if d == p then
+      self:die(a)
+    else
+      self:killMonster(d)
+    end
+  end
+end
+
+function Game:killMonster(m)
+  for i, o in ipairs(self.monsters) do
+    if o == m then table.remove(self.monsters, i) break end
+  end
+  self.stats.kills = self.stats.kills + 1
+  self.stats.floorKills = self.stats.floorKills + 1
+  self:message("The " .. m.name .. " is eliminated.", "good")
+  self:emit("kill", { monster = m, x = m.x, y = m.y })
+  self:gainXp(m.xp)
+  if self.rng:chance(0.12) then
+    self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
+  end
+end
+
+function Game:gainXp(n)
+  local p = self.player
+  p.xp = p.xp + n
+  while p.xp >= p.xpNext do
+    p.xp = p.xp - p.xpNext
+    p.level = p.level + 1
+    p.xpNext = math.floor(p.xpNext * 1.45 + 4)
+    p.maxHp = p.maxHp + 5
+    p.hp = math.min(p.maxHp, p.hp + math.ceil(p.maxHp * 0.3))
+    self:message("You reach level " .. p.level .. "!", "good")
+    self:emit("level_up", { level = p.level })
+  end
+end
+
+function Game:die(killer)
+  local p = self.player
+  p.hp = 0
+  self.dead = true
+  self.deathCause = killer and killer.name or "mysterious causes"
+  self:message("You have been killed by the " .. self.deathCause .. ".", "bad")
+  self:emit("death", { killer = killer })
+end
+
+return Game

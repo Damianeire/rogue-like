@@ -1,0 +1,27 @@
+-- Small persistent settings file in the LOVE save directory.
+
+local Settings = { values = { swapAB = false } }
+
+local FILE = "settings.lua"
+
+function Settings.load()
+  if not love.filesystem.getInfo(FILE) then return end
+  local ok, chunk = pcall(love.filesystem.load, FILE)
+  if ok and chunk then
+    local ok2, data = pcall(chunk)
+    if ok2 and type(data) == "table" then
+      for k, v in pairs(data) do Settings.values[k] = v end
+    end
+  end
+end
+
+function Settings.save()
+  local parts = { "return {" }
+  for k, v in pairs(Settings.values) do
+    parts[#parts + 1] = ("  %s = %s,"):format(k, tostring(v))
+  end
+  parts[#parts + 1] = "}"
+  love.filesystem.write(FILE, table.concat(parts, "\n"))
+end
+
+return Settings

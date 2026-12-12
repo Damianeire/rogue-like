@@ -1,0 +1,117 @@
+-- Tile grid plus visibility/memory and BFS helpers. No LOVE dependency.
+
+local Map = {}
+Map.__index = Map
+
+local T = { WALL = 1, FLOOR = 2, STAIRS = 3 }
+Map.T = T
+
+-- 4-directional movement throughout the game (suits a D-pad).
+Map.DIRS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
+
+function Map.new(w, h)
+  local m = setmetatable({ w = w, h = h, tiles = {}, seen = {}, visible = {} }, Map)
+  for i = 1, w * h do
+    m.tiles[i] = T.WALL
+    m.seen[i] = false
+    m.visible[i] = false
+  end
+  return m
+end
+
+function Map:idx(x, y)
+  return (y - 1) * self.w + x
+end
+
+function Map:xy(i)
+  return (i - 1) % self.w + 1, math.floor((i - 1) / self.w) + 1
+end
+
+function Map:inBounds(x, y)
+  return x >= 1 and y >= 1 and x <= self.w and y <= self.h
+end
+
+function Map:get(x, y)
+  if not self:inBounds(x, y) then return T.WALL end
+  return self.tiles[(y - 1) * self.w + x]
+end
+
+function Map:set(x, y, t)
+  if self:inBounds(x, y) then self.tiles[(y - 1) * self.w + x] = t end
+end
+
+function Map:isWalkable(x, y)
+  return self:get(x, y) ~= T.WALL
+end
+
+function Map:blocksSight(x, y)
+  return self:get(x, y) == T.WALL
+end
+
+function Map:isVisible(x, y)
+  return self:inBounds(x, y) and self.visible[(y - 1) * self.w + x]
+end
+
+function Map:isSeen(x, y)
+  return self:inBounds(x, y) and self.seen[(y - 1) * self.w + x]
+end
+
+function Map:clearVisible()
+  local v = self.visible
+  for i = 1, #v do v[i] = false end
+end
+
+function Map:markVisible(x, y)
+  if self:inBounds(x, y) then
+    local i = (y - 1) * self.w + x
+    self.visible[i] = true
+    self.seen[i] = true
+  end
+end
+
+-- Reveal every floor tile and the walls that border floor (used by the Leaked Floor Plan).
+function Map:revealAll()
+  for y = 1, self.h do
+    for x = 1, self.w do
+      if self:isWalkable(x, y) then
+        for dy = -1, 1 do
+          for dx = -1, 1 do
+            if self:inBounds(x + dx, y + dy) then
+              self.seen[self:idx(x + dx, y + dy)] = true
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+-- BFS distance map from (sx, sy) across walkable tiles. Returns idx -> distance.
+function Map:distances(sx, sy, maxDist)
+  local dist = {}
+  local qx, qy = { sx }, { sy }
+  local head = 1
+  dist[self:idx(sx, sy)] = 0
+  local dirs = Map.DIRS
+  while head <= #qx do
+    local x, y = qx[head], qy[head]
+    head = head + 1
+    local d = dist[(y - 1) * self.w + x]
+    if not maxDist or d < maxDist then
+      for k = 1, 4 do
+        local nx, ny = x + dirs[k][1], y + dirs[k][2]
+        if self:inBounds(nx, ny) and self:isWalkable(nx, ny) then
+          local ni = (ny - 1) * self.w + nx
+          if dist[ni] == nil then
+            dist[ni] = d + 1
+            qx[#qx + 1] = nx
+            qy[#qy + 1] = ny
+          end
+        end
+      end
+    end
+  end
+  return dist
+end
+
+return Map

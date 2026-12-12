@@ -1,0 +1,66 @@
+-- Deterministic Park-Miller PRNG.
+-- Pure Lua with no bit ops, so results are identical on LuaJIT (LOVE) and plain Lua 5.1 (tests).
+
+local RNG = {}
+RNG.__index = RNG
+
+local M = 2147483647
+local A = 16807
+
+function RNG.new(seed)
+  seed = math.floor(tonumber(seed) or 1) % M
+  if seed <= 0 then seed = seed + M - 1 end
+  local r = setmetatable({ state = seed, seed = seed }, RNG)
+  for _ = 1, 4 do r:next() end
+  return r
+end
+
+function RNG:next()
+  self.state = (self.state * A) % M
+  return self.state
+end
+
+-- Uniform float in [0, 1)
+function RNG:float()
+  return (self:next() - 1) / (M - 1)
+end
+
+-- Uniform integer in [lo, hi]. With one argument, [1, lo].
+function RNG:int(lo, hi)
+  if hi == nil then lo, hi = 1, lo end
+  if hi < lo then lo, hi = hi, lo end
+  return lo + math.floor(self:float() * (hi - lo + 1))
+end
+
+function RNG:chance(p)
+  return self:float() < p
+end
+
+function RNG:pick(list)
+  if #list == 0 then return nil end
+  return list[self:int(1, #list)]
+end
+
+-- Pick from a list of tables using a numeric weight field (default "weight").
+function RNG:weighted(list, key)
+  key = key or "weight"
+  local total = 0
+  for _, v in ipairs(list) do total = total + (v[key] or 1) end
+  if total <= 0 then return nil end
+  local roll = self:float() * total
+  for _, v in ipairs(list) do
+    roll = roll - (v[key] or 1)
+    if roll < 0 then return v end
+  end
+  return list[#list]
+end
+
+function RNG:shuffle(list)
+  for i = #list, 2, -1 do
+    local j = self:int(1, i)
+    list[i], list[j] = list[j], list[i]
+  end
+  return list
+end
+
+return RNG
