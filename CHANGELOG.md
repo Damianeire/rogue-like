@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.1 (2026-12-12)
+- Walls are always visible now. Side walls used to be drawn almost black and looked like empty space.
+- New FEEDBACK.md in the repo: write playtest notes there and the nightly run acts on them first.
+- Try it: any room; the left and right walls are now light stone blocks.
+
 ## v0.1.0 (2026-12-12)
 - First playable build. Endless floors of rooms and corridors, 4-way movement, bump-to-attack combat.
 - 8 original monsters (Ratings Rat, Boom-Mic Bat, Feral Intern, Hype Slime, Stagehand Imp,

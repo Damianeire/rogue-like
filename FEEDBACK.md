@@ -1,0 +1,12 @@
+# Feedback
+
+Write playtest notes here (the GitHub app or website is fine). One line per note is plenty.
+The nightly run reads this file first and acts on new notes before anything else in the backlog.
+
+## New
+
+## Handled
+- Needs a level map. (queued as top backlog item, 12 Dec)
+- Too easy: reached floor 5 on the first run. (queued: difficulty retune, 12 Dec)
+- Sometimes there are no walls; there should always be walls. (fixed in v0.1.1: side walls were drawn almost black)
+- Level bosses. (queued: floor bosses every third floor, 12 Dec)

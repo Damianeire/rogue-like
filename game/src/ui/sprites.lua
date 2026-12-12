@@ -90,24 +90,25 @@ D.wall = {
   "kkkkkkkkkkkkkkkk",
 }
 
--- a wall seen from above (used when another wall is directly below it)
+-- the top of a wall (used when another wall is directly below it); lighter than the floor
+-- so side walls always read as solid
 D.wall_top = {
-  "kkkkkkkkkkkkkkkk",
-  "kKkkkkkkkkkkkkkk",
-  "kkkkkkkkkkkKkkkk",
-  "kkkkkkbkkkkkkkkk",
-  "kkkkkkkkkkkkkkkk",
-  "kkkKkkkkkkkkkkKk",
-  "kkkkkkkkkkkkkkkk",
-  "kkkkkkkkkbkkkkkk",
-  "kkkkkkkkkkkkkkkk",
-  "kbkkkkkkkkkkkkkk",
-  "kkkkkkkKkkkkkkkk",
-  "kkkkkkkkkkkkkkkk",
-  "kkkkkkkkkkkkkbkk",
-  "kkkKkkkkkkkkkkkk",
-  "kkkkkkkkkkkKkkkk",
-  "kkkkkkkkkkkkkkkk",
+  "GGGGGGGGGGGGGGGG",
+  "GggggKgggggggggK",
+  "GgggggggggggKggK",
+  "GgggKggggggggggK",
+  "GgggggGGgggggggK",
+  "GggggggggggKgggK",
+  "GggggGgggggGgggK",
+  "GgggggggggggGGgK",
+  "GgggKgggKKgggGgK",
+  "GggggggggggGgggK",
+  "GggGggggggKggggK",
+  "GgggggKggggggggK",
+  "GgggggggKgggGggK",
+  "GggKggggggGgGggK",
+  "GggggggggggggGGK",
+  "GKKKKKKKKKKKKKKK",
 }
 
 D.stairs = {

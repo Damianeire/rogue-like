@@ -3,6 +3,31 @@
 Work top to bottom. Split anything too big for one night into smaller items.
 Each item says what "done" looks like.
 
+## Next up: Damian's playtest feedback (12 Dec 2026)
+
+Do these first, in this order, before Phase 1.
+
+- [ ] **Map screen.** R1 (keyboard: M) opens a full-screen map of everything explored on this
+  floor: walls, floors, stairs (if seen), seen items, the player blinking, plus the floor number.
+  Any button closes it. Also a small always-on minimap in the top-right corner of the play
+  screen (about 180x108 px, semi-transparent, just explored tiles + player + stairs) with a
+  pause menu option to hide it. Add a unit-testable helper in core that returns the explored
+  tile grid so the renderer stays dumb.
+- [ ] **Make it harder.** The owner reached floor 5 without trouble on his first run. Retune so a
+  careful human finds floors 3 to 5 genuinely dangerous: more and tougher monsters per floor,
+  monsters that hit harder as depth grows, fewer Healing Tonics (and tonics heal less), slower
+  natural regen, shorter floor timer. New simulator target: **bot median death floor 3 to 4,
+  p90 at most 6** (update the target in CLAUDE.md). Mention the new numbers in the changelog.
+- [ ] **Floor bosses.** Every third floor (3, 6, 9, ...) has a boss guarding the stairs room.
+  The stairs are sealed (shown as a locked hatch sprite) until the boss is dead. Bosses are
+  original show characters with their own 16x16 sprite (drawn at 2x2 tiles if it looks good),
+  a name, a boss HP bar across the top of the screen while it's in view, one special move
+  each (e.g. a charge that hits from 2 tiles, summoning two minions, a stunning shout), a VOX
+  intro line when first seen, and a guaranteed Silver/Gold Fan Box drop. At least three
+  bosses, cycling with more HP each time. Add achievements for the first boss kill and for
+  killing a boss without drinking a tonic on that floor. The bot must still be able to beat
+  them sometimes (sim: boss kills should appear in the stats output).
+
 ## Phase 1: Handheld essentials and game feel
 
 - [ ] **Save and continue.** Quitting (pause menu, or `love.quit`) saves the run to the save
@@ -21,7 +46,6 @@ Each item says what "done" looks like.
   brief white flash on the hit monster; confetti burst on achievement unlock.
 - [ ] **Examine mode.** Hold L1 to cycle through visible monsters and items; shows name,
   HP, description and threat level in a panel.
-- [ ] **Minimap.** R1 toggles a minimap overlay of explored tiles, stairs (if seen) and the player.
 
 ## Phase 2: The show
 
@@ -34,8 +58,6 @@ Each item says what "done" looks like.
 - [ ] **Achievement gallery.** Lifetime achievements persist across runs. Gallery screen from
   title and pause menu; locked ones show "???" with a hint.
 - [ ] **Hall of Fame.** Top 10 runs by peak viewers saved and shown on the title screen.
-- [ ] **Floor bosses.** Every third floor has a "Floor Manager" boss guarding the stairs
-  (original design, unique sprite, one special attack). Stairs stay locked until it's down.
 - [ ] **The Green Room.** Occasional safe room with a vending machine where viewers can be
   spent ("cash in your fame") on items. Viewers drop when you spend them.
 - [ ] **More VOX.** 3x more host lines, context aware (low viewers, long streak without damage,

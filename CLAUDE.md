@@ -58,7 +58,10 @@ apt-get install -y luajit love xvfb zip     # love may print a dpkg error; it st
 Each night you are run unattended. Work steadily for the whole session; aim to complete
 **two or three backlog items**, more if they're small.
 
-1. `git pull`. Read `BACKLOG.md` and the latest `CHANGELOG.md` entry.
+1. `git pull`. Read `FEEDBACK.md` first, then `BACKLOG.md` and the latest `CHANGELOG.md` entry.
+   Anything new in FEEDBACK.md comes from the owner after playing: it outranks the backlog.
+   Turn each new note into a backlog item (or fix it directly if it's a bug), then move the
+   note to the "Handled" section of FEEDBACK.md with the version that addresses it.
 2. Run the tests and simulator first to confirm a green baseline.
 3. Take the **top unchecked item** in BACKLOG.md. If it's too big for one night, split it
    into smaller items in the backlog and do the first one.
@@ -93,7 +96,7 @@ reports a wrong button, `Apps/DungeonPrimetime/log.txt` logs every raw button nu
 
 ## Balance targets (from `tests/sim.lua 100`)
 
-The bot is a cautious beginner. Target: **median death floor 5 to 7**, p90 at most 10.
+The bot is a cautious beginner. Target: **median death floor 3 to 4**, p90 at most 6 (the owner found v0.1 too easy).
 A human should usually do a few floors better than the bot. If a change pushes the
 median outside the range, tune numbers (monster stats, item weights, timer) in the same
 night and mention it in the changelog.
