@@ -1,4 +1,5 @@
 dist/
 *.png
+!trimui/icon.png
 !docs/*.png
 log.txt
