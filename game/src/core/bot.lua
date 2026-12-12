@@ -105,7 +105,7 @@ function Bot.decide(game)
   local step = Bot.bfs(game, function(x, y)
     local idx = map:idx(x, y)
     if occ[idx] and map.visible[idx] then return true end
-    return map.visible[idx] and #inv < game.INV_SIZE and game:hasItemAt(x, y)
+    return map.visible[idx] and game:hasItemAt(x, y)
   end, false, occ)
 
   if not step and not wantLeave then

@@ -6,6 +6,7 @@ The nightly run reads this file first and acts on new notes before anything else
 ## New
 
 ## Handled
+- Unlimited inventory for now, and items stack. (done in v0.1.2)
 - Needs a level map. (queued as top backlog item, 12 Dec)
 - Too easy: reached floor 5 on the first run. (queued: difficulty retune, 12 Dec)
 - Make it harder through tougher monsters only; keep tonics, healing and the timer as they are. A dumb autopilot should die; a clever one should survive about 80% of the time. Do it well, not quickly; spilling into another night is fine. (queued: two benchmark bots + monster-only retune, 12 Dec)

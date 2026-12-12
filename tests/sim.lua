@@ -18,7 +18,12 @@ local function checkInvariants(g)
     assert(p.hp > 0 and p.hp <= p.maxHp, "player hp out of range: " .. p.hp .. "/" .. p.maxHp)
   end
   assert(map:isWalkable(p.x, p.y), "player inside a wall")
-  assert(#p.inventory <= g.INV_SIZE, "inventory overflow")
+  local ids = {}
+  for _, e in ipairs(p.inventory) do
+    assert(e.count and e.count >= 1, "inventory stack with bad count")
+    assert(not ids[e.id], "two stacks of " .. e.id)
+    ids[e.id] = true
+  end
   local occ = {}
   for _, m in ipairs(g.monsters) do
     assert(m.hp > 0, "dead monster still listed: " .. m.name)

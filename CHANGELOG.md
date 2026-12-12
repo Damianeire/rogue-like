@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.2 (2026-12-12)
+- Unlimited pockets: you always pick up what you walk over.
+- Identical items stack ("Healing Tonic x3"). Using, equipping or dropping takes one from the stack.
+- The pockets list scrolls when you have more than ten kinds of item.
+- The "Pockets Full" achievement is replaced by "Hoarder" (carry fifteen items).
+- Try it: open your pockets with X after a couple of floors.
+
 ## v0.1.1 (2026-12-12)
 - Walls are always visible now. Side walls used to be drawn almost black and looked like empty space.
 - New FEEDBACK.md in the repo: write playtest notes there and the nightly run acts on them first.

@@ -360,16 +360,30 @@ end
 
 local function itemLine(it)
   local d = it.def
-  if d.kind == "weapon" then return ("%s  (%d-%d)"):format(it.name, d.dmg[1], d.dmg[2]) end
-  if d.kind == "armor" then return ("%s  (armour %d)"):format(it.name, d.armor) end
-  return it.name
+  local name = it.name
+  if d.kind == "weapon" then name = ("%s  (%d-%d)"):format(name, d.dmg[1], d.dmg[2])
+  elseif d.kind == "armor" then name = ("%s  (armour %d)"):format(name, d.armor) end
+  if (it.count or 1) > 1 then name = name .. "   x" .. it.count end
+  return name
+end
+
+R.INV_ROWS = 10
+
+-- first visible row so that sel stays on screen
+function R.inventoryScroll(sel, n)
+  local rows = R.INV_ROWS
+  if n <= rows then return 1 end
+  local first = math.max(1, sel - math.floor(rows / 2))
+  return math.min(first, n - rows + 1)
 end
 
 function R.drawInventory(game, sel, labels)
   local p = game.player
+  local inv = p.inventory
   local x, y, w, h = 140, 70, 1000, 580
   panel(x, y, w, h, "c")
-  shadowText(("POCKETS  %d/%d"):format(#p.inventory, game.INV_SIZE), R.font.med, x + 24, y + 16, 500, "left", "w")
+  local total = game:inventoryCount()
+  shadowText(("POCKETS   %d item%s"):format(total, total == 1 and "" or "s"), R.font.med, x + 24, y + 16, 500, "left", "w")
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("G"))
@@ -377,13 +391,16 @@ function R.drawInventory(game, sel, labels)
   love.graphics.print("Wearing: " .. (p.armor and itemLine(p.armor) or "nothing protective"), x + 560, y + 42)
 
   local listY = y + 76
-  if #p.inventory == 0 then
+  if #inv == 0 then
     love.graphics.setFont(R.font.body)
     love.graphics.setColor(col("g"))
     love.graphics.print("Your pockets are empty. Much like your bank account.", x + 24, listY + 8)
   end
-  for i, it in ipairs(p.inventory) do
-    local ry = listY + (i - 1) * 44
+  local first = R.inventoryScroll(sel, #inv)
+  local last = math.min(#inv, first + R.INV_ROWS - 1)
+  for i = first, last do
+    local it = inv[i]
+    local ry = listY + (i - first) * 44
     if i == sel then
       love.graphics.setColor(col("b"))
       love.graphics.rectangle("fill", x + 16, ry, 520, 42, 4, 4)
@@ -396,8 +413,13 @@ function R.drawInventory(game, sel, labels)
     love.graphics.setColor(i == sel and { 1, 1, 1 } or { col("G") })
     love.graphics.print(itemLine(it), x + 68, ry + 9)
   end
+  -- scroll hints
+  love.graphics.setFont(R.font.small)
+  love.graphics.setColor(col("y"))
+  if first > 1 then love.graphics.printf("more above", x + 16, listY - 22, 520, "right") end
+  if last < #inv then love.graphics.printf("more below", x + 16, listY + R.INV_ROWS * 44 + 2, 520, "right") end
 
-  local it = p.inventory[sel]
+  local it = inv[sel]
   local dx = x + 570
   if it then
     love.graphics.setColor(1, 1, 1)
@@ -406,7 +428,9 @@ function R.drawInventory(game, sel, labels)
     love.graphics.printf(it.name, dx + 96, listY + 22, 330, "left")
     love.graphics.setFont(R.font.body)
     love.graphics.setColor(col("G"))
-    love.graphics.printf(it.def.desc, dx, listY + 100, 400, "left")
+    local desc = it.def.desc
+    if (it.count or 1) > 1 then desc = desc .. "\n\nYou have " .. it.count .. "." end
+    love.graphics.printf(desc, dx, listY + 100, 400, "left")
   end
 
   -- stats box
@@ -419,7 +443,7 @@ function R.drawInventory(game, sel, labels)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
-  love.graphics.printf(("%s Use / Equip     Y Drop     %s Back"):format(labels.a, labels.b), x, y + h - 36, w, "center")
+  love.graphics.printf(("%s Use / Equip one     Y Drop one     %s Back"):format(labels.a, labels.b), x, y + h - 36, w, "center")
 end
 
 function R.drawPause(sel, options)

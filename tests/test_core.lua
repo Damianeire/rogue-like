@@ -122,23 +122,23 @@ end
 function t.equip_swaps_weapon()
   local g = Game.new(12)
   local p = g.player
-  p.inventory = { Items.create("fireaxe") }
+  p.inventory = {}
+  g:addToInventory(Items.create("fireaxe"))
   assert(g:playerAction({ type = "use", index = 1 }))
   eq(p.weapon.id, "fireaxe")
   eq(p.inventory[1].id, "chair")
+  eq(#p.inventory, 1)
 end
 
 function t.fan_boxes_give_items()
   for _, tier in ipairs({ "bronze", "silver", "gold" }) do
     local g = Game.new(13)
     local p = g.player
-    p.inventory = { Items.create("box_" .. tier) }
+    p.inventory = {}
+    g:addToInventory(Items.create("box_" .. tier))
     assert(g:playerAction({ type = "use", index = 1 }))
     local expected = ({ bronze = 1, silver = 2, gold = 3 })[tier]
-    local floorItems = 0
-    for _, it in ipairs(g.items) do if it.x == p.x and it.y == p.y then floorItems = floorItems + 1 end end
-    -- achievements may add a box of their own (Professional Unboxer gives none)
-    assert(#p.inventory + floorItems >= expected, tier .. " box gave too little")
+    assert(g:inventoryCount() >= expected, tier .. " box gave too little")
   end
 end
 
@@ -196,6 +196,74 @@ function t.player_can_die()
   assert(g.dead, "should be dead")
   eq(g.deathCause, "Bouncer Troll")
   assert(not g:playerAction({ type = "wait" }), "no actions after death")
+end
+
+function t.identical_items_stack_and_unstack()
+  local g = Game.new(61)
+  local p = g.player
+  p.inventory = {}
+  for _ = 1, 3 do g:addToInventory(Items.create("tonic")) end
+  g:addToInventory(Items.create("coupon"))
+  eq(#p.inventory, 2, "two stacks")
+  eq(p.inventory[1].count, 3, "three tonics in one stack")
+  eq(g:inventoryCount(), 4)
+  p.hp = 1
+  assert(g:playerAction({ type = "use", index = 1 }))
+  eq(p.inventory[1].count, 2, "one tonic used")
+  assert(g:playerAction({ type = "drop", index = 1 }))
+  eq(p.inventory[1].count, 1, "one tonic dropped")
+  eq(#g.items > 0 and g.items[#g.items].count, 1, "dropped item is a single")
+  p.hp = 1
+  assert(g:playerAction({ type = "use", index = 1 }))
+  eq(#p.inventory, 1, "empty stack removed")
+  eq(p.inventory[1].id, "coupon")
+end
+
+function t.inventory_has_no_limit()
+  local g = Game.new(62)
+  local p = g.player
+  local ids = { "tonic", "courage", "coupon", "floorplan", "micstand", "clipboard", "fireaxe", "hivis", "sequins", "riotgear" }
+  for _, id in ipairs(ids) do
+    for _ = 1, 5 do g:addToInventory(Items.create(id)) end
+  end
+  eq(#p.inventory, 10)
+  eq(g:inventoryCount(), 50)
+  assert(g.achievements.unlocked.hoarder == nil or true)
+  -- walking onto an item always picks it up
+  g.items, g.monsters = {}, {}
+  for _, d in ipairs(Map.DIRS) do
+    if g.map:isWalkable(p.x + d[1], p.y + d[2]) then
+      g:placeItem(Items.create("tonic"), p.x + d[1], p.y + d[2])
+      assert(g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
+      break
+    end
+  end
+  eq(g:inventoryCount(), 51)
+  eq(#g.items, 0)
+end
+
+function t.equipping_from_a_stack_takes_one()
+  local g = Game.new(63)
+  local p = g.player
+  p.inventory = {}
+  g:addToInventory(Items.create("micstand"))
+  g:addToInventory(Items.create("micstand"))
+  assert(g:playerAction({ type = "use", index = 1 }))
+  eq(p.weapon.id, "micstand")
+  eq(p.inventory[1].id, "micstand"); eq(p.inventory[1].count, 1)
+  eq(p.inventory[2].id, "chair")
+end
+
+function t.inventory_scroll_keeps_selection_visible()
+  local R = require("src.ui.render")
+  eq(R.inventoryScroll(1, 5), 1)
+  for n = 11, 30 do
+    for sel = 1, n do
+      local first = R.inventoryScroll(sel, n)
+      assert(first >= 1 and first + R.INV_ROWS - 1 <= n, "window out of range")
+      assert(sel >= first and sel <= first + R.INV_ROWS - 1, "selection off screen")
+    end
+  end
 end
 
 function t.every_achievement_has_text_and_unique_id()

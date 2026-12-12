@@ -32,6 +32,8 @@ Do these first, in this order, before Phase 1.
   Make the monsters tougher (more per floor, better stats as depth grows, smarter behaviour such
   as some monsters keeping their distance or ganging up, more varied threats). Do NOT reduce
   Healing Tonics, tonic strength, natural healing or the floor timer: those stay as they are.
+  Note: since v0.1.2 the inventory is unlimited, so players can hoard tonics. That is intended;
+  balance against it with the monsters, not by limiting carrying.
   Targets (200+ seeded runs each, benchmark = reaching floor 10):
   - Clever bot reaches floor 10 in about **80%** of runs (75 to 85% is fine).
   - Dumb bot reaches floor 10 in **under 10%** of runs; most of its deaths on floors 3 to 6.
@@ -57,8 +59,7 @@ Do these first, in this order, before Phase 1.
   jingle, death sting. Volume option in the pause menu (Off / Low / High), saved in settings.
 - [ ] **Smooth movement.** Player and monsters tween between tiles (~80 ms); attacks do a short
   lunge toward the target. Input still feels instant (no waiting for tweens before the next move).
-- [ ] **Item stacking.** Identical consumables stack in the inventory ("Healing Tonic x3");
-  INV_SIZE counts stacks. Update tests and the bot.
+- [x] **Item stacking** and unlimited inventory (v0.1.2, owner request).
 - [ ] **Pixel font.** Replace the default font with a bitmap pixel font defined as text glyphs
   (like sprites) and loaded with `love.graphics.newImageFont`. Must stay readable at 1280x720.
 - [ ] **Screen juice.** Small screen shake on crits and when the player takes 5+ damage;

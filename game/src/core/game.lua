@@ -18,7 +18,6 @@ Game.__index = Game
 
 Game.VERSION = Version
 Game.VIEW_RADIUS = 8
-Game.INV_SIZE = 10
 Game.MAP_W = 60
 Game.MAP_H = 36
 Game.MAX_LOG = 120
@@ -267,16 +266,12 @@ function Game:onPlayerEnter()
   for i = #self.items, 1, -1 do
     local it = self.items[i]
     if it.x == p.x and it.y == p.y then
-      if #p.inventory < self.INV_SIZE then
-        table.remove(self.items, i)
-        it.x, it.y = nil, nil
-        p.inventory[#p.inventory + 1] = it
-        self.stats.itemsPicked = self.stats.itemsPicked + 1
-        self:message("You pick up the " .. it.name .. ".", "loot")
-        self:emit("pickup", { item = it })
-      else
-        self:message("Your pockets are full. The " .. it.name .. " stays put.", "bad")
-      end
+      table.remove(self.items, i)
+      local entry = self:addToInventory(it)
+      self.stats.itemsPicked = self.stats.itemsPicked + 1
+      local suffix = entry.count > 1 and (" (x" .. entry.count .. ")") or ""
+      self:message("You pick up the " .. it.name .. suffix .. ".", "loot")
+      self:emit("pickup", { item = it })
     end
   end
   if self.map:get(p.x, p.y) == T.STAIRS then
@@ -284,36 +279,69 @@ function Game:onPlayerEnter()
   end
 end
 
--- Put an item in the inventory, or on the floor if there's no room.
+---------------------------------------------------------------------------
+-- inventory: unlimited, identical items stack (entry.count)
+---------------------------------------------------------------------------
+
+-- Adds an item, merging it into an existing stack with the same id. Returns the stack.
+function Game:addToInventory(item)
+  local inv = self.player.inventory
+  item.x, item.y = nil, nil
+  for _, entry in ipairs(inv) do
+    if entry.id == item.id then
+      entry.count = entry.count + (item.count or 1)
+      return entry
+    end
+  end
+  item.count = item.count or 1
+  inv[#inv + 1] = item
+  return item
+end
+
+-- Removes one item from the stack at index and returns it as a single item.
+function Game:takeFromInventory(index)
+  local inv = self.player.inventory
+  local entry = inv[index]
+  if not entry then return nil end
+  if entry.count > 1 then
+    entry.count = entry.count - 1
+    local one = Items.create(entry.id)
+    one.count = 1
+    return one
+  end
+  table.remove(inv, index)
+  entry.count = 1
+  return entry
+end
+
+-- Total number of items carried, counting every item in every stack.
+function Game:inventoryCount()
+  local n = 0
+  for _, entry in ipairs(self.player.inventory) do n = n + entry.count end
+  return n
+end
+
+-- Put an item in the inventory (there is no size limit).
 function Game:giveItem(item, quiet)
-  local p = self.player
-  if #p.inventory < self.INV_SIZE then
-    p.inventory[#p.inventory + 1] = item
-    if not quiet then self:message("You get: " .. item.name .. ".", "loot") end
-  else
-    self:placeItem(item, p.x, p.y)
-    self:message("No room! The " .. item.name .. " lands at your feet.", "bad")
+  local entry = self:addToInventory(item)
+  if not quiet then
+    local suffix = entry.count > 1 and (" (x" .. entry.count .. ")") or ""
+    self:message("You get: " .. item.name .. suffix .. ".", "loot")
   end
 end
 
 function Game:useItem(index)
   local p = self.player
-  local it = p.inventory[index]
-  if not it then return false end
-  local d = it.def
+  local entry = p.inventory[index]
+  if not entry then return false end
+  local d = entry.def
 
-  if d.kind == "weapon" then
-    table.remove(p.inventory, index)
-    if p.weapon then table.insert(p.inventory, index, p.weapon) end
-    p.weapon = it
-    self:message("You wield the " .. it.name .. ".", "good")
-    self:emit("equip", { item = it })
-    return true
-  elseif d.kind == "armor" then
-    table.remove(p.inventory, index)
-    if p.armor then table.insert(p.inventory, index, p.armor) end
-    p.armor = it
-    self:message("You put on the " .. it.name .. ".", "good")
+  if d.kind == "weapon" or d.kind == "armor" then
+    local slot = d.kind == "weapon" and "weapon" or "armor"
+    local it = self:takeFromInventory(index)
+    if p[slot] then self:addToInventory(p[slot]) end
+    p[slot] = it
+    self:message((slot == "weapon" and "You wield the " or "You put on the ") .. it.name .. ".", "good")
     self:emit("equip", { item = it })
     return true
   end
@@ -323,7 +351,7 @@ function Game:useItem(index)
     self:message("You're already at full health. Save it for the drama.", "info")
     return false
   end
-  table.remove(p.inventory, index)
+  local it = self:takeFromInventory(index)
 
   if d.effect == "heal" then
     local before = p.hp
@@ -346,9 +374,10 @@ function Game:useItem(index)
   return true
 end
 
+-- Drops one item from the stack at index.
 function Game:dropItem(index)
   local p = self.player
-  local it = table.remove(p.inventory, index)
+  local it = self:takeFromInventory(index)
   if not it then return false end
   self:placeItem(it, p.x, p.y)
   self:message("You drop the " .. it.name .. ".", "info")
