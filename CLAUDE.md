@@ -36,7 +36,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      host (VOX lines), achievements, bot (autopilot), version
   src/ui/            render, input, sprites (16x16 text pixel art), settings
 tests/run.lua        unit tests (tests/test_*.lua)
-tests/sim.lua        bot plays N seeded games; fails on crash or broken invariant
+tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
 tools/build_trimui.sh  build dist/DungeonPrimetime-TrimUI.zip (the one the owner uses)
 tools/build_port.sh  build dist/dungeonprimetime.zip for PortMaster
@@ -97,8 +97,9 @@ reports a wrong button, `Apps/DungeonPrimetime/log.txt` logs every raw button nu
 
 ## Balance targets (from `tests/sim.lua`)
 
-Difficulty is measured with two benchmark bots (see BACKLOG.md until they exist), over at
-least 200 seeded runs each, with "survive" meaning reaching floor 10:
+Difficulty is measured with two benchmark bots in `game/src/core/bot.lua`, over at least 200
+seeded runs each (`luajit tests/sim.lua 200`, or `--bot dumb|clever` for one), with "survive"
+meaning reaching floor 10:
 
 - **Clever bot** (plays like a careful, experienced player, with no cheating): reaches floor 10
   in about **80%** of runs (75 to 85%).

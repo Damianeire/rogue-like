@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.1 (2026-12-13)
+- No gameplay changes. Behind the scenes there are now two test players that each play
+  hundreds of seeded games after every change: a "dumb" one that charges everything and a
+  "clever" one that fights in corridors, rests, saves Fizzy Courage for big monsters and
+  escapes with coupons or the stairs. They're the measuring stick for tomorrow's difficulty work.
+- Try it: nothing new to see; the screenshot autopilot now plays like the clever bot.
+Sim (200 seeds each): dumb reaches floor 10 in 4% (deaths mostly floors 5 to 9);
+clever reaches floor 10 in 99% (deaths floors 12 to 14). Target is about 80% for clever.
+
 ## v0.2.0 (2026-12-13)
 - Floor map: press R1 (M on a keyboard) to see everything you've explored on this floor.
   You blink with a white ring, found stairs glow yellow, items you've spotted are shown, and

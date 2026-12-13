@@ -1,17 +1,37 @@
--- A simple autopilot. Used by the headless simulator (crash + balance testing)
--- and by screenshot mode. It only plays as well as a cautious beginner.
+-- Autopilots. Used by the headless simulator (crash + balance benchmarks) and by
+-- screenshot mode. Two styles:
+--
+--   dumb    Plays like someone mashing buttons: charges whatever it sees, takes the stairs
+--           the moment it knows where they are, never retreats or rests, only drinks a tonic
+--           when nearly dead, never touches Fizzy Courage, coupons or floor plans. It does
+--           open Fan Boxes and put on obviously better gear (mashing A in the pockets).
+--   clever  Plays like a careful, experienced player. Uses only what the player knows:
+--           tiles it has seen, monsters in view, its own inventory and the floor timer.
+--           No omniscient map, no peeking at the RNG.
+--
+-- Both are the yardstick for balance (see CLAUDE.md). Pure Lua, no LOVE.
 
 local Map = require("src.core.map")
 local T = Map.T
 local DIRS = Map.DIRS
 
 local Bot = {}
+Bot.KINDS = { "dumb", "clever" }
+Bot.DEFAULT = "clever"
+
+---------------------------------------------------------------------------
+-- shared helpers
+---------------------------------------------------------------------------
 
 local function findItem(inv, pred)
   for i, it in ipairs(inv) do
     if pred(it) then return i end
   end
   return nil
+end
+
+local function isEffect(effect)
+  return function(it) return it.def.effect == effect end
 end
 
 local function weaponScore(it)
@@ -21,12 +41,14 @@ end
 
 -- Breadth-first search from the player. pred(x, y) marks a goal.
 -- Walks only on tiles the player has seen unless omniscient is true.
--- Returns the first step {dx, dy}, or nil.
+-- Tiles in occ (idx -> true) are goals-only, never walked through.
+-- Returns the first step {dx, dy} and the path length, or nil.
 function Bot.bfs(game, pred, omniscient, occ)
   local map, p = game.map, game.player
   occ = occ or game:occupancy()
   local start = map:idx(p.x, p.y)
   local prev = { [start] = 0 }
+  local dist = { [start] = 0 }
   local qx, qy = { p.x }, { p.y }
   local head = 1
   while head <= #qx do
@@ -37,7 +59,7 @@ function Bot.bfs(game, pred, omniscient, occ)
       local i = ci
       while prev[i] ~= start do i = prev[i] end
       local tx, ty = map:xy(i)
-      return { tx - p.x, ty - p.y }
+      return { tx - p.x, ty - p.y }, dist[ci]
     end
     if ci == start or not occ[ci] then
       for k = 1, 4 do
@@ -46,6 +68,7 @@ function Bot.bfs(game, pred, omniscient, occ)
           local ni = map:idx(nx, ny)
           if prev[ni] == nil and map:isWalkable(nx, ny) and (omniscient or map.seen[ni]) then
             prev[ni] = ci
+            dist[ni] = dist[ci] + 1
             qx[#qx + 1] = nx
             qy[#qy + 1] = ny
           end
@@ -65,66 +88,384 @@ function Bot.isFrontier(map, x, y)
   return false
 end
 
-function Bot.decide(game)
+-- Number of walkable orthogonal neighbours: 2 in a corridor or doorway, up to 4 in a room.
+function Bot.openness(map, x, y)
+  local n = 0
+  for k = 1, 4 do
+    if map:isWalkable(x + DIRS[k][1], y + DIRS[k][2]) then n = n + 1 end
+  end
+  return n
+end
+
+local function adjacentMonsters(game)
+  local p, list = game.player, {}
+  for _, m in ipairs(game.monsters) do
+    if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then list[#list + 1] = m end
+  end
+  return list
+end
+
+local function stairsKnown(game)
+  local s = game.stairs
+  return s and game.map:isSeen(s.x, s.y)
+end
+
+local function stepTo(step)
+  return { type = "move", dx = step[1], dy = step[2] }
+end
+
+function Bot.equipUpgrade(game)
+  local p, inv = game.player, game.player.inventory
+  local i = findItem(inv, function(it) return it.def.kind == "weapon" and weaponScore(it) > weaponScore(p.weapon) end)
+  if i then return i end
+  local cur = p.armor and p.armor.def.armor or 0
+  return findItem(inv, function(it) return it.def.kind == "armor" and it.def.armor > cur end)
+end
+
+---------------------------------------------------------------------------
+-- dumb bot
+---------------------------------------------------------------------------
+
+function Bot.decideDumb(game)
   local p, map = game.player, game.map
   local inv = p.inventory
 
-  if p.hp <= p.maxHp * 0.45 then
-    local i = findItem(inv, function(it) return it.def.effect == "heal" end)
+  if p.hp <= p.maxHp * 0.2 then
+    local i = findItem(inv, isEffect("heal"))
     if i then return { type = "use", index = i } end
   end
 
-  local i = findItem(inv, function(it) return it.def.effect == "box" end)
-  if i then return { type = "use", index = i } end
-
-  i = findItem(inv, function(it) return it.def.kind == "weapon" and weaponScore(it) > weaponScore(p.weapon) end)
-  if i then return { type = "use", index = i } end
-
-  local curArmor = p.armor and p.armor.def.armor or 0
-  i = findItem(inv, function(it) return it.def.kind == "armor" and it.def.armor > curArmor end)
-  if i then return { type = "use", index = i } end
-
-  local adjacent = nil
-  for _, d in ipairs(DIRS) do
-    if game:monsterAt(p.x + d[1], p.y + d[2]) then adjacent = d break end
-  end
-  if adjacent then
-    if not p.buffs.courage then
-      i = findItem(inv, function(it) return it.def.effect == "buff_dmg" end)
-      if i then return { type = "use", index = i } end
-    end
-    return { type = "move", dx = adjacent[1], dy = adjacent[2] }
+  local adj = adjacentMonsters(game)
+  if #adj > 0 then
+    return { type = "move", dx = adj[1].x - p.x, dy = adj[1].y - p.y }
   end
 
-  local onStairs = map:get(p.x, p.y) == T.STAIRS
-  local turnsHere = game.turn - game.stats.floorStartTurn
-  local wantLeave = game.overtime or turnsHere > 250
-  if onStairs and wantLeave then return { type = "interact" } end
+  if map:get(p.x, p.y) == T.STAIRS then return { type = "interact" } end
 
+  local i = findItem(inv, isEffect("box")) or Bot.equipUpgrade(game)
+  if i then return { type = "use", index = i } end
+
+  local none = {}
+  if stairsKnown(game) then
+    -- straight for the stairs, bumping into anything in the way
+    local step = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, false, none)
+    if step then return stepTo(step) end
+  end
+
+  -- charge the nearest monster in view
   local occ = game:occupancy()
   local step = Bot.bfs(game, function(x, y)
-    local idx = map:idx(x, y)
-    if occ[idx] and map.visible[idx] then return true end
-    return map.visible[idx] and game:hasItemAt(x, y)
+    local i = map:idx(x, y)
+    return occ[i] and map.visible[i]
   end, false, occ)
+  if step then return stepTo(step) end
 
-  if not step and not wantLeave then
-    step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
-  end
-  if not step then
-    if onStairs then return { type = "interact" } end
-    step = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, false, occ)
-  end
-  if not step then
-    step = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, true, occ)
-  end
-  if step then return { type = "move", dx = step[1], dy = step[2] } end
+  step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
+            or Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, none)
+  if step then return stepTo(step) end
   return { type = "wait" }
 end
 
+---------------------------------------------------------------------------
+-- clever bot
+---------------------------------------------------------------------------
+
+local function hitChance(acc, eva)
+  return math.max(0.35, math.min(0.97, 0.85 + 0.05 * (acc - eva)))
+end
+
+-- Expected damage per player attack against m.
+local function playerDpa(game, m)
+  local lo, hi = game:damageRange(game.player)
+  local avg = (lo + hi) / 2 * 1.08 - (m.armor or 0) / 2
+  return math.max(1, avg) * hitChance(game:accuracyOf(game.player), m.eva or 0)
+end
+
+-- Expected damage m deals to the player per player turn.
+local function monsterDpt(game, m)
+  local p = game.player
+  local avg = (m.dmg[1] + m.dmg[2]) / 2 * 1.05 - game:armorOf(p) / 2
+  local actions = m.speed / 100
+  if m.def.erratic then actions = actions * (1 - m.def.erratic) end
+  return math.max(1, avg) * hitChance(m.acc or 0, p.eva or 0) * actions
+end
+
+-- Worst plausible damage from m in one player turn (no crit), used for emergencies.
+local function monsterBurst(game, m)
+  local hits = math.max(1, math.ceil(m.speed / 100))
+  return m.dmg[2] * hits
+end
+
+local function turnsToKill(game, m)
+  return math.ceil(m.hp / playerDpa(game, m))
+end
+
+-- Expected HP lost fighting every monster in the list one after another (corridor style):
+-- each one hits us for as long as it takes to kill it, the others queue up behind.
+local function fightCost(game, list)
+  local cost = 0
+  for _, m in ipairs(list) do cost = cost + monsterDpt(game, m) * turnsToKill(game, m) end
+  return cost
+end
+
+local function isTough(game, m)
+  return turnsToKill(game, m) >= 3 and monsterDpt(game, m) >= 2.5
+end
+
+-- Multi-source distance map from the given monsters across walkable tiles.
+local function monsterDistances(game, list, limit)
+  local map = game.map
+  local dist, qx, qy = {}, {}, {}
+  for _, m in ipairs(list) do
+    local i = map:idx(m.x, m.y)
+    if not dist[i] then
+      dist[i] = 0
+      qx[#qx + 1], qy[#qy + 1] = m.x, m.y
+    end
+  end
+  local head = 1
+  while head <= #qx do
+    local x, y = qx[head], qy[head]
+    head = head + 1
+    local d = dist[map:idx(x, y)]
+    if d < limit then
+      for k = 1, 4 do
+        local nx, ny = x + DIRS[k][1], y + DIRS[k][2]
+        if map:isWalkable(nx, ny) then
+          local ni = map:idx(nx, ny)
+          if not dist[ni] then
+            dist[ni] = d + 1
+            qx[#qx + 1], qy[#qy + 1] = nx, ny
+          end
+        end
+      end
+    end
+  end
+  return dist
+end
+
+-- First step towards the nearest corridor/doorway tile (at most 4 steps away) that we can
+-- reach before any of the threats can.
+local function chokepointStep(game, threats)
+  local map = game.map
+  local mdist = monsterDistances(game, threats, 12)
+  local occ = game:occupancy()
+  local step, len = Bot.bfs(game, function(x, y)
+    local i = map:idx(x, y)
+    return not occ[i] and Bot.openness(map, x, y) <= 2 and (mdist[i] or 99) > 1
+  end, false, occ)
+  if step and len <= 4 then
+    local target = (mdist[map:idx(game.player.x + step[1], game.player.y + step[2])] or 99)
+    if target >= 1 then return step end
+  end
+  return nil
+end
+
+-- Per-game memory for the clever bot (kept out of the game state).
+local memory = setmetatable({}, { __mode = "k" })
+
+local function mem(game)
+  local m = memory[game]
+  if not m or m.depth ~= game.depth then
+    m = { depth = game.depth, waited = 0 }
+    memory[game] = m
+  end
+  return m
+end
+
+local function countOf(inv, effect)
+  local n = 0
+  for _, it in ipairs(inv) do
+    if it.def.effect == effect then n = n + (it.count or 1) end
+  end
+  return n
+end
+
+function Bot.decideClever(game)
+  local p, map = game.player, game.map
+  local inv = p.inventory
+  local M = mem(game)
+  local onStairs = map:get(p.x, p.y) == T.STAIRS
+  local tonic = findItem(inv, isEffect("heal"))
+  local coupon = findItem(inv, isEffect("teleport"))
+  local courage = findItem(inv, isEffect("buff_dmg"))
+  local deficit = p.maxHp - p.hp
+  local known = stairsKnown(game)
+
+  local visible = game:visibleMonsters()
+  local adj = adjacentMonsters(game)
+
+  -- the way out, and whether it's time to take it
+  local stairsStep, stairsLen
+  if known then
+    if onStairs then stairsLen = 0
+    else stairsStep, stairsLen = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, false, {}) end
+  end
+  local budget = game.overtime and 0 or game.floorTimer - (stairsLen or 40) - 25
+  local wantLeave = game.overtime or budget <= 0
+  local fleeing = (M.fleeUntil or -1) >= game.turn
+
+  ---------------------------------------------------------------- in a fight
+  if #adj > 0 then
+    M.waited = 0
+    local cost = fightCost(game, visible)
+    local burst, dptAdj = 0, 0
+    for _, m in ipairs(adj) do
+      burst = burst + monsterBurst(game, m)
+      dptAdj = dptAdj + monsterDpt(game, m)
+    end
+    -- what a tonic is really worth with these monsters chewing on us while we drink
+    local tonicNet = math.max(0, math.min(12, deficit) - dptAdj)
+    local reserve = tonicNet * countOf(inv, "heal") * 0.8
+    local winnable = cost < p.hp + reserve
+
+    -- next to the exit and the fight isn't worth it: leave it on this floor
+    if onStairs and (wantLeave or not winnable or cost >= p.hp * 0.6 or p.hp <= burst) then
+      return { type = "interact" }
+    end
+
+    -- losing: bail out with a coupon (not twice in a row; give the first one a chance)
+    if not winnable and coupon and game.turn - (M.lastCoupon or -99) > 8 then
+      M.lastCoupon, M.fleeUntil = game.turn, game.turn + 25
+      return { type = "use", index = coupon }
+    end
+
+    -- could die in the next turn or two: drink if it actually outpaces the damage
+    if tonic and p.hp <= burst * 1.5 and tonicNet >= 3 then return { type = "use", index = tonic } end
+    if tonic and cost >= p.hp and deficit >= 12 and tonicNet >= 4 then return { type = "use", index = tonic } end
+
+    -- big fight ahead: pop Fizzy Courage
+    if courage and not p.buffs.courage then
+      local tough = false
+      for _, m in ipairs(adj) do if isTough(game, m) then tough = true end end
+      if tough or cost >= p.hp * 0.5 then return { type = "use", index = courage } end
+    end
+
+    -- surrounded in the open by monsters that are no faster than us: back into a corridor
+    if #adj >= 2 and Bot.openness(map, p.x, p.y) > 2 then
+      local slow = true
+      for _, m in ipairs(adj) do if m.speed > 100 then slow = false end end
+      if slow then
+        local step = chokepointStep(game, visible)
+        if step then return stepTo(step) end
+      end
+    end
+
+    -- hit whatever dies fastest per point of damage it deals
+    local target, best = nil, -1
+    for _, m in ipairs(adj) do
+      local score = monsterDpt(game, m) / turnsToKill(game, m)
+      if score > best then target, best = m, score end
+    end
+    return { type = "move", dx = target.x - p.x, dy = target.y - p.y }
+  end
+
+  ---------------------------------------------------------------- monsters in view
+  if #visible > 0 then
+    local cost = fightCost(game, visible)
+    -- top up before they arrive if the fight would hurt
+    if tonic and deficit >= 12 and cost >= p.hp * 0.7 then return { type = "use", index = tonic } end
+    if onStairs and (wantLeave or cost >= p.hp * 0.8) then return { type = "interact" } end
+    -- hopeless and no healing left: get out
+    if cost >= p.hp * 1.3 and not tonic and coupon and game.turn - (M.lastCoupon or -99) > 8 then
+      M.lastCoupon, M.fleeUntil = game.turn, game.turn + 25
+      return { type = "use", index = coupon }
+    end
+    -- time's up or we're running: make for the exit and only fight what blocks the way
+    if (wantLeave or fleeing) and stairsStep then return stepTo(stairsStep) end
+
+    local pd = map:distances(p.x, p.y, 10)
+    local nearest, nd = nil, 99
+    for _, m in ipairs(visible) do
+      local d = pd[map:idx(m.x, m.y)]
+      if d and d < nd then nearest, nd = m, d end
+    end
+
+    if nearest then
+      -- buff up just before a tough one arrives
+      if courage and nd <= 2 and not p.buffs.courage and isTough(game, nearest) then
+        return { type = "use", index = courage }
+      end
+      -- several coming and we're in the open: find a corridor to receive them in
+      local coming = 0
+      for _, m in ipairs(visible) do
+        local d = pd[map:idx(m.x, m.y)]
+        if d and d <= 6 then coming = coming + 1 end
+      end
+      if coming >= 2 and Bot.openness(map, p.x, p.y) > 2 then
+        local step = chokepointStep(game, visible)
+        if step then return stepTo(step) end
+      end
+      -- let it come to us so we get the first swing (don't stand around forever)
+      if nd <= 3 and M.waited < 4 then
+        M.waited = M.waited + 1
+        return { type = "wait" }
+      end
+      M.waited = 0
+      local occ = game:occupancy()
+      local step = Bot.bfs(game, function(x, y) return x == nearest.x and y == nearest.y end, false, occ)
+      if step then return stepTo(step) end
+    end
+  end
+  M.waited = 0
+
+  ---------------------------------------------------------------- quiet moment
+  local i = findItem(inv, isEffect("box"))
+  if i then return { type = "use", index = i } end
+  i = Bot.equipUpgrade(game)
+  if i then return { type = "use", index = i } end
+  if not known then
+    i = findItem(inv, isEffect("reveal"))
+    if i then return { type = "use", index = i } end
+  end
+
+  -- rest while it's quiet and the clock allows; resting on the stairs is safest
+  local restTarget = onStairs and 0.9 or 0.7
+  if #visible == 0 and p.hp < p.maxHp * restTarget and budget > (p.maxHp * restTarget - p.hp) * 6 then
+    return { type = "wait" }
+  end
+  if p.hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end
+
+  if wantLeave and known then
+    if onStairs then return { type = "interact" } end
+    if stairsStep then return stepTo(stairsStep) end
+  end
+
+  -- loot we can see or remember
+  local occ = game:occupancy()
+  local step = Bot.bfs(game, function(x, y)
+    for _, it in ipairs(game.items) do
+      if it.x == x and it.y == y and it.seen then return true end
+    end
+    return false
+  end, false, occ)
+  if step then return stepTo(step) end
+
+  -- explore
+  step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
+  if step then return stepTo(step) end
+
+  -- floor done
+  if known then
+    if onStairs then return { type = "interact" } end
+    if stairsStep then return stepTo(stairsStep) end
+  end
+  -- something is blocking the only way on: push through it
+  step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, {})
+  if step then return stepTo(step) end
+  return { type = "wait" }
+end
+
+---------------------------------------------------------------------------
+
+function Bot.decide(game, kind)
+  if (kind or Bot.DEFAULT) == "dumb" then return Bot.decideDumb(game) end
+  return Bot.decideClever(game)
+end
+
 -- Plays one turn. Falls back to waiting if the chosen action didn't use a turn.
-function Bot.step(game)
-  local action = Bot.decide(game)
+function Bot.step(game, kind)
+  local action = Bot.decide(game, kind)
   if not game:playerAction(action) then
     game:playerAction({ type = "wait" })
   end

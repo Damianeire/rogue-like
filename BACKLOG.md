@@ -13,7 +13,8 @@ Do these first, in this order, before Phase 1.
   screen (about 180x108 px, semi-transparent, just explored tiles + player + stairs) with a
   pause menu option to hide it. Add a unit-testable helper in core that returns the explored
   tile grid so the renderer stays dumb.
-- [ ] **Two benchmark bots: dumb and clever.** The simulator currently has one middling bot.
+- [x] **Two benchmark bots: dumb and clever.** (v0.2.1. Baseline, 200 seeds: dumb 4% reach
+  floor 10, deaths mostly floors 5 to 9; clever 99%, deaths floors 12 to 14.) The simulator currently has one middling bot.
   Replace it with two, selectable with `luajit tests/sim.lua 200 --bot dumb|clever`:
   - *Dumb bot*: explores and fights whatever it meets head-on, takes the stairs as soon as it
     sees them, never retreats, only drinks a tonic when nearly dead, ignores Fizzy Courage,
@@ -37,6 +38,10 @@ Do these first, in this order, before Phase 1.
   Targets (200+ seeded runs each, benchmark = reaching floor 10):
   - Clever bot reaches floor 10 in about **80%** of runs (75 to 85% is fine).
   - Dumb bot reaches floor 10 in **under 10%** of runs; most of its deaths on floors 3 to 6.
+  Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
+  So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
+  bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of
+  clever runs; don't make the first floor nastier.
   Iterate carefully: change a few numbers, run both bots, record the results in the changelog.
   It's fine for this to take more than one night. Do it well rather than quickly.
 - [ ] **Floor bosses.** Every third floor (3, 6, 9, ...) has a boss guarding the stairs room.

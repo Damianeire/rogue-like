@@ -1,16 +1,42 @@
--- Headless simulator: the bot plays many seeded games.
+-- Headless simulator: the benchmark bots play many seeded games.
 -- Fails (exit 1) on any crash or broken invariant; prints balance stats either way.
--- Usage from repo root:  luajit tests/sim.lua [games=150] [maxTurns=4000] [firstSeed=1]
+--
+-- Usage from repo root:
+--   luajit tests/sim.lua [games=100] [maxTurns=8000] [firstSeed=1] [--bot dumb|clever|both]
+--                        [--depth 15] [--quiet]
+-- With no --bot, both bots play the same seeds and are reported side by side.
+-- A run ends at death, at --depth (default 15) or at maxTurns.
+-- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
 
 package.path = "game/?.lua;game/?/init.lua;" .. package.path
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
-local Map = require("src.core.map")
 
-local GAMES = tonumber(arg[1]) or 150
-local MAX_TURNS = tonumber(arg[2]) or 4000
-local FIRST = tonumber(arg[3]) or 1
+local nums, flags = {}, {}
+do
+  local i = 1
+  while i <= #arg do
+    local a = arg[i]
+    if a:sub(1, 2) == "--" then
+      local v = arg[i + 1]
+      if v and v:sub(1, 2) ~= "--" and a ~= "--quiet" then flags[a:sub(3)] = v; i = i + 1 else flags[a:sub(3)] = true end
+    else
+      nums[#nums + 1] = tonumber(a)
+    end
+    i = i + 1
+  end
+end
+
+local GAMES = nums[1] or 100
+local MAX_TURNS = nums[2] or 8000
+local FIRST = nums[3] or 1
+local MAX_DEPTH = tonumber(flags.depth) or 15
+local SURVIVE = 10
+local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
+for _, b in ipairs(bots) do
+  assert(b == "dumb" or b == "clever", "unknown bot '" .. tostring(b) .. "' (dumb | clever | both)")
+end
 
 local function checkInvariants(g)
   local p, map = g.player, g.map
@@ -35,59 +61,124 @@ local function checkInvariants(g)
   end
 end
 
-local crashes, results = {}, {}
-local killers, achCount = {}, {}
-local t0 = os.clock()
-
-for seed = FIRST, FIRST + GAMES - 1 do
-  local ok, err = xpcall(function()
-    local g = Game.new(seed)
-    local steps = 0
-    while not g.dead and g.turn < MAX_TURNS and steps < MAX_TURNS * 3 do
-      Bot.step(g)
-      steps = steps + 1
-      checkInvariants(g)
-    end
-    results[#results + 1] = { seed = seed, depth = g.depth, turns = g.turn, dead = g.dead,
-      level = g.player.level, viewers = g.peakViewers, killer = g.deathCause }
-    if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
-    for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
-  end, debug.traceback)
-  if not ok then crashes[#crashes + 1] = { seed = seed, err = err } end
-end
-
-local depths, deaths, turns = {}, 0, 0
-for _, r in ipairs(results) do
-  depths[#depths + 1] = r.depth
-  if r.dead then deaths = deaths + 1 end
-  turns = turns + r.turns
-end
-table.sort(depths)
-local function pct(q) return depths[math.max(1, math.floor(#depths * q + 0.5))] or 0 end
-
-print(("Simulated %d games in %.1fs"):format(GAMES, os.clock() - t0))
-if #results > 0 then
-  print(("Depth reached: median %d, p10 %d, p90 %d, max %d"):format(pct(0.5), pct(0.1), pct(0.9), depths[#depths]))
-  print(("Died: %d/%d   avg turns: %d"):format(deaths, #results, math.floor(turns / #results)))
-  local list = {}
-  for k, v in pairs(killers) do list[#list + 1] = { k, v } end
-  table.sort(list, function(a, b) return a[2] > b[2] end)
-  local parts = {}
-  for _, kv in ipairs(list) do parts[#parts + 1] = kv[1] .. " " .. kv[2] end
-  print("Killed by: " .. table.concat(parts, ", "))
-  list = {}
-  for k, v in pairs(achCount) do list[#list + 1] = { k, v } end
-  table.sort(list, function(a, b) return a[2] > b[2] end)
-  parts = {}
-  for _, kv in ipairs(list) do parts[#parts + 1] = kv[1] .. " " .. kv[2] end
-  print("Achievements: " .. table.concat(parts, ", "))
-end
-
-if #crashes > 0 then
-  print(("\n%d CRASHES / INVARIANT FAILURES"):format(#crashes))
-  for i = 1, math.min(5, #crashes) do
-    print(("seed %d:\n%s\n"):format(crashes[i].seed, crashes[i].err))
+local function runBot(kind)
+  local crashes, results, killers, achCount = {}, {}, {}, {}
+  local t0 = os.clock()
+  for seed = FIRST, FIRST + GAMES - 1 do
+    local ok, err = xpcall(function()
+      local g = Game.new(seed)
+      local steps = 0
+      while not g.dead and g.depth < MAX_DEPTH and g.turn < MAX_TURNS and steps < MAX_TURNS * 3 do
+        Bot.step(g, kind)
+        steps = steps + 1
+        checkInvariants(g)
+      end
+      results[#results + 1] = { seed = seed, depth = g.depth, turns = g.turn, dead = g.dead,
+        level = g.player.level, viewers = g.peakViewers, killer = g.deathCause,
+        tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0 }
+      if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
+      for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
+    end, debug.traceback)
+    if not ok then crashes[#crashes + 1] = { seed = seed, err = err } end
   end
-  os.exit(1)
+  return { kind = kind, crashes = crashes, results = results, killers = killers,
+    achCount = achCount, secs = os.clock() - t0 }
 end
-print("No crashes.")
+
+local function quantile(sorted, q)
+  if #sorted == 0 then return "-" end
+  return sorted[math.max(1, math.floor(#sorted * q + 0.5))]
+end
+
+local function topList(counts, n)
+  local list = {}
+  for k, v in pairs(counts) do list[#list + 1] = { k, v } end
+  table.sort(list, function(a, b) return a[2] > b[2] or (a[2] == b[2] and a[1] < b[1]) end)
+  local parts = {}
+  for i = 1, math.min(n or #list, #list) do parts[#parts + 1] = list[i][1] .. " " .. list[i][2] end
+  return #parts > 0 and table.concat(parts, ", ") or "-"
+end
+
+local function summarise(r)
+  local n = #r.results
+  local survived, deaths, turns, levels, tonics, bossKills = 0, 0, 0, 0, 0, 0
+  local deathFloors, depths = {}, {}
+  local byFloor = {}
+  for _, x in ipairs(r.results) do
+    if x.depth >= SURVIVE then survived = survived + 1 end
+    if x.dead then
+      deaths = deaths + 1
+      deathFloors[#deathFloors + 1] = x.depth
+      byFloor[x.depth] = (byFloor[x.depth] or 0) + 1
+    end
+    depths[#depths + 1] = x.depth
+    turns = turns + x.turns
+    levels = levels + x.level
+    tonics = tonics + x.tonics
+    bossKills = bossKills + x.bossKills
+  end
+  table.sort(deathFloors)
+  table.sort(depths)
+  local floors = {}
+  for f = 1, MAX_DEPTH do
+    if byFloor[f] then floors[#floors + 1] = f .. ":" .. byFloor[f] end
+  end
+  return {
+    n = n,
+    survived = survived,
+    pct = n > 0 and (100 * survived / n) or 0,
+    deaths = deaths,
+    medDeath = quantile(deathFloors, 0.5),
+    p90Death = quantile(deathFloors, 0.9),
+    medDepth = quantile(depths, 0.5),
+    avgTurns = n > 0 and math.floor(turns / n) or 0,
+    avgLevel = n > 0 and levels / n or 0,
+    avgTonics = n > 0 and tonics / n or 0,
+    bossKills = bossKills,
+    floors = table.concat(floors, " "),
+  }
+end
+
+local runs = {}
+for _, kind in ipairs(bots) do runs[#runs + 1] = runBot(kind) end
+
+print(("Seeds %d-%d, runs end at death, floor %d or turn %d. Survive = reach floor %d."):format(
+  FIRST, FIRST + GAMES - 1, MAX_DEPTH, MAX_TURNS, SURVIVE))
+local rows = {
+  { "", function(r) return r.kind end },
+  { "reached floor 10", function(_, s) return ("%d/%d (%.0f%%)"):format(s.survived, s.n, s.pct) end },
+  { "died", function(_, s) return ("%d/%d"):format(s.deaths, s.n) end },
+  { "death floor median", function(_, s) return tostring(s.medDeath) end },
+  { "death floor p90", function(_, s) return tostring(s.p90Death) end },
+  { "floor reached median", function(_, s) return tostring(s.medDepth) end },
+  { "avg level", function(_, s) return ("%.1f"):format(s.avgLevel) end },
+  { "avg tonics drunk", function(_, s) return ("%.1f"):format(s.avgTonics) end },
+  { "avg turns", function(_, s) return tostring(s.avgTurns) end },
+  { "boss kills", function(_, s) return tostring(s.bossKills) end },
+  { "time", function(r) return ("%.1fs"):format(r.secs) end },
+}
+local stats = {}
+for i, r in ipairs(runs) do stats[i] = summarise(r) end
+for _, row in ipairs(rows) do
+  local line = ("%-22s"):format(row[1])
+  for i, r in ipairs(runs) do line = line .. ("%-18s"):format(row[2](r, stats[i])) end
+  print(line)
+end
+for i, r in ipairs(runs) do
+  print(("\n[%s] deaths by floor: %s"):format(r.kind, stats[i].floors ~= "" and stats[i].floors or "-"))
+  print(("[%s] killed by: %s"):format(r.kind, topList(r.killers, 6)))
+  if not flags.quiet then print(("[%s] achievements: %s"):format(r.kind, topList(r.achCount))) end
+end
+
+local failed = false
+for _, r in ipairs(runs) do
+  if #r.crashes > 0 then
+    failed = true
+    print(("\n[%s] %d CRASHES / INVARIANT FAILURES"):format(r.kind, #r.crashes))
+    for i = 1, math.min(5, #r.crashes) do
+      print(("seed %d:\n%s\n"):format(r.crashes[i].seed, r.crashes[i].err))
+    end
+  end
+end
+if failed then os.exit(1) end
+print("\nNo crashes.")
