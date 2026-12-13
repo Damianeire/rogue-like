@@ -38,6 +38,16 @@ Do these first, in this order, before Phase 1.
   Targets (200+ seeded runs each, benchmark = reaching floor 10):
   - Clever bot reaches floor 10 in about **80%** of runs (75 to 85% is fine).
   - Dumb bot reaches floor 10 in **under 10%** of runs; most of its deaths on floors 3 to 6.
+  Progress (v0.3.0): first pass done with knobs in `Entities.TUNING` (try values with
+  `luajit tests/sim.lua 200 --tune key=value,...`). More monsters per floor, HP/damage growth with
+  depth, packs from floor 3, "shouts for backup" alerts from floor 2. 200 seeds: clever 80%,
+  dumb 0% (median death floor 6). Still to do before ticking this:
+  - Dumb bot deaths are 45% on floors 3 to 6 (target: most). Its deaths peak at 6 to 7 because
+    Bouncer Trolls arrive on floor 6; floors 3 to 5 are softened by the Fan Box gear from the
+    floor 3 and floor 5 achievements.
+  - Clever deaths are a cliff at floors 9 to 11 (Trolls and Wisps). Spread them out: more varied
+    mid-floor threats (a monster that keeps its distance, one that flanks), rather than more HP.
+  - Re-check after Floor bosses land; they will add deaths on floors 3, 6 and 9.
   Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
   So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
   bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of

@@ -113,10 +113,31 @@ function Game:newFloor(depth)
   self.rng:shuffle(far)
   self.rng:shuffle(any)
 
-  local nMon = math.min(4 + depth + self.rng:int(0, 2), 18)
-  for k = 1, math.min(nMon, #far) do
+  local tune = Entities.TUNING
+  local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
+  local placed, k = 0, 0
+  while placed < nMon and k < #far do
+    k = k + 1
     local pos = far[k]
-    self.monsters[#self.monsters + 1] = Entities.monster(Entities.pick(self.rng, depth), pos[1], pos[2], depth)
+    if not self:monsterAt(pos[1], pos[2]) then
+      local def = Entities.pick(self.rng, depth)
+      self.monsters[#self.monsters + 1] = Entities.monster(def, pos[1], pos[2], depth)
+      placed = placed + 1
+      -- some monsters bring friends: same kind, right next to them
+      if depth >= tune.packFrom and self.rng:chance(tune.packChance) then
+        local friends = self.rng:int(1, 2)
+        for _, d in ipairs(DIRS) do
+          if friends == 0 or placed >= nMon then break end
+          local fx, fy = pos[1] + d[1], pos[2] + d[2]
+          local fi = map:idx(fx, fy)
+          if map.tiles[fi] == T.FLOOR and startDist[fi] and startDist[fi] >= 7 and not self:monsterAt(fx, fy) then
+            self.monsters[#self.monsters + 1] = Entities.monster(def, fx, fy, depth)
+            placed = placed + 1
+            friends = friends - 1
+          end
+        end
+      end
+    end
   end
 
   local nItems = 3 + self.rng:int(0, 2)
@@ -567,6 +588,21 @@ function Game:spawnWave()
   self:message("The producers release fresh talent onto the floor!", "bad")
 end
 
+-- A monster that spots the player wakes sleeping monsters close to it (they gang up).
+function Game:alertNearby(m)
+  local r = Entities.TUNING.alertRadius
+  if r <= 0 or self.depth < Entities.TUNING.alertFrom then return end
+  local woke = 0
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and not o.awake and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
+      o.awake = true
+      o.lost = 0
+      woke = woke + 1
+    end
+  end
+  if woke > 0 then self:message("The " .. m.name .. " shouts for backup!", "bad") end
+end
+
 function Game:monsterStepRandom(m)
   local d = DIRS[self.rng:int(1, 4)]
   local nx, ny = m.x + d[1], m.y + d[2]
@@ -579,6 +615,7 @@ end
 function Game:monsterAct(m)
   local p, map = self.player, self.map
   if map:isVisible(m.x, m.y) then
+    if not m.awake then self:alertNearby(m) end
     m.awake = true
     m.lost = 0
   elseif m.awake then

@@ -3,7 +3,8 @@
 --
 -- Usage from repo root:
 --   luajit tests/sim.lua [games=100] [maxTurns=8000] [firstSeed=1] [--bot dumb|clever|both]
---                        [--depth 15] [--quiet]
+--                        [--depth 15] [--quiet] [--tune key=value,key=value]
+-- --tune overrides Entities.TUNING for balance experiments, e.g. --tune hpGrowth=0.1,packChance=0.2
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -33,6 +34,13 @@ local MAX_TURNS = nums[2] or 8000
 local FIRST = nums[3] or 1
 local MAX_DEPTH = tonumber(flags.depth) or 15
 local SURVIVE = 10
+if type(flags.tune) == "string" then
+  local Entities = require("src.core.entities")
+  for k, v in flags.tune:gmatch("([%w_]+)=([%d%.%-]+)") do
+    assert(Entities.TUNING[k] ~= nil, "unknown tuning key " .. k)
+    Entities.TUNING[k] = tonumber(v)
+  end
+end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
   assert(b == "dumb" or b == "clever", "unknown bot '" .. tostring(b) .. "' (dumb | clever | both)")

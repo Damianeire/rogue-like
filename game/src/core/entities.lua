@@ -56,6 +56,21 @@ Entities.defs = {
   },
 }
 
+-- Difficulty knobs (monster side only: healing, tonics and the floor timer are not touched).
+-- Tuned against the benchmark bots in tests/sim.lua; see CLAUDE.md for the targets.
+Entities.TUNING = {
+  hpGrowth = 0.06,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  dmgEvery = 5,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
+  accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
+  countBase = 4,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
+  countPerFloor = 1.5,
+  countCap = 18,
+  packFrom = 3,         -- first floor where monsters can come in packs
+  packChance = 0.5,     -- chance a placed monster brings 1-2 friends of the same kind
+  alertRadius = 8,      -- a monster that spots you wakes sleeping monsters this close to it
+  alertFrom = 2,        -- first floor where that happens (floor 1 stays gentle)
+}
+
 Entities.byId = {}
 for _, d in ipairs(Entities.defs) do Entities.byId[d.id] = d end
 
@@ -73,9 +88,14 @@ function Entities.pick(rng, depth)
 end
 
 function Entities.monster(def, x, y, depth)
-  -- Monsters met past their usual depth get tougher rather than vanishing.
-  local over = math.max(0, (depth or 1) - def.maxDepth)
-  local hp = def.hp + over * 2
+  local tune = Entities.TUNING
+  depth = depth or 1
+  -- Monsters grow as you go deeper, and those met past their usual depth get tougher still.
+  local below = math.max(0, depth - def.minDepth)
+  local over = math.max(0, depth - def.maxDepth)
+  local hp = math.floor(def.hp * (1 + tune.hpGrowth * below) + 0.5) + over * 2
+  local dmgUp = math.floor(over / 2) + (tune.dmgEvery > 0 and math.floor(below / tune.dmgEvery) or 0)
+  local accUp = tune.accEvery > 0 and math.floor(below / tune.accEvery) or 0
   return {
     kind = "monster",
     def = def,
@@ -83,8 +103,8 @@ function Entities.monster(def, x, y, depth)
     sprite = def.sprite,
     x = x, y = y,
     hp = hp, maxHp = hp,
-    dmg = { def.dmg[1] + math.floor(over / 2), def.dmg[2] + math.floor(over / 2) },
-    acc = def.acc, eva = def.eva, armor = def.armor,
+    dmg = { def.dmg[1] + dmgUp, def.dmg[2] + dmgUp },
+    acc = def.acc + accUp, eva = def.eva, armor = def.armor,
     speed = def.speed,
     xp = def.xp + over,
     energy = 0,

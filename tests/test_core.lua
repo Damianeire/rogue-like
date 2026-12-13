@@ -376,6 +376,72 @@ function t.map_rev_changes_when_view_changes()
   assert(g.map.rev > r1, "rev bumps on reveal")
 end
 
+function t.monsters_grow_tougher_with_depth()
+  local def = Entities.byId.ratings_rat
+  local shallow = Entities.monster(def, 1, 1, def.minDepth)
+  eq(shallow.maxHp, def.hp, "no growth on its first floor")
+  eq(shallow.dmg[1], def.dmg[1]); eq(shallow.dmg[2], def.dmg[2])
+  local deep = Entities.monster(def, 1, 1, def.minDepth + 10)
+  assert(deep.maxHp > shallow.maxHp, "more HP deeper down")
+  assert(deep.dmg[2] > shallow.dmg[2], "hits harder deeper down")
+  assert(deep.hp == deep.maxHp, "spawns at full health")
+end
+
+function t.more_monsters_on_deeper_floors()
+  local function avgCount(depth)
+    local total = 0
+    for seed = 1, 20 do
+      local g = Game.new(seed)
+      g:newFloor(depth)
+      total = total + #g.monsters
+    end
+    return total / 20
+  end
+  assert(avgCount(6) > avgCount(2) + 3, "floor 6 should be busier than floor 2")
+  for seed = 1, 20 do
+    local g = Game.new(seed)
+    g:newFloor(12)
+    assert(#g.monsters <= Entities.TUNING.countCap, "monster cap")
+  end
+end
+
+function t.packs_spawn_next_to_each_other()
+  -- with packs forced on, some monster has a same-kind neighbour
+  local saved = Entities.TUNING.packChance
+  Entities.TUNING.packChance = 1
+  local found = false
+  for seed = 1, 10 do
+    local g = Game.new(seed)
+    g:newFloor(Entities.TUNING.packFrom)
+    for _, a in ipairs(g.monsters) do
+      for _, b in ipairs(g.monsters) do
+        if a ~= b and a.def == b.def and math.abs(a.x - b.x) + math.abs(a.y - b.y) == 1 then found = true end
+      end
+    end
+  end
+  Entities.TUNING.packChance = saved
+  assert(found, "no pack found")
+end
+
+function t.spotted_monster_wakes_its_neighbours()
+  local g = Game.new(8)
+  g:newFloor(4)
+  local m = g.monsters[1]
+  local near = Entities.monster(Entities.byId.ratings_rat, m.x, m.y + 2, 4)
+  local far = Entities.monster(Entities.byId.ratings_rat, m.x, m.y + Entities.TUNING.alertRadius + 3, 4)
+  g.monsters = { m, near, far }  -- the check is by distance only, walls don't matter here
+  m.awake, near.awake, far.awake = false, false, false
+  g:alertNearby(m)
+  assert(near.awake, "close neighbour wakes")
+  assert(g.log[#g.log].text:find("backup"), "the player is told")
+  assert(not far.awake, "distant monster sleeps on")
+  -- floor 1 is exempt
+  near.awake = false
+  g.depth = 1
+  g:alertNearby(m)
+  assert(not near.awake, "no alerts on floor 1")
+end
+
 function t.sprites_are_16x16_with_known_colours()
   local Sprites = require("src.ui.sprites")
   for name, rows in pairs(Sprites.data) do

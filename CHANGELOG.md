@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.0 (2026-12-13)
+- Harder show, first pass. More monsters on every floor (about half again as many by floor 6).
+- Monsters grow tougher the deeper you meet them: more HP, and harder hits every few floors.
+- From floor 3, monsters often come in packs of two or three of the same kind.
+- From floor 2, a monster that spots you shouts for backup and wakes its sleeping neighbours.
+- Healing Tonics, natural healing and the floor timer are unchanged. Floor 1 is as gentle as before.
+- Try it: reach floor 3 or 4 and fight in the open versus in a corridor. Corridors matter now.
+Sim (200 seeds each): clever bot reaches floor 10 in 80% (was 99%), deaths mostly floors 9 to 12.
+Dumb bot reaches floor 10 in 0% (was 4%), median death floor 6.
+
 ## v0.2.1 (2026-12-13)
 - No gameplay changes. Behind the scenes there are now two test players that each play
   hundreds of seeded games after every change: a "dumb" one that charges everything and a
