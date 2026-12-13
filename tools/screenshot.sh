@@ -1,6 +1,6 @@
 #!/bin/bash
 # Render one frame of the game headlessly and save it as a PNG.
-# Usage: tools/screenshot.sh OUT.png [MODE] [AUTOPLAY_TURNS] [SEED]
+# Usage: tools/screenshot.sh OUT.png [MODE] [AUTOPLAY_TURNS] [SEED] [extra game args, e.g. --reveal]
 #   MODE: title | play | inventory | pause | help | log | gameover   (default play)
 # Needs: love (11.x) and xvfb-run.  apt-get install -y love xvfb
 set -e
@@ -12,5 +12,5 @@ SEED="${4:-7}"
 rm -f "$OUT"
 export SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 timeout 60 xvfb-run -a -s "-screen 0 1280x720x24" love "$ROOT/game" \
-  --seed "$SEED" --autoplay "$TURNS" --mode "$MODE" --screenshot "$OUT" 2>&1 | grep -v "^ALSA" || true
+  --seed "$SEED" --autoplay "$TURNS" --mode "$MODE" --screenshot "$OUT" "${@:5}" 2>&1 | grep -v "^ALSA" || true
 if [ -f "$OUT" ]; then echo "saved $OUT"; else echo "screenshot FAILED"; exit 1; fi

@@ -296,6 +296,86 @@ function t.every_sprite_reference_exists()
   end
 end
 
+function t.explored_map_shows_only_what_the_player_has_seen()
+  local g = Game.new(11)
+  local C = Game.CELL
+  local m = g:exploredMap()
+  eq(m.w, g.map.w); eq(m.h, g.map.h); eq(#m.cells, g.map.w * g.map.h)
+  eq(m.depth, 1)
+  eq(m.player.x, g.player.x); eq(m.player.y, g.player.y)
+  local known, unknown = 0, 0
+  for i = 1, #m.cells do
+    if g.map.seen[i] then
+      known = known + 1
+      local t = g.map.tiles[i]
+      local want = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or C.FLOOR
+      eq(m.cells[i], want, "cell code at " .. i)
+    else
+      unknown = unknown + 1
+      eq(m.cells[i], C.UNKNOWN, "unseen cell at " .. i)
+    end
+    eq(m.lit[i], g.map.visible[i] and true or false, "lit flag at " .. i)
+  end
+  assert(known > 0 and unknown > 0, "start of floor should be partly explored")
+  -- the player's own tile is floor and in view
+  local pi = g.map:idx(g.player.x, g.player.y)
+  assert(m.cells[pi] == C.FLOOR or m.cells[pi] == C.STAIRS)
+  assert(m.lit[pi])
+end
+
+function t.explored_map_remembers_seen_items_and_stairs()
+  local g = Game.new(5)
+  local C = Game.CELL
+  -- an item in view is remembered; one far away in the dark is not
+  local px, py = g.player.x, g.player.y
+  g.items = {}
+  local near = Items.create("tonic")
+  g:placeItem(near, px, py)          -- standing on it: certainly in view
+  local farItem = Items.create("tonic")
+  local fx, fy
+  for y = 1, g.map.h do
+    for x = 1, g.map.w do
+      if not fx and g.map:isWalkable(x, y) and not g.map:isSeen(x, y) then fx, fy = x, y end
+    end
+  end
+  assert(fx, "need an unexplored floor tile")
+  g:placeItem(farItem, fx, fy)
+  g:updateFOV()
+  local m = g:exploredMap()
+  eq(#m.items, 1, "only the seen item is listed")
+  eq(m.items[1].x, px); eq(m.items[1].y, py)
+  assert(m.items[1].sprite, "item sprite passed through")
+
+  -- stairs hidden until seen; the floor plan reveals them
+  local s = g.stairs
+  if not g.map:isSeen(s.x, s.y) then
+    eq(m.stairs, nil, "stairs not known yet")
+    eq(m.cells[g.map:idx(s.x, s.y)], C.UNKNOWN)
+  end
+  g.map:revealAll()
+  m = g:exploredMap(m)                -- reuse the same tables
+  assert(m.stairs, "stairs known after reveal")
+  eq(m.stairs.x, s.x); eq(m.stairs.y, s.y)
+  eq(m.cells[g.map:idx(s.x, s.y)], C.STAIRS)
+  -- revealing the layout does not reveal items
+  eq(#m.items, 1)
+
+  -- the item disappears from the map once picked up
+  g.items = {}
+  m = g:exploredMap(m)
+  eq(#m.items, 0)
+end
+
+function t.map_rev_changes_when_view_changes()
+  local g = Game.new(3)
+  local r0 = g.map.rev
+  g:playerAction({ type = "wait" })
+  assert(g.map.rev > r0, "rev bumps on FOV update")
+  local r1 = g.map.rev
+  g.map:revealAll()
+  assert(g.map.rev > r1, "rev bumps on reveal")
+end
+
 function t.sprites_are_16x16_with_known_colours()
   local Sprites = require("src.ui.sprites")
   for name, rows in pairs(Sprites.data) do

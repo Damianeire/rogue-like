@@ -3,8 +3,9 @@
 -- Command-line options (for testing; LOVE passes them after the game folder):
 --   --seed N          fixed seed
 --   --autoplay N      let the bot play N turns before the first frame
---   --mode M          start in: title | play | inventory | pause | help | log | gameover
+--   --mode M          start in: title | play | inventory | pause | help | log | map | gameover
 --   --screenshot F    save the first frame to file F (absolute path) and quit
+--   --reveal          reveal the floor layout after autoplay (map screen testing)
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
@@ -13,7 +14,7 @@ local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
 
 local state = {
-  mode = "title",     -- title, play, inventory, pause, help, log, gameover
+  mode = "title",     -- title, play, inventory, pause, help, log, map, gameover
   game = nil,
   invSel = 1,
   pauseSel = 1,
@@ -44,6 +45,7 @@ local function parseArgs(args)
     elseif a == "--autoplay" then opts.autoplay = tonumber(args[i + 1]); i = i + 1
     elseif a == "--mode" then opts.mode = args[i + 1]; i = i + 1
     elseif a == "--screenshot" then opts.screenshot = args[i + 1]; i = i + 1
+    elseif a == "--reveal" then opts.reveal = true
     end
     i = i + 1
   end
@@ -67,6 +69,7 @@ function love.load(args)
         Bot.step(g)
       end
     end
+    if opts.reveal then g.map:revealAll() end
     -- show the end state without leftover floaters or a half-finished popup
     Render.attach(g)
     g.popups = {}
@@ -92,15 +95,23 @@ local function quickTonic(g)
   g:message("No Healing Tonics. The audience leans forward.", "bad")
 end
 
+-- Pause menu entries as { id, label } so the order can change freely.
 local function pauseOptions()
   return {
-    "Resume",
-    "Swap A/B buttons: " .. (Input.swapAB and "ON" or "OFF"),
-    "How to play",
-    "Message log",
-    "Quit to title",
-    "Quit game",
+    { "resume", "Resume" },
+    { "swap", "Swap A/B buttons: " .. (Input.swapAB and "ON" or "OFF") },
+    { "minimap", "Minimap: " .. (Settings.values.minimap and "ON" or "OFF") },
+    { "help", "How to play" },
+    { "log", "Message log" },
+    { "title", "Quit to title" },
+    { "quit", "Quit game" },
   }
+end
+
+local function pauseLabels()
+  local out = {}
+  for i, o in ipairs(pauseOptions()) do out[i] = o[2] end
+  return out
 end
 
 local handlers = {}
@@ -116,6 +127,11 @@ end
 
 function handlers.log()
   state.mode = "play"
+end
+
+function handlers.map()
+  state.mode = "play"
+  Input.cancelRepeat()
 end
 
 function handlers.play(b)
@@ -140,6 +156,9 @@ function handlers.play(b)
     Input.cancelRepeat()
   elseif b == "select" then
     state.mode = "log"
+  elseif b == "r1" then
+    state.mode = "map"
+    Input.cancelRepeat()
   end
   -- stop running when something new shows up
   if #g:visibleMonsters() > visibleBefore then Input.cancelRepeat() end
@@ -172,16 +191,19 @@ function handlers.pause(b)
   elseif b == "down" then state.pauseSel = state.pauseSel < #options and state.pauseSel + 1 or 1
   elseif b == "b" or b == "start" then state.mode = "play"
   elseif b == "a" then
-    local s = state.pauseSel
-    if s == 1 then state.mode = "play"
-    elseif s == 2 then
+    local id = options[state.pauseSel][1]
+    if id == "resume" then state.mode = "play"
+    elseif id == "swap" then
       Input.swapAB = not Input.swapAB
       Settings.values.swapAB = Input.swapAB
       Settings.save()
-    elseif s == 3 then state.helpReturn = "pause"; state.mode = "help"
-    elseif s == 4 then state.mode = "log"
-    elseif s == 5 then state.mode = "title"; state.game = nil
-    elseif s == 6 then love.event.quit() end
+    elseif id == "minimap" then
+      Settings.values.minimap = not Settings.values.minimap
+      Settings.save()
+    elseif id == "help" then state.helpReturn = "pause"; state.mode = "help"
+    elseif id == "log" then state.mode = "log"
+    elseif id == "title" then state.mode = "title"; state.game = nil
+    elseif id == "quit" then love.event.quit() end
   end
 end
 
@@ -221,9 +243,11 @@ function love.draw()
     Render.drawWorld(g)
     Render.drawHUD(g)
     Render.drawLog(g)
+    if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
     Render.drawPopup()
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
-    elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseOptions())
+    elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
+    elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
   end

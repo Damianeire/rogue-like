@@ -1,5 +1,5 @@
 -- Turns keyboard and gamepad input into abstract buttons:
--- up, down, left, right, a, b, x, y, start, select.
+-- up, down, left, right, a, b, x, y, l1, r1, start, select.
 -- Directions auto-repeat while held. When a gamepad is connected the keyboard is
 -- ignored, so PortMaster's gptokeyb (which mirrors buttons as keys) can't double up.
 
@@ -13,12 +13,14 @@ local KEYS = {
   v = "y",
   ["return"] = "start", escape = "start",
   tab = "select",
+  m = "r1", q = "l1",
 }
 
 local PAD = {
   dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
   a = "a", b = "b", x = "x", y = "y",
   start = "start", back = "select", guide = "select",
+  leftshoulder = "l1", rightshoulder = "r1",
 }
 
 local DIRECTIONS = { up = true, down = true, left = true, right = true }
@@ -86,7 +88,8 @@ end
 -- Raw joystick fallback for when SDL doesn't recognise the pad as a gamepad
 -- (e.g. TrimUI stock firmware). LOVE button numbers are SDL index + 1.
 -- TrimUI Smart Pro layout: B=0 A=1 Y=2 X=3 L1=4 R1=5 SELECT=6 START=7 MENU=8 (SDL indices).
-Input.RAW = { [2] = "a", [1] = "b", [4] = "x", [3] = "y", [7] = "select", [8] = "start", [9] = "start" }
+Input.RAW = { [2] = "a", [1] = "b", [4] = "x", [3] = "y", [5] = "l1", [6] = "r1",
+  [7] = "select", [8] = "start", [9] = "start" }
 
 function Input.rawpressed(button)
   local b = Input.RAW[button]

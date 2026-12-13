@@ -7,7 +7,7 @@ Each item says what "done" looks like.
 
 Do these first, in this order, before Phase 1.
 
-- [ ] **Map screen.** R1 (keyboard: M) opens a full-screen map of everything explored on this
+- [x] **Map screen.** (v0.2.0) R1 (keyboard: M) opens a full-screen map of everything explored on this
   floor: walls, floors, stairs (if seen), seen items, the player blinking, plus the floor number.
   Any button closes it. Also a small always-on minimap in the top-right corner of the play
   screen (about 180x108 px, semi-transparent, just explored tiles + player + stairs) with a

@@ -10,7 +10,8 @@ Map.T = T
 Map.DIRS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
 
 function Map.new(w, h)
-  local m = setmetatable({ w = w, h = h, tiles = {}, seen = {}, visible = {} }, Map)
+  -- rev counts changes to seen/visible so renderers can cache derived images.
+  local m = setmetatable({ w = w, h = h, tiles = {}, seen = {}, visible = {}, rev = 0 }, Map)
   for i = 1, w * h do
     m.tiles[i] = T.WALL
     m.seen[i] = false
@@ -59,6 +60,7 @@ end
 function Map:clearVisible()
   local v = self.visible
   for i = 1, #v do v[i] = false end
+  self.rev = self.rev + 1
 end
 
 function Map:markVisible(x, y)
@@ -71,6 +73,7 @@ end
 
 -- Reveal every floor tile and the walls that border floor (used by the Leaked Floor Plan).
 function Map:revealAll()
+  self.rev = self.rev + 1
   for y = 1, self.h do
     for x = 1, self.w do
       if self:isWalkable(x, y) then

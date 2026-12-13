@@ -152,6 +152,64 @@ function Game:updateFOV()
   FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS, function(x, y)
     map:markVisible(x, y)
   end)
+  -- the player remembers items they have laid eyes on (shown on the map screen)
+  for _, it in ipairs(self.items) do
+    if map:isVisible(it.x, it.y) then it.seen = true end
+  end
+end
+
+---------------------------------------------------------------------------
+-- map screen / minimap data
+---------------------------------------------------------------------------
+
+-- Cell codes returned by Game:exploredMap.
+Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3 }
+
+-- What the player knows about this floor, flattened for the renderer.
+-- Returns { w, h, depth, rev, cells, lit, items, player, stairs } where
+--   cells[i]  CELL code (UNKNOWN for tiles never seen), i = (y - 1) * w + x
+--   lit[i]    true if the tile is in view right now
+--   items     list of { x, y, sprite } for items seen and still lying on the floor
+--   player    { x, y }
+--   stairs    { x, y } once the stairs tile has been seen, else nil
+-- Pass the previous result as `out` to reuse its tables (no allocation per call).
+function Game:exploredMap(out)
+  local map, C = self.map, Game.CELL
+  out = out or { cells = {}, lit = {}, items = {}, player = {} }
+  local n = map.w * map.h
+  out.w, out.h, out.depth, out.rev = map.w, map.h, self.depth, map.rev
+  local cells, lit, tiles, seen, vis = out.cells, out.lit, map.tiles, map.seen, map.visible
+  for i = 1, n do
+    if seen[i] then
+      local t = tiles[i]
+      cells[i] = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or C.FLOOR
+    else
+      cells[i] = C.UNKNOWN
+    end
+    lit[i] = vis[i] and true or false
+  end
+  for i = #cells, n + 1, -1 do cells[i] = nil; lit[i] = nil end
+
+  local items, k = out.items, 0
+  for _, it in ipairs(self.items) do
+    if it.seen then
+      k = k + 1
+      local e = items[k] or {}
+      e.x, e.y, e.sprite = it.x, it.y, it.sprite
+      items[k] = e
+    end
+  end
+  for i = #items, k + 1, -1 do items[i] = nil end
+
+  out.player.x, out.player.y = self.player.x, self.player.y
+  local s = self.stairs
+  if s and map:isSeen(s.x, s.y) then
+    out.stairs = out.stairs or {}
+    out.stairs.x, out.stairs.y = s.x, s.y
+  else
+    out.stairs = nil
+  end
+  return out
 end
 
 ---------------------------------------------------------------------------

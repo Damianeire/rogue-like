@@ -471,13 +471,15 @@ function R.drawHelp(labels)
   local x, y, w, h = 190, 60, 900, 600
   panel(x, y, w, h, "y")
   shadowText("HOW TO PLAY", R.font.big, x, y + 20, w, "center", "y")
+  -- { button, what it does } pairs print in two columns; plain strings span the panel
   local lines = {
-    "D-pad / stick     Move. Walk into a monster to attack it.",
-    labels.a .. "                 Descend stairs / interact",
-    labels.b .. "                 Wait a turn (you heal slowly when nothing is around)",
-    "X                 Open your pockets (use, equip, drop)",
-    "Y                 Quick-drink a Healing Tonic",
-    "Start             Pause menu        Select     Message log",
+    { "D-pad / stick", "Move. Walk into a monster to attack it." },
+    { labels.a, "Descend stairs / interact" },
+    { labels.b, "Wait a turn (you heal slowly when nothing is around)" },
+    { "X", "Open your pockets (use, equip, drop)" },
+    { "Y", "Quick-drink a Healing Tonic" },
+    { "R1", "Floor map (hide the minimap in the pause menu)" },
+    { "Start / Select", "Pause menu / Message log" },
     "",
     "Find the stairs on each floor before the commercial break ends.",
     "When the timer hits zero the producers send in extra monsters.",
@@ -486,8 +488,16 @@ function R.drawHelp(labels)
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    love.graphics.setColor(col(i <= 6 and "w" or "G"))
-    love.graphics.print(l, x + 50, y + 96 + (i - 1) * 40)
+    local ly = y + 92 + (i - 1) * 38
+    if type(l) == "table" then
+      love.graphics.setColor(col("y"))
+      love.graphics.print(l[1], x + 50, ly)
+      love.graphics.setColor(col("w"))
+      love.graphics.print(l[2], x + 230, ly)
+    else
+      love.graphics.setColor(col("G"))
+      love.graphics.print(l, x + 50, ly)
+    end
   end
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
@@ -512,6 +522,176 @@ function R.drawFullLog(game)
     love.graphics.setColor(col(R.LOG_COLOURS[m.kind] or "G"))
     love.graphics.printf(m.text, x + 20, ly, w - 40, "left")
   end
+end
+
+---------------------------------------------------------------------------
+-- map: one pixel per tile, rebuilt only when the explored state changes
+---------------------------------------------------------------------------
+
+local CELL = require("src.core.game").CELL
+local MAP_COLOURS = {
+  -- [cell] = { remembered, in view }
+  [CELL.WALL] = { "g", "G" },
+  [CELL.FLOOR] = { "b", "B" },
+  [CELL.STAIRS] = { "y", "y" },
+}
+local mapCache = { data = nil, image = nil, map = nil, rev = -1, info = nil }
+
+local function mapImage(game)
+  local map = game.map
+  if mapCache.map == map and mapCache.rev == map.rev then return mapCache.image, mapCache.info end
+  local info = game:exploredMap(mapCache.info)
+  mapCache.info = info
+  local data = mapCache.data
+  if not data or data:getWidth() ~= info.w or data:getHeight() ~= info.h then
+    data = love.image.newImageData(info.w, info.h)
+    mapCache.data = data
+    mapCache.image = nil
+  end
+  local cells, lit, w = info.cells, info.lit, info.w
+  for i = 1, w * info.h do
+    local x, y = (i - 1) % w, math.floor((i - 1) / w)
+    local pair = MAP_COLOURS[cells[i]]
+    if pair then
+      local c = P[pair[lit[i] and 2 or 1]]
+      data:setPixel(x, y, c[1] / 255, c[2] / 255, c[3] / 255, 1)
+    else
+      data:setPixel(x, y, 0, 0, 0, 0)
+    end
+  end
+  if mapCache.image then
+    mapCache.image:replacePixels(data)
+  else
+    mapCache.image = love.graphics.newImage(data)
+    mapCache.image:setFilter("nearest", "nearest")
+  end
+  mapCache.map, mapCache.rev = map, map.rev
+  return mapCache.image, info
+end
+
+R.MINIMAP_W, R.MINIMAP_H = 180, 108
+
+-- Small always-on map in the top-right corner of the play view. Fades right down when
+-- the player walks underneath it so it never hides the action.
+function R.drawMinimap(game)
+  local img, info = mapImage(game)
+  local s = math.min(R.MINIMAP_W / info.w, R.MINIMAP_H / info.h)
+  local w, h = info.w * s, info.h * s
+  local x, y = R.W - w - 14, R.TOP + 14
+
+  local p = game.player
+  local psx = (p.x - 0.5) * R.TS - math.floor(R.cam.x)
+  local psy = (p.y - 0.5) * R.TS + R.TOP - math.floor(R.cam.y)
+  local under = psx > x - R.TS and psy < y + h + R.TS
+  local fade = under and 0.3 or 1
+
+  love.graphics.setColor(col("k", 0.6 * fade))
+  love.graphics.rectangle("fill", x - 6, y - 6, w + 12, h + 12, 4, 4)
+  love.graphics.setColor(col("K", 0.9 * fade))
+  love.graphics.setLineWidth(2)
+  love.graphics.rectangle("line", x - 6, y - 6, w + 12, h + 12, 4, 4)
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(1, 1, 1, 0.85 * fade)
+  love.graphics.draw(img, x, y, 0, s, s)
+
+  -- markers are bigger than a tile so they read on a 5" screen
+  if info.stairs then
+    love.graphics.setColor(col("y", fade))
+    love.graphics.rectangle("fill", x + (info.stairs.x - 1) * s - 2, y + (info.stairs.y - 1) * s - 2, s + 4, s + 4)
+  end
+  local px, py = x + (p.x - 1) * s + s / 2, y + (p.y - 1) * s + s / 2
+  love.graphics.setColor(col("k", fade))
+  love.graphics.rectangle("fill", px - 4, py - 4, 8, 8)
+  love.graphics.setColor(col("w", fade))
+  love.graphics.rectangle("fill", px - 3, py - 3, 6, 6)
+end
+
+-- Full-screen map of everything explored on this floor (R1).
+function R.drawMapScreen(game)
+  local img, info = mapImage(game)
+  love.graphics.setColor(0, 0, 0, 0.8)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+
+  local s = math.floor(math.min(1180 / info.w, 590 / info.h))
+  local w, h = info.w * s, info.h * s
+  local x = math.floor((R.W - w) / 2)
+  local y = 70
+  panel(x - 16, 12, w + 32, h + 108, "c")
+  shadowText("FLOOR " .. info.depth .. " MAP", R.font.med, x, 22, w, "left", "w")
+  love.graphics.setFont(R.font.body)
+  local legendY = 27
+  -- legend, right-aligned in the title row
+  local lx = x + w - 590
+  love.graphics.setColor(col("w"))
+  love.graphics.rectangle("fill", lx, legendY + 4, 16, 16)
+  love.graphics.setColor(col("G"))
+  love.graphics.print("You", lx + 24, legendY)
+  love.graphics.setColor(col("y"))
+  love.graphics.rectangle("fill", lx + 90, legendY + 4, 16, 16)
+  love.graphics.setColor(col("G"))
+  love.graphics.print("Stairs", lx + 114, legendY)
+  love.graphics.setColor(col("B"))
+  love.graphics.rectangle("fill", lx + 210, legendY + 4, 16, 16)
+  love.graphics.setColor(col("G"))
+  love.graphics.print("In view", lx + 234, legendY)
+  love.graphics.setColor(col("b"))
+  love.graphics.rectangle("fill", lx + 340, legendY + 4, 16, 16)
+  love.graphics.setColor(col("G"))
+  love.graphics.print("Explored", lx + 364, legendY)
+  love.graphics.setColor(col("r"))
+  love.graphics.rectangle("fill", lx + 470, legendY + 4, 16, 16)
+  love.graphics.setColor(col("G"))
+  love.graphics.print("Monster", lx + 494, legendY)
+
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(img, x, y, 0, s, s)
+
+  -- remembered items, drawn as their sprites at 1x
+  local spr = math.min(1, s / 16)
+  local off = (s - 16 * spr) / 2
+  love.graphics.setColor(1, 1, 1)
+  for _, it in ipairs(info.items) do
+    sprite(it.sprite, x + (it.x - 1) * s + off, y + (it.y - 1) * s + off, spr)
+  end
+  -- monsters only while they are actually in view
+  local map = game.map
+  for _, m in ipairs(game.monsters) do
+    if map:isVisible(m.x, m.y) then
+      love.graphics.setColor(col("r"))
+      love.graphics.rectangle("fill", x + (m.x - 1) * s - 1, y + (m.y - 1) * s - 1, s + 2, s + 2)
+      love.graphics.setColor(1, 1, 1)
+      sprite(m.sprite, x + (m.x - 1) * s + off, y + (m.y - 1) * s + off, spr)
+    end
+  end
+  if info.stairs then
+    -- a solid yellow cell with a pulsing ring: the sprite is unreadable this small
+    local sx, sy = x + (info.stairs.x - 1) * s, y + (info.stairs.y - 1) * s
+    love.graphics.setColor(col("y"))
+    love.graphics.rectangle("fill", sx - 2, sy - 2, s + 4, s + 4, 2, 2)
+    local ring = 5 + 3 * math.sin(R.time * 4)
+    love.graphics.setColor(col("y", 0.7))
+    love.graphics.setLineWidth(3)
+    love.graphics.rectangle("line", sx - ring, sy - ring, s + ring * 2, s + ring * 2, 3, 3)
+    love.graphics.setLineWidth(1)
+  end
+  -- the player: a pulsing ring that is always there, and a blinking sprite
+  local p = game.player
+  local px, py = x + (p.x - 1) * s, y + (p.y - 1) * s
+  local pulse = 4 + 3 * math.sin(R.time * 6)
+  love.graphics.setColor(col("w", 0.9))
+  love.graphics.setLineWidth(3)
+  love.graphics.rectangle("line", px - pulse, py - pulse, s + pulse * 2, s + pulse * 2, 3, 3)
+  love.graphics.setLineWidth(1)
+  if math.floor(R.time * 3) % 3 ~= 2 then
+    love.graphics.setColor(1, 1, 1)
+    sprite("player", px + off, py + off, spr)
+  end
+
+  love.graphics.setFont(R.font.body)
+  love.graphics.setColor(col("y"))
+  local hint = "Any button: back to the show"
+  if not info.stairs then hint = "Stairs not found yet.   " .. hint end
+  love.graphics.printf(hint, x, y + h + 14, w, "center")
 end
 
 ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 -- Small persistent settings file in the LOVE save directory.
 
-local Settings = { values = { swapAB = false } }
+local Settings = { values = { swapAB = false, minimap = true } }
 
 local FILE = "settings.lua"
 

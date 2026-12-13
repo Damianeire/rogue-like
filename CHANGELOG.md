@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.0 (2026-12-13)
+- Floor map: press R1 (M on a keyboard) to see everything you've explored on this floor.
+  You blink with a white ring, found stairs glow yellow, items you've spotted are shown, and
+  monsters in view are marked red. Any button closes it.
+- Minimap in the top-right corner of the play screen. It fades out of the way when you walk under it.
+  Turn it off in the pause menu (Minimap: ON/OFF); the setting is remembered.
+- How to play now lines up its buttons in a neat column and mentions R1.
+- Try it: explore a bit on floor 1, then press R1. A Leaked Floor Plan fills the whole map in.
+Sim (old single bot, unchanged): median floor 9, p90 12, died 100/100.
+
 ## v0.1.2 (2026-12-12)
 - Unlimited pockets: you always pick up what you walk over.
 - Identical items stack ("Healing Tonic x3"). Using, equipping or dropping takes one from the stack.
