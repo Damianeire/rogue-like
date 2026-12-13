@@ -54,7 +54,15 @@ Do these first, in this order, before Phase 1.
   clever runs; don't make the first floor nastier.
   Iterate carefully: change a few numbers, run both bots, record the results in the changelog.
   It's fine for this to take more than one night. Do it well rather than quickly.
-- [ ] **Floor bosses.** Every third floor (3, 6, 9, ...) has a boss guarding the stairs room.
+- [ ] **Floor bosses.** Split for the nights ahead, in order:
+  1. Core: boss defs (3 original show characters, HP cycling up), boss placed in the stairs room on
+     floors 3, 6, 9..., stairs sealed until it dies, guaranteed Silver/Gold Fan Box, stats.bossKills
+     (the sim already reports it), both bots handle sealed stairs. Unit tests.
+  2. One special move each (2-tile charge, summon two minions, stunning shout), with tests.
+  3. UI: locked hatch sprite, 16x16 boss sprites (2x2 if it looks good), boss HP bar while in view,
+     VOX intro line, two achievements. Screenshots.
+  4. Re-tune with both bots (clever ~80%), together with the open notes on the item above.
+  Original spec: Every third floor (3, 6, 9, ...) has a boss guarding the stairs room.
   The stairs are sealed (shown as a locked hatch sprite) until the boss is dead. Bosses are
   original show characters with their own 16x16 sprite (drawn at 2x2 tiles if it looks good),
   a name, a boss HP bar across the top of the screen while it's in view, one special move
