@@ -48,6 +48,7 @@ function R.attach(game)
   R.lastEventId = game.eventSeq
   R.floaters = {}
   R.popup = nil
+  R.flash = nil
   R.lastDepth = nil
 end
 
@@ -89,11 +90,19 @@ function R.update(dt, game)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = "miss", c = "g", t = 0 }
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
+      elseif ev.name == "ranged" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "FLASH", c = "w", t = 0, life = 0.7 }
+        R.flash = 0.12
       elseif ev.name == "boss_move" then
         local text = R.BOSS_MOVE_TEXT[d.move] or "!"
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = text, c = "y", t = 0, life = 1.3 }
       end
     end
+  end
+
+  if R.flash then
+    R.flash = R.flash - dt
+    if R.flash <= 0 then R.flash = nil end
   end
 
   for i = #R.floaters, 1, -1 do
@@ -257,6 +266,12 @@ function R.drawWorld(game)
 
   love.graphics.pop()
   love.graphics.setScissor()
+
+  -- a camera flash went off
+  if R.flash then
+    love.graphics.setColor(1, 1, 1, math.min(0.35, R.flash * 3))
+    love.graphics.rectangle("fill", 0, R.TOP, R.W, R.VIEW_H)
+  end
 
   -- low health vignette
   if not game.dead and p.hp <= p.maxHp * 0.25 then

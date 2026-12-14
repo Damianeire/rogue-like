@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.1 (2026-12-14)
+- New monster from floor 4: the Paparazzo. It stays a few tiles back and fires a camera flash
+  whenever it can see you, then needs a moment to recharge. Weak up close, so go and get it.
+- Paparazzi always work alone. Hiding round a corner breaks their line of sight.
+- Try it: on floors 4 to 8, watch for "The Paparazzo flashes you" and a white flash on screen.
+Sim (seeds 1 to 400): clever bot reaches floor 10 in 77.5% (78% and 77%), deaths mostly floors 9 to 12.
+Dumb bot 0%, median death floor 3.
+
 ## v0.4.0 (2026-12-14)
 - Floor bosses. Every third floor a boss guards the stairs and the hatch stays locked until it falls.
 - Floor 3: the Executive Producer, who snaps his fingers for interns. Floor 6: Big Gaffer, who charges

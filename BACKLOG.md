@@ -51,6 +51,8 @@ Do these first, in this order, before Phase 1.
   Progress (v0.4.0, with bosses, 400 seeds): clever 80%, dumb 0% with 63% of its deaths on floors
   3 to 6 (the floor 3 Producer is the big wall). Dumb-bot note is done. Still open: clever deaths
   bunch on floors 9 to 12 (Trolls and Wisps). Next: more varied mid-floor threats, then re-tune.
+  v0.4.1 added the Paparazzo (ranged, floors 4 to 11): clever 77.5%, but deaths still bunch on 9 to 12.
+  Next idea: a flanker for floors 5 to 8, then soften Trolls/Wisps slightly on 9 to 12 to compensate.
   Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
   So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
   bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of
@@ -118,7 +120,7 @@ Do these first, in this order, before Phase 1.
 - [ ] **Throwables.** Stage-light bulbs and darts: aim with the D-pad, A to throw, damage the
   first monster in line.
 - [ ] **New monsters (batch 1).** Three new floor 6 to 12 monsters with abilities: ranged
-  attacker, one that steals an item and flees, one that splits when hit.
+  attacker (done in v0.4.1: Paparazzo), one that steals an item and flees, one that splits when hit.
 - [ ] **Status effects.** Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and
   items apply them.
 - [ ] **Traps.** Hidden trapdoors (drop a floor), spike plates, confetti cannons that wake

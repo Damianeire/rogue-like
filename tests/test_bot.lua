@@ -179,4 +179,26 @@ function t.clever_bot_does_not_walk_to_unseen_stairs()
   eq(acted.type, "wait", "no route through unseen tiles")
 end
 
+function t.clever_bot_does_not_back_away_from_shooters()
+  local g = arena(10, 7, 5, 4)
+  g.depth = 5
+  addMonster(g, "paparazzo", 6, 4)
+  addMonster(g, "paparazzo", 5, 5)
+  g:updateFOV()
+  local a = Bot.decide(g, "clever")
+  eq(a.type, "move")
+  local tx, ty = g.player.x + a.dx, g.player.y + a.dy
+  assert(g:monsterAt(tx, ty), "attacks one of them rather than retreating")
+end
+
+function t.clever_bot_goes_after_a_shooter_instead_of_waiting()
+  local g = arena(10, 5, 3, 3)
+  g.depth = 5
+  local m = addMonster(g, "paparazzo", 6, 3)
+  g:updateFOV()
+  local a = Bot.decide(g, "clever")
+  eq(a.type, "move", "doesn't stand still to be photographed")
+  eq(a.dx, 1)
+end
+
 return t

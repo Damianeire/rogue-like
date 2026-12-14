@@ -43,6 +43,16 @@ Entities.defs = {
     desc = "Assembled from every pocket in the studio audience.",
   },
   {
+    -- keeps its distance: fires a camera flash from up to `range` tiles when it has line of sight,
+    -- then needs `reload` of its own actions before the next one. Weak up close.
+    id = "paparazzo", name = "Paparazzo", sprite = "paparazzo",
+    hp = 8, dmg = { 1, 3 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
+    ranged = { range = 4, dmg = { 2, 5 }, reload = 2, verb = "flashes" },
+    solo = true,          -- never comes in packs (three of them is a firing squad)
+    minDepth = 4, maxDepth = 11, weight = 6,
+    desc = "Never misses a shot. Usually misses the point.",
+  },
+  {
     id = "spotlight_wisp", name = "Spotlight Wisp", sprite = "wisp",
     hp = 12, dmg = { 3, 6 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,
@@ -166,6 +176,7 @@ function Entities.monster(def, x, y, depth)
   local hp = math.floor(def.hp * (1 + tune.hpGrowth * below) + 0.5) + over * 2
   local dmgUp = math.floor(over / 2) + (tune.dmgEvery > 0 and math.floor(below / tune.dmgEvery) or 0)
   local accUp = tune.accEvery > 0 and math.floor(below / tune.accEvery) or 0
+  local r = def.ranged
   return {
     kind = "monster",
     def = def,
@@ -174,6 +185,8 @@ function Entities.monster(def, x, y, depth)
     x = x, y = y,
     hp = hp, maxHp = hp,
     dmg = { def.dmg[1] + dmgUp, def.dmg[2] + dmgUp },
+    rangedDmg = r and { r.dmg[1] + dmgUp, r.dmg[2] + dmgUp } or nil,
+    reload = 0,
     acc = def.acc + accUp, eva = def.eva, armor = def.armor,
     speed = def.speed,
     xp = def.xp + over,

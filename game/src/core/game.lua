@@ -138,7 +138,7 @@ function Game:newFloor(depth)
       self.monsters[#self.monsters + 1] = Entities.monster(def, pos[1], pos[2], depth)
       placed = placed + 1
       -- some monsters bring friends: same kind, right next to them
-      if depth >= tune.packFrom and self.rng:chance(tune.packChance) then
+      if depth >= tune.packFrom and not def.solo and self.rng:chance(tune.packChance) then
         local friends = self.rng:int(1, 2)
         for _, d in ipairs(DIRS) do
           if friends == 0 or placed >= nMon then break end
@@ -321,7 +321,8 @@ function Game:damageRange(e)
     return w[1] + bonus, w[2] + bonus
   end
   local b = e.bonusDmg or 0
-  return e.dmg[1] + b, e.dmg[2] + b
+  local dmg = (e.ranging and e.rangedDmg) or e.dmg
+  return dmg[1] + b, dmg[2] + b
 end
 
 function Game:armorOf(e)
@@ -702,6 +703,7 @@ function Game:monsterAct(m)
   end
 
   if m.boss and self:bossMove(m) then return end
+  if m.def.ranged and self:rangedAct(m) then return end
 
   if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
     self:attack(m, p)
@@ -743,6 +745,27 @@ function Game:monsterAct(m)
     local d = best[self.rng:int(1, #best)]
     m.x, m.y = m.x + d[1], m.y + d[2]
   end
+end
+
+---------------------------------------------------------------------------
+-- ranged monsters
+---------------------------------------------------------------------------
+
+-- In range with a clear view: fire, or hold position while reloading. Adjacent or out of
+-- range: returns false and the monster melees or closes in like anyone else.
+function Game:rangedAct(m)
+  local r, p = m.def.ranged, self.player
+  m.reload = (m.reload or 0) - 1
+  local d = math.abs(p.x - m.x) + math.abs(p.y - m.y)
+  if d <= 1 or d > r.range or not self.map:isVisible(m.x, m.y) then return false end
+  if m.reload <= 0 then
+    m.reload = r.reload
+    self:emit("ranged", { monster = m, x = m.x, y = m.y })
+    m.ranging = true
+    self:attack(m, p)
+    m.ranging = nil
+  end
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -864,7 +887,9 @@ function Game:attack(a, d)
     self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
   else
     self.stats.damageTaken = self.stats.damageTaken + dmg
-    self:message(("The %s %s you for %d."):format(a.name, crit and "wallops" or "hits", dmg), "bad")
+    local verb = crit and "wallops" or "hits"
+    if a.ranging then verb = a.def.ranged.verb or "shoots" end
+    self:message(("The %s %s you for %d."):format(a.name, verb, dmg), "bad")
   end
   self:emit("damage", { x = d.x, y = d.y, amount = dmg, crit = crit, byPlayer = byPlayer })
   if crit and byPlayer then self:emit("crit", { monster = d }) end

@@ -190,10 +190,31 @@ end
 -- Expected damage m deals to the player per player turn.
 local function monsterDpt(game, m)
   local p = game.player
-  local avg = (m.dmg[1] + m.dmg[2]) / 2 * 1.05 - game:armorOf(p) / 2
+  local armor = game:armorOf(p) / 2
+  local avg = (m.dmg[1] + m.dmg[2]) / 2 * 1.05 - armor
   local actions = m.speed / 100
   if m.def.erratic then actions = actions * (1 - m.def.erratic) end
-  return math.max(1, avg) * hitChance(m.acc or 0, p.eva or 0) * actions
+  local dpt = math.max(1, avg) * actions
+  local r = m.def.ranged
+  if r and m.rangedDmg then
+    -- a shooter fires once per reload, whether we close in or not
+    local ravg = (m.rangedDmg[1] + m.rangedDmg[2]) / 2 * 1.05 - armor
+    dpt = math.max(dpt, math.max(1, ravg) * actions / r.reload)
+  end
+  return dpt * hitChance(m.acc or 0, p.eva or 0)
+end
+
+-- A visible shooter that can hit us from where it stands (it won't walk up to be hit).
+local function shooterInRange(game, list)
+  local p, best, bd = game.player, nil, 99
+  for _, m in ipairs(list) do
+    local r = m.def.ranged
+    if r then
+      local d = math.abs(m.x - p.x) + math.abs(m.y - p.y)
+      if d >= 2 and d <= r.range and d < bd then best, bd = m, d end
+    end
+  end
+  return best
 end
 
 -- Worst plausible damage from m in one player turn (no crit), used for emergencies.
@@ -350,7 +371,10 @@ function Bot.decideClever(game)
     end
 
     -- surrounded in the open by monsters that are no faster than us: back into a corridor
-    if #adj >= 2 and Bot.openness(map, p.x, p.y) > 2 then
+    -- (pointless against a shooter: it keeps firing while we back off, so stand and fight)
+    local shooters = false
+    for _, m in ipairs(visible) do if m.def.ranged then shooters = true end end
+    if #adj >= 2 and Bot.openness(map, p.x, p.y) > 2 and not shooters then
       local slow = true
       for _, m in ipairs(adj) do if m.speed > 100 then slow = false end end
       if slow then
@@ -389,6 +413,20 @@ function Bot.decideClever(game)
       if d and d < nd then nearest, nd = m, d end
     end
 
+    -- someone is taking pot shots: go and get them rather than waiting to be picked off
+    local shooter = shooterInRange(game, visible)
+    if shooter and tonic and deficit >= 10 then
+      -- could the shooters in range finish us before we reach them? top up first
+      local incoming = 0
+      for _, m in ipairs(visible) do
+        local r = m.def.ranged
+        local d = math.abs(m.x - p.x) + math.abs(m.y - p.y)
+        if r and m.rangedDmg and d <= r.range then incoming = incoming + m.rangedDmg[2] end
+      end
+      if p.hp <= incoming * 1.5 + 2 then return { type = "use", index = tonic } end
+    end
+    if shooter then nearest, nd = shooter, pd[map:idx(shooter.x, shooter.y)] or nd end
+
     if nearest then
       -- buff up just before a tough one arrives
       if courage and nd <= 2 and not p.buffs.courage and isTough(game, nearest) then
@@ -400,12 +438,12 @@ function Bot.decideClever(game)
         local d = pd[map:idx(m.x, m.y)]
         if d and d <= 6 then coming = coming + 1 end
       end
-      if coming >= 2 and Bot.openness(map, p.x, p.y) > 2 then
+      if coming >= 2 and not shooter and Bot.openness(map, p.x, p.y) > 2 then
         local step = chokepointStep(game, visible)
         if step then return stepTo(step) end
       end
       -- let it come to us so we get the first swing (don't stand around forever)
-      if nd <= 3 and M.waited < 4 then
+      if nd <= 3 and M.waited < 4 and not shooter then
         M.waited = M.waited + 1
         return { type = "wait" }
       end

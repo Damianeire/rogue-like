@@ -658,4 +658,68 @@ function t.bots_beat_or_survive_a_boss_floor_without_getting_stuck()
   end
 end
 
+---------------------------------------------------------------------------
+-- ranged monsters
+---------------------------------------------------------------------------
+
+function t.paparazzo_shoots_from_range_then_reloads()
+  local g = bossArena(10, 5, 3, 3, 5)
+  local m = Entities.monster(Entities.byId.paparazzo, 6, 3, 5)
+  m.awake = true
+  g.monsters = { m }
+  g.player.eva = -50            -- make sure the shots land
+  local hp = g.player.hp
+  g:monsterAct(m)
+  assert(g.player.hp < hp, "first flash hits from three tiles")
+  eq(m.x, 6, "holds its position to shoot")
+  hp = g.player.hp
+  g:monsterAct(m)
+  eq(g.player.hp, hp, "reloading: no second shot straight away")
+  eq(m.x, 6, "and it doesn't walk in while reloading")
+  g:monsterAct(m)
+  assert(g.player.hp < hp, "fires again after reloading")
+  local found = false
+  for _, l in ipairs(g.log) do if l.text:find("flashes you", 1, true) then found = true end end
+  assert(found, "log says it flashes")
+end
+
+function t.paparazzo_needs_line_of_sight_and_closes_in_otherwise()
+  local g = bossArena(12, 5, 3, 3, 5)
+  for y = 2, 6 do g.map:set(5, y, T.WALL) end
+  g.map:set(5, 6, T.FLOOR)                 -- a gap at the bottom
+  local m = Entities.monster(Entities.byId.paparazzo, 7, 3, 5)
+  m.awake = true
+  g.monsters = { m }
+  g:updateFOV()
+  g.playerDist = g.map:distances(g.player.x, g.player.y, 30)
+  local hp = g.player.hp
+  g:monsterAct(m)
+  eq(g.player.hp, hp, "no shot through a wall")
+  assert(m.x ~= 7 or m.y ~= 3, "moves to get a view instead")
+end
+
+function t.paparazzi_never_come_in_packs()
+  for seed = 1, 30 do
+    local g = Game.new(seed)
+    g:newFloor(7)
+    for _, m in ipairs(g.monsters) do
+      if m.def.id == "paparazzo" then
+        for _, o in ipairs(g.monsters) do
+          if o ~= m and o.def.id == "paparazzo" then
+            assert(math.abs(o.x - m.x) + math.abs(o.y - m.y) > 1, "two paparazzi side by side (seed " .. seed .. ")")
+          end
+        end
+      end
+    end
+  end
+end
+
+function t.ranged_damage_grows_with_depth()
+  local def = Entities.byId.paparazzo
+  local a = Entities.monster(def, 1, 1, def.minDepth)
+  local b = Entities.monster(def, 1, 1, def.minDepth + 10)
+  eq(a.rangedDmg[1], def.ranged.dmg[1])
+  assert(b.rangedDmg[2] > a.rangedDmg[2])
+end
+
 return t

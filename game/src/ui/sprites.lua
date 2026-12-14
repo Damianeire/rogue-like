@@ -282,6 +282,24 @@ D.troll = {
   "...kkkkk.kkkkk..",
 }
 
+D.paparazzo = {
+  "................",
+  ".....kkkkkk.....",
+  "....knnnnnnk....",
+  "...kkkkkkkkkk...",
+  ".....kssssk.....",
+  "....kskkkkkk....",
+  "....ksskwGGkkk..",
+  ".....kskGkGkyk..",
+  "....kNNkkkkkwyk.",
+  "...kNNNNNkskyk..",
+  "...kNNyNNNskk...",
+  "...kNNNNNNk.....",
+  "....kNNNNk......",
+  "....kNkkNk......",
+  "....kKk.kKk.....",
+  "...kkkk.kkkk....",
+}
 D.wisp = {
   "......kkkk......",
   "....kkyyyykk....",
