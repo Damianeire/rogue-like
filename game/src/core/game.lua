@@ -729,6 +729,9 @@ function Game:monsterAct(m)
     return
   end
 
+  -- flankers path around other monsters (so a queue in a corridor sends them the long way)
+  if m.def.flanks and here <= m.def.flanks and self:flankStep(m) then return end
+
   local best, bestD = {}, here
   for _, d in ipairs(DIRS) do
     local nx, ny = m.x + d[1], m.y + d[2]
@@ -745,6 +748,40 @@ function Game:monsterAct(m)
     local d = best[self.rng:int(1, #best)]
     m.x, m.y = m.x + d[1], m.y + d[2]
   end
+end
+
+-- Shortest route to a free tile next to the player that doesn't go through any other monster;
+-- takes its first step. Returns false if there's no such route within def.flanks steps.
+function Game:flankStep(m)
+  local map, p = self.map, self.player
+  local occ = self:occupancy()
+  local limit = m.def.flanks
+  local start = map:idx(m.x, m.y)
+  local first = { [start] = 0 }
+  local dist = { [start] = 0 }
+  local qx, qy, head = { m.x }, { m.y }, 1
+  while head <= #qx do
+    local x, y = qx[head], qy[head]
+    head = head + 1
+    local ci = map:idx(x, y)
+    if ci ~= start and math.abs(x - p.x) + math.abs(y - p.y) == 1 then
+      local fx, fy = map:xy(first[ci])
+      m.x, m.y = fx, fy
+      return true
+    end
+    if dist[ci] < limit then
+      for k = 1, 4 do
+        local nx, ny = x + DIRS[k][1], y + DIRS[k][2]
+        local ni = map:idx(nx, ny)
+        if dist[ni] == nil and map:isWalkable(nx, ny) and not occ[ni] and not (nx == p.x and ny == p.y) then
+          dist[ni] = dist[ci] + 1
+          first[ni] = (ci == start) and ni or first[ci]
+          qx[#qx + 1], qy[#qy + 1] = nx, ny
+        end
+      end
+    end
+  end
+  return false
 end
 
 ---------------------------------------------------------------------------

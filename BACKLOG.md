@@ -52,7 +52,11 @@ Do these first, in this order, before Phase 1.
   3 to 6 (the floor 3 Producer is the big wall). Dumb-bot note is done. Still open: clever deaths
   bunch on floors 9 to 12 (Trolls and Wisps). Next: more varied mid-floor threats, then re-tune.
   v0.4.1 added the Paparazzo (ranged, floors 4 to 11): clever 77.5%, but deaths still bunch on 9 to 12.
-  Next idea: a flanker for floors 5 to 8, then soften Trolls/Wisps slightly on 9 to 12 to compensate.
+  v0.4.2 added the Floor Runner (flanker, floors 5 to 10): clever 80% on seeds 1-400.
+  Tried tougher Runners (14 HP, 3-6) with Trolls at 27 HP, and also Wisps at 3-5: totals 78% and 81%,
+  but the death curve didn't move. Small stat nudges won't spread it; the clever bot rarely dies
+  before floor 8 because it levels and gears up early. Next: look at why (XP and loot curve per
+  floor in the sim), then try something structural, e.g. a floor 5 to 8 threat that ignores armour.
   Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
   So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
   bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of

@@ -722,4 +722,57 @@ function t.ranged_damage_grows_with_depth()
   assert(b.rangedDmg[2] > a.rangedDmg[2])
 end
 
+---------------------------------------------------------------------------
+-- flankers
+---------------------------------------------------------------------------
+
+-- A loop: two parallel corridors joined at both ends. Player at the west end of the top corridor.
+--   row 2: ##########
+--   row 3: #P......##   top corridor (x 2..8)
+--   row 4: #.######.#   joins at x 2 and x 9
+--   row 5: #........#   bottom corridor
+local function loopArena()
+  local g = Game.new(1)
+  g.depth = 6
+  local map = Map.new(10, 7)
+  for x = 2, 8 do map:set(x, 3, T.FLOOR) end
+  map:set(9, 3, T.FLOOR)
+  map:set(2, 4, T.FLOOR); map:set(9, 4, T.FLOOR)
+  for x = 2, 9 do map:set(x, 5, T.FLOOR) end
+  g.map, g.monsters, g.items = map, {}, {}
+  g.stairs = { x = 9, y = 5 }
+  g.player.x, g.player.y = 3, 3
+  g.player.hp, g.player.maxHp = 500, 500
+  g:updateFOV()
+  g.playerDist = map:distances(3, 3, 30)
+  return g
+end
+
+function t.floor_runner_goes_round_a_blocked_corridor()
+  local g = loopArena()
+  local front = Entities.monster(Entities.byId.lint_golem, 4, 3, 6)
+  local runner = Entities.monster(Entities.byId.floor_runner, 5, 3, 6)
+  front.awake, runner.awake = true, true
+  g.monsters = { front, runner }
+  g:monsterAct(runner)
+  eq(runner.x, 6, "steps back east to take the long way round"); eq(runner.y, 3)
+  for _ = 1, 20 do
+    if math.abs(runner.x - g.player.x) + math.abs(runner.y - g.player.y) == 1 then break end
+    g.playerDist = g.map:distances(g.player.x, g.player.y, 30)
+    g:monsterAct(runner)
+  end
+  eq(math.abs(runner.x - g.player.x) + math.abs(runner.y - g.player.y), 1, "reaches the player")
+  assert(not (runner.x == 4 and runner.y == 3), "from a different side than the golem")
+end
+
+function t.ordinary_monsters_just_queue_up()
+  local g = loopArena()
+  local front = Entities.monster(Entities.byId.lint_golem, 4, 3, 6)
+  local imp = Entities.monster(Entities.byId.stagehand_imp, 5, 3, 6)
+  front.awake, imp.awake = true, true
+  g.monsters = { front, imp }
+  g:monsterAct(imp)
+  eq(imp.x, 5, "waits behind the golem")
+end
+
 return t

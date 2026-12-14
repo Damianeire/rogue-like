@@ -300,6 +300,24 @@ D.paparazzo = {
   "....kKk.kKk.....",
   "...kkkk.kkkk....",
 }
+D.runner = {
+  "................",
+  ".....kkkkk......",
+  "....kRRRRRk.....",
+  "...kRRkkkkkk....",
+  "...kGkssssk.....",
+  "..kGGksksk......",
+  "...kGkssssk.....",
+  "....kGkssk......",
+  "...kEEkEEEk.....",
+  "..kEEEEEEEEk....",
+  ".kskEEwwEEksk...",
+  "..k.kEEEEk.kk...",
+  "....kKKkKKk.....",
+  "...kKKk.kKKk....",
+  "..kKKk...kKKk...",
+  ".kkkk.....kkkk..",
+}
 D.wisp = {
   "......kkkk......",
   "....kkyyyykk....",

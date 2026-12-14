@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.2 (2026-12-14)
+- New monster from floor 5: the Floor Runner. If another monster is blocking the corridor it doesn't
+  queue politely; it runs round another way and turns up behind you.
+- Try it: on floors 5 to 10, hold a corridor against a group and watch your back.
+Sim (seeds 1 to 400): clever bot reaches floor 10 in 80% (80% and 80%), deaths mostly floors 9 to 12.
+Dumb bot 0%, median death floor 3.
+
 ## v0.4.1 (2026-12-14)
 - New monster from floor 4: the Paparazzo. It stays a few tiles back and fires a camera flash
   whenever it can see you, then needs a moment to recharge. Weak up close, so go and get it.

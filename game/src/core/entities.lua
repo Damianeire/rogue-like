@@ -53,6 +53,14 @@ Entities.defs = {
     desc = "Never misses a shot. Usually misses the point.",
   },
   {
+    -- when another monster blocks its way to you, it runs round another corridor to reach you
+    id = "floor_runner", name = "Floor Runner", sprite = "runner",
+    hp = 11, dmg = { 2, 5 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
+    flanks = 16,          -- longest detour (in steps) it will take to get at you
+    minDepth = 5, maxDepth = 10, weight = 6,
+    desc = "Knows every back corridor in the building. Uses all of them.",
+  },
+  {
     id = "spotlight_wisp", name = "Spotlight Wisp", sprite = "wisp",
     hp = 12, dmg = { 3, 6 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,
