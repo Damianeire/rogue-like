@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.5 (2026-12-14)
+- Browser: the arrow keys now work in Safari on a Mac (Safari reports them as number-pad keys).
+- The number pad (8, 2, 4, 6) also moves you, on any keyboard.
+- Try it: open the browser version in Safari, press Z, then the arrows.
+Sim: unchanged from v0.4.2 (clever 80%, dumb 0%).
+
 ## v0.4.4 (2026-12-14)
 - Browser: the keyboard always works, even with a controller paired to the computer.
 - Playing on a keyboard, the title, help and pockets name the keys (Press Z to go live) instead of pad buttons.

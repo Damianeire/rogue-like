@@ -8,6 +8,8 @@ local Input = {}
 
 local KEYS = {
   up = "up", down = "down", left = "left", right = "right",
+  -- number pad: also what Safari on a Mac reports for the arrow keys in the browser build
+  kp8 = "up", kp2 = "down", kp4 = "left", kp6 = "right",
   z = "a", space = "a",
   x = "b", backspace = "b",
   c = "x", i = "x",
