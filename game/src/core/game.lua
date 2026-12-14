@@ -41,6 +41,7 @@ function Game.new(seed)
   self.stats = {
     kills = 0, damageDealt = 0, damageTaken = 0, itemsPicked = 0, tonicsDrunk = 0,
     boxesOpened = 0, floorKills = 0, floorStartTurn = 0, maxHit = 0, idleTurns = 0,
+    bossKills = 0, floorTonics = 0,
   }
   self.achievements = Achievements.newTracker()
   local p = Entities.player()
@@ -113,8 +114,21 @@ function Game:newFloor(depth)
   self.rng:shuffle(far)
   self.rng:shuffle(any)
 
+  -- boss floors: the boss guards the stairs room and the hatch stays sealed until it falls
+  self.boss, self.stairsSealed = nil, false
+  local bossDef, lap = Entities.bossFor(depth)
+  if bossDef then
+    local bx, by = self:bossSpot()
+    if bx then
+      self.boss = Entities.boss(bossDef, bx, by, lap)
+      self.monsters[1] = self.boss
+      self.stairsSealed = true
+    end
+  end
+
   local tune = Entities.TUNING
   local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
+  if self.boss then nMon = math.floor(nMon * tune.bossFloorCount + 0.5) end
   local placed, k = 0, 0
   while placed < nMon and k < #far do
     k = k + 1
@@ -153,13 +167,38 @@ function Game:newFloor(depth)
     self:placeItem(Items.create(tier), any[k][1], any[k][2])
   end
 
-  self.floorTimer = 300 + depth * 20
+  self.floorTimer = 300 + depth * 20 + (self.boss and 50 or 0)
   self.overtime = false
   self.stats.floorKills = 0
+  self.stats.floorTonics = 0
   self.stats.floorStartTurn = self.turn
   self.stats.idleTurns = 0
   self:updateFOV()
   self:emit("floor_start", { depth = depth })
+end
+
+-- A floor tile in the stairs room one or two steps from the stairs, for the boss to guard.
+function Game:bossSpot()
+  local map, s = self.map, self.stairs
+  local room
+  for _, r in ipairs(self.rooms or {}) do
+    if s.x >= r.x and s.x < r.x + r.w and s.y >= r.y and s.y < r.y + r.h then room = r break end
+  end
+  if not room then return nil end
+  local near, any = {}, {}
+  for y = room.y, room.y + room.h - 1 do
+    for x = room.x, room.x + room.w - 1 do
+      if map:get(x, y) == T.FLOOR then
+        local d = math.abs(x - s.x) + math.abs(y - s.y)
+        if d >= 1 and d <= 2 then near[#near + 1] = { x, y } end
+        any[#any + 1] = { x, y }
+      end
+    end
+  end
+  local pool = #near > 0 and near or any
+  if #pool == 0 then return nil end
+  local pos = pool[self.rng:int(1, #pool)]
+  return pos[1], pos[2]
 end
 
 function Game:placeItem(item, x, y)
@@ -176,6 +215,13 @@ function Game:updateFOV()
   -- the player remembers items they have laid eyes on (shown on the map screen)
   for _, it in ipairs(self.items) do
     if map:isVisible(it.x, it.y) then it.seen = true end
+  end
+  -- the boss makes an entrance the first time the player lays eyes on it
+  local b = self.boss
+  if b and not b.seen and b.hp > 0 and map:isVisible(b.x, b.y) then
+    b.seen = true
+    b.awake = true
+    self:emit("boss_seen", { monster = b })
   end
 end
 
@@ -223,6 +269,7 @@ function Game:exploredMap(out)
   for i = #items, k + 1, -1 do items[i] = nil end
 
   out.player.x, out.player.y = self.player.x, self.player.y
+  out.sealed = self.stairsSealed
   local s = self.stairs
   if s and map:isSeen(s.x, s.y) then
     out.stairs = out.stairs or {}
@@ -273,7 +320,8 @@ function Game:damageRange(e)
     if e.buffs.courage then bonus = bonus + e.buffs.courage.amount end
     return w[1] + bonus, w[2] + bonus
   end
-  return e.dmg[1], e.dmg[2]
+  local b = e.bonusDmg or 0
+  return e.dmg[1] + b, e.dmg[2] + b
 end
 
 function Game:armorOf(e)
@@ -303,6 +351,15 @@ function Game:playerAction(action)
   local acted = false
   local idle = false
 
+  -- stunned: whatever you tried, the turn is lost
+  if (p.stunned or 0) > 0 then
+    p.stunned = p.stunned - 1
+    self:message("You're still seeing stars. You lose a turn.", "bad")
+    self.stats.idleTurns = 0
+    self:endPlayerTurn()
+    return true
+  end
+
   if action.type == "move" then
     local nx, ny = p.x + action.dx, p.y + action.dy
     local m = self:monsterAt(nx, ny)
@@ -319,6 +376,10 @@ function Game:playerAction(action)
     idle = true
   elseif action.type == "interact" then
     if self.map:get(p.x, p.y) == T.STAIRS then
+      if self.stairsSealed then
+        self:message(self:sealedText(), "bad")
+        return false
+      end
       self:descend()
       return true
     end
@@ -354,8 +415,17 @@ function Game:onPlayerEnter()
     end
   end
   if self.map:get(p.x, p.y) == T.STAIRS then
-    self:message("Stairs down. Press A to descend.", "info")
+    if self.stairsSealed then
+      self:message(self:sealedText(), "bad")
+    else
+      self:message("Stairs down. Press A to descend.", "info")
+    end
   end
+end
+
+function Game:sealedText()
+  local name = self.boss and ("the " .. self.boss.name) or "the boss"
+  return "The hatch is sealed. Beat " .. name .. " first."
 end
 
 ---------------------------------------------------------------------------
@@ -433,6 +503,7 @@ function Game:useItem(index)
   local it = self:takeFromInventory(index)
 
   if d.effect == "heal" then
+    self.stats.floorTonics = self.stats.floorTonics + 1
     local before = p.hp
     p.hp = math.min(p.maxHp, p.hp + d.amount)
     self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
@@ -594,7 +665,7 @@ function Game:alertNearby(m)
   if r <= 0 or self.depth < Entities.TUNING.alertFrom then return end
   local woke = 0
   for _, o in ipairs(self.monsters) do
-    if o ~= m and not o.awake and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
+    if o ~= m and not o.awake and not o.boss and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
       o.awake = true
       o.lost = 0
       woke = woke + 1
@@ -618,15 +689,19 @@ function Game:monsterAct(m)
     if not m.awake then self:alertNearby(m) end
     m.awake = true
     m.lost = 0
-  elseif m.awake then
+  elseif m.awake and not m.boss then
+    -- (bosses never lose interest once they've seen you)
     m.lost = m.lost + 1
     if m.lost > 15 then m.awake = false end
   end
 
   if not m.awake then
-    if self.rng:chance(0.25) then self:monsterStepRandom(m) end
+    -- bosses stay at their post; everyone else shuffles about in their sleep
+    if not m.boss and self.rng:chance(0.25) then self:monsterStepRandom(m) end
     return
   end
+
+  if m.boss and self:bossMove(m) then return end
 
   if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
     self:attack(m, p)
@@ -668,6 +743,90 @@ function Game:monsterAct(m)
     local d = best[self.rng:int(1, #best)]
     m.x, m.y = m.x + d[1], m.y + d[2]
   end
+end
+
+---------------------------------------------------------------------------
+-- boss special moves
+---------------------------------------------------------------------------
+
+local NEIGHBOURS8 = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 } }
+
+-- Tries the boss's special move. Returns true if it used the boss's action.
+function Game:bossMove(m)
+  local def = m.def
+  m.cooldown = (m.cooldown or 0) - 1
+  if m.cooldown > 0 then return false end
+  local used = false
+  if def.move == "summon" then used = self:bossSummon(m)
+  elseif def.move == "charge" then used = self:bossCharge(m)
+  elseif def.move == "shout" then used = self:bossShout(m) end
+  if used then m.cooldown = def.cooldown end
+  return used
+end
+
+-- Calls up to two minions onto free tiles next to the boss (while the player can see it).
+function Game:bossSummon(m)
+  local def, map, p = m.def, self.map, self.player
+  if not map:isVisible(m.x, m.y) then return false end
+  if m.summoned >= def.maxMinions * 2 then return false end
+  local alive = 0
+  for _, o in ipairs(self.monsters) do
+    if o.minionOf == m then alive = alive + 1 end
+  end
+  local room = math.min(2, def.maxMinions - alive)
+  if room <= 0 then return false end
+  local made = 0
+  for _, d in ipairs(NEIGHBOURS8) do
+    if made >= room then break end
+    local x, y = m.x + d[1], m.y + d[2]
+    if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) and not (x == p.x and y == p.y) then
+      local minion = Entities.monster(Entities.byId[def.minion], x, y, self.depth)
+      minion.awake = true
+      minion.minionOf = m
+      minion.xp = 1                       -- no farming the producer for XP
+      self.monsters[#self.monsters + 1] = minion
+      made = made + 1
+    end
+  end
+  if made == 0 then return false end
+  m.summoned = m.summoned + made
+  self:message(("The %s snaps his fingers. %s!"):format(m.name, made == 1 and "An intern appears" or "Two interns appear"), "bad")
+  self:emit("boss_move", { monster = m, move = "summon", x = m.x, y = m.y })
+  return true
+end
+
+-- From two or three tiles away in a straight, clear line: charge up to the player and hit hard.
+function Game:bossCharge(m)
+  local p, map = self.player, self.map
+  local dx, dy = p.x - m.x, p.y - m.y
+  if dx ~= 0 and dy ~= 0 then return false end
+  local dist = math.abs(dx) + math.abs(dy)
+  if dist < 2 or dist > 3 then return false end
+  if not map:isVisible(m.x, m.y) then return false end
+  local sx, sy = (dx > 0 and 1) or (dx < 0 and -1) or 0, (dy > 0 and 1) or (dy < 0 and -1) or 0
+  for k = 1, dist - 1 do
+    local x, y = m.x + sx * k, m.y + sy * k
+    if not map:isWalkable(x, y) or self:monsterAt(x, y) then return false end
+  end
+  m.x, m.y = p.x - sx, p.y - sy
+  self:message(("The %s charges across the floor!"):format(m.name), "bad")
+  self:emit("boss_move", { monster = m, move = "charge", x = m.x, y = m.y })
+  m.bonusDmg = 3
+  self:attack(m, p)
+  m.bonusDmg = nil
+  return true
+end
+
+-- A note so loud it stuns the player for a turn (in view and within range).
+function Game:bossShout(m)
+  local p, map = self.player, self.map
+  if not map:isVisible(m.x, m.y) then return false end
+  if math.abs(p.x - m.x) + math.abs(p.y - m.y) > (m.def.shoutRange or 4) then return false end
+  if (p.stunned or 0) > 0 then return false end
+  p.stunned = 1
+  self:message(("The %s hits a note that rattles your skull. You're stunned!"):format(m.name), "bad")
+  self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -728,7 +887,14 @@ function Game:killMonster(m)
   self:message("The " .. m.name .. " is eliminated.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
   self:gainXp(m.xp)
-  if self.rng:chance(0.12) then
+  if m.boss then
+    self.stats.bossKills = self.stats.bossKills + 1
+    self.stairsSealed = false
+    local tier = self.depth >= 6 and "box_gold" or "box_silver"
+    self:placeItem(Items.create(tier), m.x, m.y)
+    self:message("The hatch unlocks with a satisfying clunk. Something shiny drops.", "good")
+    self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
+  elseif self.rng:chance(0.12) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
   end
 end

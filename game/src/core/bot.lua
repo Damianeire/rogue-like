@@ -140,13 +140,14 @@ function Bot.decideDumb(game)
     return { type = "move", dx = adj[1].x - p.x, dy = adj[1].y - p.y }
   end
 
-  if map:get(p.x, p.y) == T.STAIRS then return { type = "interact" } end
+  local exitOpen = not game.stairsSealed
+  if exitOpen and map:get(p.x, p.y) == T.STAIRS then return { type = "interact" } end
 
   local i = findItem(inv, isEffect("box")) or Bot.equipUpgrade(game)
   if i then return { type = "use", index = i } end
 
   local none = {}
-  if stairsKnown(game) then
+  if exitOpen and stairsKnown(game) then
     -- straight for the stairs, bumping into anything in the way
     local step = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, false, none)
     if step then return stepTo(step) end
@@ -163,6 +164,11 @@ function Bot.decideDumb(game)
   step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
             or Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, none)
   if step then return stepTo(step) end
+  -- sealed hatch and nothing left to explore: the boss is by the stairs, go and find it
+  if stairsKnown(game) and map:get(p.x, p.y) ~= T.STAIRS then
+    step = Bot.bfs(game, function(x, y) return map:get(x, y) == T.STAIRS end, false, none)
+    if step then return stepTo(step) end
+  end
   return { type = "wait" }
 end
 
@@ -291,6 +297,8 @@ function Bot.decideClever(game)
   local courage = findItem(inv, isEffect("buff_dmg"))
   local deficit = p.maxHp - p.hp
   local known = stairsKnown(game)
+  -- on a boss floor the hatch stays shut until the boss is down: no escaping down the stairs
+  local exitOpen = not game.stairsSealed
 
   local visible = game:visibleMonsters()
   local adj = adjacentMonsters(game)
@@ -320,7 +328,7 @@ function Bot.decideClever(game)
     local winnable = cost < p.hp + reserve
 
     -- next to the exit and the fight isn't worth it: leave it on this floor
-    if onStairs and (wantLeave or not winnable or cost >= p.hp * 0.6 or p.hp <= burst) then
+    if onStairs and exitOpen and (wantLeave or not winnable or cost >= p.hp * 0.6 or p.hp <= burst) then
       return { type = "interact" }
     end
 
@@ -365,14 +373,14 @@ function Bot.decideClever(game)
     local cost = fightCost(game, visible)
     -- top up before they arrive if the fight would hurt
     if tonic and deficit >= 12 and cost >= p.hp * 0.7 then return { type = "use", index = tonic } end
-    if onStairs and (wantLeave or cost >= p.hp * 0.8) then return { type = "interact" } end
+    if onStairs and exitOpen and (wantLeave or cost >= p.hp * 0.8) then return { type = "interact" } end
     -- hopeless and no healing left: get out
     if cost >= p.hp * 1.3 and not tonic and coupon and game.turn - (M.lastCoupon or -99) > 8 then
       M.lastCoupon, M.fleeUntil = game.turn, game.turn + 25
       return { type = "use", index = coupon }
     end
     -- time's up or we're running: make for the exit and only fight what blocks the way
-    if (wantLeave or fleeing) and stairsStep then return stepTo(stairsStep) end
+    if (wantLeave or fleeing) and exitOpen and stairsStep then return stepTo(stairsStep) end
 
     local pd = map:distances(p.x, p.y, 10)
     local nearest, nd = nil, 99
@@ -427,7 +435,7 @@ function Bot.decideClever(game)
   if p.hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end
 
   if wantLeave and known then
-    if onStairs then return { type = "interact" } end
+    if onStairs and exitOpen then return { type = "interact" } end
     if stairsStep then return stepTo(stairsStep) end
   end
 
@@ -445,9 +453,9 @@ function Bot.decideClever(game)
   step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
   if step then return stepTo(step) end
 
-  -- floor done
+  -- floor done (on a boss floor that means going to meet the boss by the stairs)
   if known then
-    if onStairs then return { type = "interact" } end
+    if onStairs and exitOpen then return { type = "interact" } end
     if stairsStep then return stepTo(stairsStep) end
   end
   -- something is blocking the only way on: push through it

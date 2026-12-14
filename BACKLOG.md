@@ -48,13 +48,19 @@ Do these first, in this order, before Phase 1.
   - Clever deaths are a cliff at floors 9 to 11 (Trolls and Wisps). Spread them out: more varied
     mid-floor threats (a monster that keeps its distance, one that flanks), rather than more HP.
   - Re-check after Floor bosses land; they will add deaths on floors 3, 6 and 9.
+  Progress (v0.4.0, with bosses, 400 seeds): clever 80%, dumb 0% with 63% of its deaths on floors
+  3 to 6 (the floor 3 Producer is the big wall). Dumb-bot note is done. Still open: clever deaths
+  bunch on floors 9 to 12 (Trolls and Wisps). Next: more varied mid-floor threats, then re-tune.
   Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
   So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
   bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of
   clever runs; don't make the first floor nastier.
   Iterate carefully: change a few numbers, run both bots, record the results in the changelog.
   It's fine for this to take more than one night. Do it well rather than quickly.
-- [ ] **Floor bosses.** Split for the nights ahead, in order:
+- [x] **Floor bosses.** (v0.4.0: Executive Producer summons interns, Big Gaffer charges,
+  Diva Decibel stuns; floors 3, 6, 9, then round again tougher. Sealed hatch, boss bar, VOX
+  intros, Headliner and No Notes achievements. Boss floors carry 70% of the usual monsters,
+  `bossFloorCount` in `Entities.TUNING`.) Split was, in order:
   1. Core: boss defs (3 original show characters, HP cycling up), boss placed in the stairs room on
      floors 3, 6, 9..., stairs sealed until it dies, guaranteed Silver/Gold Fan Box, stats.bossKills
      (the sim already reports it), both bots handle sealed stairs. Unit tests.

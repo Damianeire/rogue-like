@@ -65,6 +65,14 @@ Host.lines = {
     "And they're off to the next floor. Pack a lunch.",
     "Leaving so soon? The monsters on this floor are devastated.",
   },
+  boss_seen = {
+    "{intro}",
+  },
+  boss_kill = {
+    "The {monster} is DOWN! Somebody tell the network. Actually, don't.",
+    "That's the {monster} written out of the show. Brutal season.",
+    "Boss defeated! The hatch is open and the sponsors are weeping with joy.",
+  },
   death = {
     "And that's the show! Our contestant has been cancelled. Permanently.",
     "Oh no. Oh no no no. Anyway, back after these messages.",
@@ -77,10 +85,12 @@ Host.lines = {
 Host.chance = {
   intro = 1, floor_start = 1, kill = 0.3, crit = 0.6, low_hp = 1, level_up = 1,
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
+  boss_seen = 1, boss_kill = 1,
 }
 
 -- these ignore the cooldown between comments
-Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true }
+Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
+  boss_seen = true, boss_kill = true }
 
 Host.COOLDOWN = 5
 
@@ -90,6 +100,7 @@ local function fill(text, game, data)
     if key == "monster" and data.monster then return data.monster.name end
     if key == "killer" and data.killer then return data.killer.name end
     if key == "viewers" then return tostring(game.viewers) end
+    if key == "intro" and data.monster and data.monster.def.intro then return data.monster.def.intro end
     return "{" .. key .. "}"
   end))
 end

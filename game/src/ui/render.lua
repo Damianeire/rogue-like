@@ -89,6 +89,9 @@ function R.update(dt, game)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = "miss", c = "g", t = 0 }
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
+      elseif ev.name == "boss_move" then
+        local text = R.BOSS_MOVE_TEXT[d.move] or "!"
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = text, c = "y", t = 0, life = 1.3 }
       end
     end
   end
@@ -150,6 +153,8 @@ function R.formatViewers(n)
   return tostring(n)
 end
 
+R.BOSS_MOVE_TEXT = { summon = "INTERNS!", charge = "CHARGE!", shout = "STUNNED!" }
+
 local function floorVariant(x, y)
   return ((x * 7 + y * 13 + x * y) % 11 == 0) and "floor2" or "floor"
 end
@@ -178,7 +183,7 @@ function R.drawWorld(game)
         local name
         if t == T.WALL then
           name = (map:get(x, y + 1) == T.WALL) and "wall_top" or "wall"
-        elseif t == T.STAIRS then name = "stairs"
+        elseif t == T.STAIRS then name = game.stairsSealed and "hatch_locked" or "stairs"
         else name = floorVariant(x, y) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -188,7 +193,7 @@ function R.drawWorld(game)
         sprite(name, (x - 1) * TS, (y - 1) * TS)
         if t == T.STAIRS and map.visible[i] then
           local a = 0.18 + 0.12 * math.sin(R.time * 4)
-          love.graphics.setColor(col("y", a))
+          love.graphics.setColor(col(game.stairsSealed and "r" or "y", a))
           love.graphics.rectangle("fill", (x - 1) * TS, (y - 1) * TS, TS, TS)
         end
       end
@@ -204,9 +209,22 @@ function R.drawWorld(game)
     end
   end
 
-  -- monsters
+  -- monsters: bosses first so the neighbours their big sprite spills onto stay readable
   for _, m in ipairs(game.monsters) do
-    if map:isVisible(m.x, m.y) then
+    if m.boss and map:isVisible(m.x, m.y) then
+      -- bosses: a pulsing spotlight on the floor and a sprite half again as big,
+      -- standing on its own tile and spilling a little over the neighbours
+      local bx, by = (m.x - 1) * TS, (m.y - 1) * TS
+      local a = 0.25 + 0.15 * math.sin(R.time * 3)
+      love.graphics.setColor(col("y", a))
+      love.graphics.ellipse("fill", bx + TS / 2, by + TS - 6, TS * 0.62, TS * 0.22)
+      love.graphics.setColor(1, 1, 1)
+      local s = R.SCALE * 1.5
+      sprite(m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
+    end
+  end
+  for _, m in ipairs(game.monsters) do
+    if not m.boss and map:isVisible(m.x, m.y) then
       love.graphics.setColor(1, 1, 1)
       sprite(m.sprite, (m.x - 1) * TS, (m.y - 1) * TS)
       if m.hp < m.maxHp then
@@ -300,11 +318,39 @@ function R.drawHUD(game)
   love.graphics.printf(R.formatViewers(game.viewers) .. " viewers", 1040, 12, 228, "right")
 
   -- buffs under the bar, top-left of the map
+  local by = R.TOP + 8
+  love.graphics.setFont(R.font.body)
   if p.buffs.courage then
-    love.graphics.setFont(R.font.small)
-    love.graphics.setColor(col("y"))
-    love.graphics.print("COURAGE " .. p.buffs.courage.turns, 16, R.TOP + 8)
+    shadowText("COURAGE " .. p.buffs.courage.turns, R.font.body, 16, by, 300, "left", "y")
+    by = by + 26
   end
+  if (p.stunned or 0) > 0 then
+    shadowText("STUNNED", R.font.body, 16, by, 300, "left", "R")
+  end
+
+  R.drawBossBar(game)
+end
+
+-- Big HP bar across the top of the play view while the floor boss is in view.
+function R.drawBossBar(game)
+  local b = game.boss
+  if not b or b.hp <= 0 or not game.map:isVisible(b.x, b.y) then return end
+  local w, h = 560, 58
+  local x, y = (R.W - w) / 2, R.TOP + 8
+  -- keep the bar on the opposite side of the screen from the boss so it never hides it
+  local bossY = (b.y - 0.5) * R.TS + R.TOP - math.floor(R.cam.y)
+  if bossY < R.TOP + R.VIEW_H / 2 then y = R.H - R.BOTTOM - h - 8 end
+  love.graphics.setColor(col("k", 0.85))
+  love.graphics.rectangle("fill", x, y, w, h, 6, 6)
+  love.graphics.setLineWidth(2)
+  love.graphics.setColor(col("r"))
+  love.graphics.rectangle("line", x, y, w, h, 6, 6)
+  love.graphics.setLineWidth(1)
+  shadowText(b.name:upper(), R.font.body, x, y + 4, w, "center", "y")
+  bar(x + 16, y + 32, w - 32, 18, b.hp / b.maxHp, "r", "K")
+  love.graphics.setFont(R.font.small)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.printf(math.max(0, b.hp) .. " / " .. b.maxHp, x + 16, y + 32, w - 32, "center")
 end
 
 function R.drawLog(game, lines)
@@ -483,12 +529,13 @@ function R.drawHelp(labels)
     "",
     "Find the stairs on each floor before the commercial break ends.",
     "When the timer hits zero the producers send in extra monsters.",
+    "Every third floor a boss guards the stairs. The hatch opens when it falls.",
     "Entertain the viewers: kills, crits and close calls grow your audience.",
     "Achievements earn Fan Boxes full of loot. Dying cancels the show.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 92 + (i - 1) * 38
+    local ly = y + 90 + (i - 1) * 36
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -596,7 +643,7 @@ function R.drawMinimap(game)
 
   -- markers are bigger than a tile so they read on a 5" screen
   if info.stairs then
-    love.graphics.setColor(col("y", fade))
+    love.graphics.setColor(col(info.sealed and "r" or "y", fade))
     love.graphics.rectangle("fill", x + (info.stairs.x - 1) * s - 2, y + (info.stairs.y - 1) * s - 2, s + 4, s + 4)
   end
   local px, py = x + (p.x - 1) * s + s / 2, y + (p.y - 1) * s + s / 2
@@ -666,10 +713,11 @@ function R.drawMapScreen(game)
   if info.stairs then
     -- a solid yellow cell with a pulsing ring: the sprite is unreadable this small
     local sx, sy = x + (info.stairs.x - 1) * s, y + (info.stairs.y - 1) * s
-    love.graphics.setColor(col("y"))
+    local sc = info.sealed and "r" or "y"
+    love.graphics.setColor(col(sc))
     love.graphics.rectangle("fill", sx - 2, sy - 2, s + 4, s + 4, 2, 2)
     local ring = 5 + 3 * math.sin(R.time * 4)
-    love.graphics.setColor(col("y", 0.7))
+    love.graphics.setColor(col(sc, 0.7))
     love.graphics.setLineWidth(3)
     love.graphics.rectangle("line", sx - ring, sy - ring, s + ring * 2, s + ring * 2, 3, 3)
     love.graphics.setLineWidth(1)
@@ -690,7 +738,8 @@ function R.drawMapScreen(game)
   love.graphics.setFont(R.font.body)
   love.graphics.setColor(col("y"))
   local hint = "Any button: back to the show"
-  if not info.stairs then hint = "Stairs not found yet.   " .. hint end
+  if not info.stairs then hint = "Stairs not found yet.   " .. hint
+  elseif info.sealed then hint = "The hatch (red) is sealed until the boss falls.   " .. hint end
   love.graphics.printf(hint, x, y + h + 14, w, "center")
 end
 

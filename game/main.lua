@@ -6,6 +6,7 @@
 --   --mode M          start in: title | play | inventory | pause | help | log | map | gameover
 --   --screenshot F    save the first frame to file F (absolute path) and quit
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
+--   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
@@ -46,6 +47,7 @@ local function parseArgs(args)
     elseif a == "--mode" then opts.mode = args[i + 1]; i = i + 1
     elseif a == "--screenshot" then opts.screenshot = args[i + 1]; i = i + 1
     elseif a == "--reveal" then opts.reveal = true
+    elseif a == "--floor" then opts.floor = tonumber(args[i + 1]); i = i + 1
     end
     i = i + 1
   end
@@ -60,6 +62,7 @@ function love.load(args)
   if opts.mode and opts.mode ~= "title" then
     newGame(opts.seed or 1)
     local g = state.game
+    if opts.floor and opts.floor > 1 then g:newFloor(opts.floor) end
     if opts.mode == "gameover" then
       local n = 0
       while not g.dead and n < 20000 do Bot.step(g); n = n + 1 end

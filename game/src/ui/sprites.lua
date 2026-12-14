@@ -523,6 +523,80 @@ D.box_silver = recolor(BOX, { X = "w", x = "G", R = "B" })
 D.box_gold = recolor(BOX, { X = "y", x = "R", R = "r" })
 D.potion_yellow = recolor(D.potion_red, { r = "y", R = "w" })
 
+-- Floor bosses (original show characters) and the sealed stairs hatch.
+D.boss_producer = {
+  "....kkkkkkkk....",
+  "...knnnnnnnnk...",
+  "..knnNNnnnnnnk..",
+  "..knssssssssnk..",
+  "..kkkkkkkkkkkk..",
+  "..kkGkksskkGkk..",
+  "..ksssssssssskk.",
+  "...kssrrrrssk.kk",
+  "....kssssssk.kGk",
+  "..kkpwwywwpkkkk.",
+  ".kppppwyywppppk.",
+  ".kpppkwyywkpppk.",
+  ".kpsskppppkkssk.",
+  "..kk.kppppk.kk..",
+  ".....kpkkpk.....",
+  "....kkkk.kkkk...",
+}
+D.boss_gaffer = {
+  "...kkkkkkkkkk...",
+  "..kyyyyyyyyyyk..",
+  "..kyRRRRRRRRyk..",
+  "..kkkkkkkkkkkk..",
+  "..kssssssssssk..",
+  "..ksskssssksk...",
+  "..kssssssssssk..",
+  "..knnnnnnnnnnk..",
+  ".kknnnwnnwnnnkk.",
+  "kRRkRRRRRRRRkRRk",
+  "kRRkRRkkkkRRkRRk",
+  "ksskRRRyyRRRkssk",
+  "kkkkRRRRRRRRkkkk",
+  "....kKKKKKKk....",
+  "...kKKKkkKKKk...",
+  "..kkkkk..kkkkk..",
+}
+D.boss_diva = {
+  "....kkk..kkk....",
+  "...kmmmkkmmmk...",
+  "..kmmmmmmmmmmk..",
+  "..kmmssssssmmk..",
+  ".kmmskksskksmmk.",
+  ".kmmsssssssmmk..",
+  ".kmmssrrrrssmmk.",
+  "..kmmsrkkrsmmk..",
+  "...kkssrrsskk...",
+  "..kCkkkssskkCk..",
+  ".kCCCCCCCCCCCCk.",
+  ".kCwCCCCCCCCwCk.",
+  "..kCCCCwwCCCCk..",
+  "..kCCCCCCCCCCk..",
+  ".kCCCCCCCCCCCCk.",
+  ".kkkkkkkkkkkkkk.",
+}
+D.hatch_locked = {
+  "kkkkkkkkkkkkkkkk",
+  "kKKKKKKKKKKKKKKk",
+  "kKggggggggggggKk",
+  "kKgKKKKKKKKKKgKk",
+  "kKgKggggggggKgKk",
+  "kKgKgkkkkkkgKgKk",
+  "kKgKgkyyyykgKgKk",
+  "kKgKkyykkyykKgKk",
+  "kKgKkyykkyykKgKk",
+  "kKgkyyyyyyyykgKk",
+  "kKgkyyykkyyykgKk",
+  "kKgkyyykkyyykgKk",
+  "kKgkyyyyyyyykgKk",
+  "kKgKkkkkkkkkKgKk",
+  "kKggggggggggggKk",
+  "kkkkkkkkkkkkkkkk",
+}
+
 -- Build a single texture atlas. Requires LOVE; not called by tests.
 function S.buildAtlas()
   local names = {}

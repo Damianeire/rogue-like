@@ -69,10 +69,80 @@ Entities.TUNING = {
   packChance = 0.5,     -- chance a placed monster brings 1-2 friends of the same kind
   alertRadius = 8,      -- a monster that spots you wakes sleeping monsters this close to it
   alertFrom = 2,        -- first floor where that happens (floor 1 stays gentle)
+  bossFloorCount = 0.7, -- regular monster count on boss floors (the crew clears the set for the boss)
 }
 
 Entities.byId = {}
 for _, d in ipairs(Entities.defs) do Entities.byId[d.id] = d end
+
+-- Floor bosses: one guards the stairs room on every BOSS_EVERY-th floor and the hatch stays
+-- sealed until it is beaten. They cycle in this order, coming back tougher each lap.
+-- move: the special move (see Game:bossMove). cooldown: own actions between uses.
+Entities.BOSS_EVERY = 3
+Entities.bosses = {
+  {
+    id = "exec_producer", name = "Executive Producer", sprite = "boss_producer",
+    hp = 34, dmg = { 2, 5 }, acc = 1, eva = 0, armor = 1, speed = 100, xp = 25,
+    move = "summon", cooldown = 7, minion = "feral_intern", maxMinions = 4,
+    desc = "Has never once read the script. Has notes anyway.",
+    intro = "Give it up for the Executive Producer! He's here to cut you from the show. Personally.",
+  },
+  {
+    id = "big_gaffer", name = "Big Gaffer", sprite = "boss_gaffer",
+    hp = 58, dmg = { 4, 7 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 40,
+    move = "charge", cooldown = 4,
+    desc = "Head of lighting. Carries the rig, the cables and a grudge.",
+    intro = "It's Big Gaffer! Twenty years of lugging lighting rigs, and tonight you're the rig.",
+  },
+  {
+    id = "diva_decibel", name = "Diva Decibel", sprite = "boss_diva",
+    hp = 70, dmg = { 4, 8 }, acc = 2, eva = 1, armor = 1, speed = 100, xp = 55,
+    move = "shout", cooldown = 6, shoutRange = 4,
+    desc = "Hits notes only dogs and structural engineers can hear.",
+    intro = "Diva Decibel takes the stage! Cover your ears, contestant. It won't help.",
+  },
+}
+Entities.bossById = {}
+for _, d in ipairs(Entities.bosses) do Entities.bossById[d.id] = d end
+
+Entities.BOSS_TUNING = {
+  hpPerLap = 0.6,       -- extra HP (fraction of base) each time the cycle comes round again
+  dmgPerLap = 2,        -- extra damage (min and max) per lap
+}
+
+-- Which boss guards this floor (nil on ordinary floors), and how many laps of the cycle in.
+function Entities.bossFor(depth)
+  local every = Entities.BOSS_EVERY
+  if depth < every or depth % every ~= 0 then return nil end
+  local n = depth / every                       -- 1, 2, 3, ...
+  local list = Entities.bosses
+  return list[(n - 1) % #list + 1], math.floor((n - 1) / #list)
+end
+
+function Entities.boss(def, x, y, lap)
+  local tune = Entities.BOSS_TUNING
+  lap = lap or 0
+  local hp = math.floor(def.hp * (1 + tune.hpPerLap * lap) + 0.5)
+  local up = tune.dmgPerLap * lap
+  return {
+    kind = "monster",
+    boss = true,
+    def = def,
+    name = def.name,
+    sprite = def.sprite,
+    x = x, y = y,
+    hp = hp, maxHp = hp,
+    dmg = { def.dmg[1] + up, def.dmg[2] + up },
+    acc = def.acc + lap, eva = def.eva, armor = def.armor + math.floor(lap / 2),
+    speed = def.speed,
+    xp = def.xp * (1 + lap),
+    energy = 0,
+    awake = false,
+    lost = 0,
+    cooldown = 2,           -- a moment's grace before the first special move
+    summoned = 0,
+  }
+end
 
 function Entities.pick(rng, depth)
   local pool = {}

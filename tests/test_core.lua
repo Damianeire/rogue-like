@@ -280,7 +280,7 @@ function t.host_lines_have_known_placeholders()
   for name, lines in pairs(Host.lines) do
     for _, line in ipairs(lines) do
       for key in line:gmatch("{(%w+)}") do
-        assert(key == "depth" or key == "monster" or key == "killer" or key == "viewers",
+        assert(key == "depth" or key == "monster" or key == "killer" or key == "viewers" or key == "intro",
           "unknown placeholder {" .. key .. "} in " .. name)
       end
     end
@@ -290,8 +290,9 @@ end
 function t.every_sprite_reference_exists()
   local Sprites = require("src.ui.sprites")
   for _, d in ipairs(Entities.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite) end
+  for _, d in ipairs(Entities.bosses) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite) end
   for id, d in pairs(Items.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite .. " for " .. id) end
-  for _, name in ipairs({ "player", "floor", "floor2", "wall", "stairs" }) do
+  for _, name in ipairs({ "player", "floor", "floor2", "wall", "stairs", "hatch_locked" }) do
     assert(Sprites.data[name], "missing sprite " .. name)
   end
 end
@@ -401,7 +402,7 @@ function t.more_monsters_on_deeper_floors()
   for seed = 1, 20 do
     local g = Game.new(seed)
     g:newFloor(12)
-    assert(#g.monsters <= Entities.TUNING.countCap, "monster cap")
+    assert(#g.monsters - (g.boss and 1 or 0) <= Entities.TUNING.countCap, "monster cap (the boss is extra)")
   end
 end
 
@@ -451,6 +452,208 @@ function t.sprites_are_16x16_with_known_colours()
       for ch in row:gmatch(".") do
         assert(ch == "." or Sprites.palette[ch], ("unknown colour '%s' in %s row %d"):format(ch, name, r))
       end
+    end
+  end
+end
+
+---------------------------------------------------------------------------
+-- floor bosses
+---------------------------------------------------------------------------
+
+-- A walled room (w x h inside) with the player at (px, py); returns the game.
+local function bossArena(w, h, px, py, depth)
+  local g = Game.new(1)
+  g.depth = depth or 3
+  local map = Map.new(w + 2, h + 2)
+  for y = 2, h + 1 do for x = 2, w + 1 do map:set(x, y, T.FLOOR) end end
+  g.map, g.monsters, g.items = map, {}, {}
+  g.stairs = { x = w + 1, y = h + 1 }
+  map:set(g.stairs.x, g.stairs.y, T.STAIRS)
+  g.player.x, g.player.y = px, py
+  g.player.hp, g.player.maxHp = 500, 500
+  g:updateFOV()
+  return g
+end
+
+local function addBoss(g, id, x, y, lap)
+  local b = Entities.boss(Entities.bossById[id], x, y, lap or 0)
+  b.awake, b.seen, b.cooldown = true, true, 0
+  g.monsters[#g.monsters + 1] = b
+  g.boss, g.stairsSealed = b, true
+  return b
+end
+
+function t.bosses_guard_every_third_floor_and_cycle()
+  eq(Entities.bossFor(1), nil); eq(Entities.bossFor(2), nil); eq(Entities.bossFor(4), nil)
+  local seen = {}
+  for k = 1, #Entities.bosses do
+    local def, lap = Entities.bossFor(k * Entities.BOSS_EVERY)
+    assert(def, "no boss on floor " .. k * Entities.BOSS_EVERY)
+    eq(lap, 0)
+    assert(not seen[def.id], "boss repeats within the first lap")
+    seen[def.id] = true
+  end
+  local first = Entities.bossFor(Entities.BOSS_EVERY)
+  local again, lap = Entities.bossFor(Entities.BOSS_EVERY * (#Entities.bosses + 1))
+  eq(again, first, "cycle restarts")
+  eq(lap, 1)
+  local a = Entities.boss(first, 1, 1, 0)
+  local b = Entities.boss(first, 1, 1, 1)
+  assert(b.maxHp > a.maxHp and b.dmg[2] > a.dmg[2], "second lap is tougher")
+end
+
+function t.boss_floor_seals_the_stairs_until_the_boss_dies()
+  for seed = 1, 40 do
+    local g = Game.new(seed)
+    g:newFloor(3)
+    local b = g.boss
+    assert(b and b.boss, "floor 3 has a boss (seed " .. seed .. ")")
+    assert(g.stairsSealed, "hatch sealed")
+    eq(g:monsterAt(b.x, b.y), b, "boss is in the monster list")
+    local d = math.abs(b.x - g.stairs.x) + math.abs(b.y - g.stairs.y)
+    assert(d >= 1 and d <= 2, "boss guards the stairs, distance " .. d)
+    eq(g.map:get(b.x, b.y), T.FLOOR, "boss on a floor tile")
+    assert(g.floorTimer > 300 + 3 * 20, "boss floors get extra time")
+  end
+  local g = Game.new(4)
+  g:newFloor(4)
+  eq(g.boss, nil); eq(g.stairsSealed, false)
+end
+
+function t.sealed_hatch_blocks_descending_and_opens_on_boss_kill()
+  local g = bossArena(8, 6, 2, 2)
+  local b = addBoss(g, "exec_producer", 8, 6)
+  g.player.x, g.player.y = g.stairs.x, g.stairs.y
+  g:updateFOV()
+  eq(g:playerAction({ type = "interact" }), false, "sealed interact costs no turn")
+  eq(g.depth, 3, "still on floor 3")
+  b.hp = 1
+  g.player.acc = 50
+  g:attack(g.player, b)
+  eq(b.hp <= 0, true)
+  eq(g.stairsSealed, false, "hatch open")
+  eq(g.stats.bossKills, 1)
+  local box = false
+  for _, it in ipairs(g.items) do if it.def.effect == "box" and it.x == b.x and it.y == b.y then box = it.id end end
+  assert(box == "box_silver" or box == "box_gold", "boss drops a silver or gold Fan Box")
+  assert(g.achievements.unlocked.headliner, "Headliner achievement")
+  assert(g.achievements.unlocked.no_notes, "No Notes (no tonic drunk on this floor)")
+  g:playerAction({ type = "interact" })
+  eq(g.depth, 4, "descends once the boss is gone")
+end
+
+function t.no_notes_needs_a_tonic_free_floor()
+  local g = bossArena(8, 6, 2, 2)
+  local b = addBoss(g, "big_gaffer", 8, 6)
+  g.player.hp = 10
+  g:addToInventory(Items.create("tonic"))
+  g:useItem(1)
+  b.hp = 1
+  g:killMonster(b)
+  assert(g.achievements.unlocked.headliner)
+  assert(not g.achievements.unlocked.no_notes, "drank a tonic, so no No Notes")
+end
+
+function t.boss_seen_once_triggers_its_intro()
+  local g = bossArena(8, 6, 2, 2)
+  local b = Entities.boss(Entities.bossById.diva_decibel, 6, 4, 0)
+  g.monsters[1], g.boss, g.stairsSealed = b, b, true
+  local before = #g.log
+  g:updateFOV()
+  assert(b.seen and b.awake, "seen and awake")
+  local found = false
+  for i = before + 1, #g.log do
+    if g.log[i].text:find(b.def.intro, 1, true) then found = true end
+  end
+  assert(found, "VOX introduces the boss")
+  local n = #g.log
+  g:updateFOV()
+  eq(#g.log, n, "no second intro")
+end
+
+function t.sleeping_boss_stays_at_its_post()
+  local g = bossArena(10, 6, 2, 2)
+  local b = Entities.boss(Entities.bossById.big_gaffer, 9, 6, 0)
+  g.monsters[1] = b
+  -- hide it from the player behind a wall
+  for y = 2, 7 do g.map:set(7, y, T.WALL) end
+  g:updateFOV()
+  for _ = 1, 50 do g:monsterAct(b) end
+  eq(b.x, 9); eq(b.y, 6)
+end
+
+function t.backup_shouts_do_not_pull_the_boss_off_its_post()
+  local g = bossArena(10, 6, 2, 2)
+  local b = Entities.boss(Entities.bossById.big_gaffer, 9, 6, 0)
+  local rat = Entities.monster(Entities.byId.ratings_rat, 7, 6, 3)
+  g.monsters = { b, rat }
+  g:alertNearby(rat)
+  eq(b.awake, false, "boss ignores the shout")
+end
+
+function t.producer_summons_minions_with_a_cap()
+  local g = bossArena(10, 8, 3, 3)
+  local b = addBoss(g, "exec_producer", 7, 6)
+  assert(g:bossMove(b), "summons when ready and in view")
+  local minions = 0
+  for _, m in ipairs(g.monsters) do if m.minionOf == b then minions = minions + 1; assert(m.awake) end end
+  eq(minions, 2)
+  eq(g:bossMove(b), false, "cooldown")
+  for _ = 1, 200 do b.cooldown = 0; g:bossMove(b) end
+  minions = 0
+  for _, m in ipairs(g.monsters) do if m.minionOf == b then minions = minions + 1 end end
+  assert(minions <= b.def.maxMinions, "never more than maxMinions alive at once")
+  -- kill them all: summons are limited in total too
+  for i = #g.monsters, 1, -1 do if g.monsters[i].minionOf then table.remove(g.monsters, i) end end
+  for _ = 1, 200 do b.cooldown = 0; g:bossMove(b) end
+  assert(b.summoned <= b.def.maxMinions * 2, "total summons capped")
+end
+
+function t.gaffer_charges_from_two_tiles_in_a_clear_line()
+  local g = bossArena(10, 5, 3, 3)
+  local b = addBoss(g, "big_gaffer", 6, 3)    -- three tiles to the right, same row
+  g.rng = require("src.core.rng").new(3)
+  local hpBefore = g.player.hp
+  assert(g:bossMove(b), "charges")
+  eq(b.x, 4); eq(b.y, 3)
+  assert(g.player.hp <= hpBefore, "the charge ends in an attack")
+  -- not diagonal, not through a blocker
+  b.x, b.y, b.cooldown = 5, 5, 0
+  eq(g:bossMove(b), false, "no charge on a diagonal")
+  b.x, b.y, b.cooldown = 6, 3, 0
+  g.monsters[#g.monsters + 1] = Entities.monster(Entities.byId.ratings_rat, 5, 3, 3)
+  eq(g:bossMove(b), false, "no charge through a monster")
+end
+
+function t.diva_shout_stuns_for_one_turn()
+  local g = bossArena(10, 5, 3, 3)
+  local b = addBoss(g, "diva_decibel", 6, 3)
+  assert(g:bossMove(b), "shouts in range")
+  eq(g.player.stunned, 1)
+  local x = g.player.x
+  eq(g:playerAction({ type = "move", dx = -1, dy = 0 }), true, "the lost turn still passes")
+  eq(g.player.x, x, "stunned player didn't move")
+  eq(g.player.stunned, 0)
+  b.x = 10; b.cooldown = 0
+  g:updateFOV()
+  eq(g:bossMove(b), false, "out of range")
+end
+
+function t.bots_beat_or_survive_a_boss_floor_without_getting_stuck()
+  local Bot = require("src.core.bot")
+  for _, kind in ipairs({ "dumb", "clever" }) do
+    for seed = 1, 6 do
+      local g = Game.new(seed)
+      g.player.level, g.player.maxHp, g.player.hp = 8, 200, 200
+      g.player.weapon = Items.create("fireaxe")
+      g:newFloor(3)
+      local steps = 0
+      while g.depth == 3 and not g.dead and steps < 3000 do
+        Bot.step(g, kind)
+        steps = steps + 1
+      end
+      assert(g.depth == 4 or g.dead, kind .. " bot stuck on the boss floor (seed " .. seed .. ")")
+      if g.depth == 4 then eq(g.stats.bossKills, 1, kind .. " left floor 3 only after the boss") end
     end
   end
 end

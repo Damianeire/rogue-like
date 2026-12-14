@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.0 (2026-12-14)
+- Floor bosses. Every third floor a boss guards the stairs and the hatch stays locked until it falls.
+- Floor 3: the Executive Producer, who snaps his fingers for interns. Floor 6: Big Gaffer, who charges
+  you from two or three tiles away in a straight line. Floor 9: Diva Decibel, whose high note stuns you
+  for a turn. From floor 12 they come round again, tougher.
+- A boss gets a big sprite, a spotlight, an HP bar across the screen and a VOX introduction.
+  Beating one drops a Silver (floor 3) or Gold Fan Box.
+- Boss floors carry fewer ordinary monsters and 50 extra turns on the clock. Healing is unchanged.
+- Two new achievements: Headliner (beat a boss) and No Notes (beat one without a tonic on that floor).
+- Try it: reach floor 3, find the locked red hatch, and fight the Producer from a corridor, not the open room.
+Sim (seeds 1 to 400): clever bot reaches floor 10 in 80% (80% and 81% on the two halves), deaths mostly
+floors 9 to 12. Dumb bot 0%, median death floor 3, 63% of its deaths on floors 3 to 6.
+
 ## v0.3.0 (2026-12-13)
 - Harder show, first pass. More monsters on every floor (about half again as many by floor 6).
 - Monsters grow tougher the deeper you meet them: more HP, and harder hits every few floors.
