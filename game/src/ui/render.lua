@@ -510,7 +510,7 @@ function R.drawInventory(game, sel, labels)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
-  love.graphics.printf(("%s Use / Equip one     Y Drop one     %s Back"):format(labels.a, labels.b), x, y + h - 36, w, "center")
+  love.graphics.printf(("%s Use / Equip one     %s Drop one     %s Back"):format(labels.a, labels.y, labels.b), x, y + h - 36, w, "center")
 end
 
 function R.drawPause(sel, options)
@@ -540,13 +540,13 @@ function R.drawHelp(labels)
   shadowText("HOW TO PLAY", R.font.big, x, y + 20, w, "center", "y")
   -- { button, what it does } pairs print in two columns; plain strings span the panel
   local lines = {
-    { "D-pad / stick", "Move. Walk into a monster to attack it." },
+    { labels.move, "Move. Walk into a monster to attack it." },
     { labels.a, "Descend stairs / interact" },
     { labels.b, "Wait a turn (you heal slowly when nothing is around)" },
-    { "X", "Open your pockets (use, equip, drop)" },
-    { "Y", "Quick-drink a Healing Tonic" },
-    { "R1", "Floor map (hide the minimap in the pause menu)" },
-    { "Start / Select", "Pause menu / Message log" },
+    { labels.x, "Open your pockets (use, equip, drop)" },
+    { labels.y, "Quick-drink a Healing Tonic" },
+    { labels.r1, "Floor map (hide the minimap in the pause menu)" },
+    { labels.start .. " / " .. labels.select, "Pause menu / Message log" },
     "",
     "Find the stairs on each floor before the commercial break ends.",
     "When the timer hits zero the producers send in extra monsters.",
@@ -792,7 +792,7 @@ function R.drawTitle(labels, version)
   if math.floor(R.time * 2) % 2 == 0 then
     shadowText("Press " .. labels.a .. " to go live", R.font.med, 0, 430, R.W, "center", "w")
   end
-  shadowText("Start: how to play", R.font.small, 0, 490, R.W, "center", "g")
+  shadowText(labels.start .. ": how to play", R.font.small, 0, 490, R.W, "center", "g")
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("g"))
   love.graphics.printf("v" .. version, 0, R.H - 30, R.W - 16, "right")

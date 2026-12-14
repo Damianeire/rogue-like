@@ -2,6 +2,7 @@
 -- up, down, left, right, a, b, x, y, l1, r1, start, select.
 -- Directions auto-repeat while held. When a gamepad is connected the keyboard is
 -- ignored, so PortMaster's gptokeyb (which mirrors buttons as keys) can't double up.
+-- Not in the browser build: there a paired or virtual controller must not switch the keyboard off.
 
 local Input = {}
 
@@ -31,6 +32,9 @@ Input.queue = {}
 Input.held = {}     -- button -> seconds held (directions only)
 Input.sources = {}  -- button -> { key=true, pad=true, stick=true }
 Input.swapAB = false
+Input.isWeb = love and love.system and love.system.getOS() == "Web" or false
+-- what the player last pressed, so on-screen hints can name keyboard keys or pad buttons
+Input.lastSource = Input.isWeb and "key" or "pad"
 
 local function padConnected()
   if not love.joystick then return false end
@@ -41,6 +45,7 @@ local function padConnected()
 end
 
 local function press(button, source)
+  Input.lastSource = (source == "key") and "key" or "pad"
   if Input.swapAB then
     if button == "a" then button = "b" elseif button == "b" then button = "a" end
   end
@@ -65,7 +70,7 @@ local function release(button, source)
 end
 
 function Input.keypressed(key)
-  if padConnected() then return end
+  if padConnected() and not Input.isWeb then return end
   local b = KEYS[key]
   if b then press(b, "key") end
 end
@@ -148,6 +153,23 @@ end
 
 function Input.clear()
   Input.queue = {}
+end
+
+-- Forget everything held (the window lost focus: the key-up events may never arrive).
+function Input.releaseAll()
+  Input.queue, Input.held, Input.sources = {}, {}, {}
+  stick.x, stick.y = 0, 0
+end
+
+-- Names for the on-screen hints: pad buttons, or the matching keys when playing on a keyboard.
+local PAD_LABELS = { a = "A", b = "B", x = "X", y = "Y", r1 = "R1", start = "Start", select = "Select", move = "D-pad / stick" }
+local KEY_LABELS = { a = "Z", b = "X", x = "C", y = "V", r1 = "M", start = "Enter", select = "Tab", move = "Arrow keys" }
+function Input.labels()
+  local src = (Input.lastSource == "key") and KEY_LABELS or PAD_LABELS
+  local out = {}
+  for k, v in pairs(src) do out[k] = v end
+  if Input.swapAB then out.a, out.b = src.b, src.a end
+  return out
 end
 
 -- Stop auto-repeat (e.g. when a monster comes into view) until the direction is pressed again.

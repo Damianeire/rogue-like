@@ -27,7 +27,7 @@ local opts = {}
 local screenshotFrames = 0
 
 local function labels()
-  return { a = Input.swapAB and "B" or "A", b = Input.swapAB and "A" or "B" }
+  return Input.labels()
 end
 
 local function newGame(seed)
@@ -272,6 +272,7 @@ function love.draw()
 end
 
 function love.keypressed(key) Input.keypressed(key) end
+function love.focus(f) if not f then Input.releaseAll() end end
 function love.keyreleased(key) Input.keyreleased(key) end
 function love.gamepadpressed(_, button) Input.gamepadpressed(button) end
 function love.gamepadreleased(_, button) Input.gamepadreleased(button) end

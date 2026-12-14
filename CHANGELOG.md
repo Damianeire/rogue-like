@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.4 (2026-12-14)
+- Browser: the keyboard always works, even with a controller paired to the computer.
+- Playing on a keyboard, the title, help and pockets name the keys (Press Z to go live) instead of pad buttons.
+- A key held while the window loses focus no longer gets stuck.
+- Try it: open the browser version, press Z on the title, then the arrow keys.
+Sim: unchanged from v0.4.2 (clever 80%, dumb 0%).
+
 ## v0.4.3 (2026-12-14)
 - Play in a browser: https://damianeire.github.io/rogue-like/ (keyboard or gamepad), updated with
   every new version. Needs a one-off GitHub setting before it goes live.
