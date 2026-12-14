@@ -1,5 +1,5 @@
 -- Monster definitions and entity factories.
--- All monsters are original to Dungeon Primetime.
+-- Classic fantasy creatures with original names, stats and descriptions.
 
 local Entities = {}
 
@@ -7,70 +7,70 @@ local Entities = {}
 -- erratic = chance per action to stumble randomly instead of chasing
 Entities.defs = {
   {
-    id = "ratings_rat", name = "Ratings Rat", sprite = "rat",
+    id = "giant_rat", name = "Giant Rat", sprite = "rat",
     hp = 5, dmg = { 1, 3 }, acc = 0, eva = 0, armor = 0, speed = 100, xp = 2,
     minDepth = 1, maxDepth = 4, weight = 10,
-    desc = "Gnaws on anything below a 2.0 share.",
+    desc = "The size of a small dog. The temper of a large one.",
   },
   {
-    id = "boom_bat", name = "Boom-Mic Bat", sprite = "bat",
+    id = "cave_bat", name = "Cave Bat", sprite = "bat",
     hp = 4, dmg = { 1, 2 }, acc = 1, eva = 2, armor = 0, speed = 200, xp = 3, erratic = 0.45,
     minDepth = 1, maxDepth = 6, weight = 7,
-    desc = "Swoops in for the close-up. Mostly hits the ceiling.",
+    desc = "Swoops, bites, leaves. Mostly hits the ceiling.",
   },
   {
-    id = "feral_intern", name = "Feral Intern", sprite = "intern",
+    id = "goblin", name = "Goblin", sprite = "goblin",
     hp = 9, dmg = { 2, 4 }, acc = 0, eva = 0, armor = 0, speed = 100, xp = 4,
     minDepth = 2, maxDepth = 7, weight = 9,
-    desc = "Unpaid, unslept, and holding a scalding latte.",
+    desc = "Small, green, armed with a sharpened spoon and boundless confidence.",
   },
   {
-    id = "hype_slime", name = "Hype Slime", sprite = "slime",
+    id = "bog_ooze", name = "Bog Ooze", sprite = "ooze",
     hp = 15, dmg = { 1, 4 }, acc = -1, eva = -2, armor = 1, speed = 50, xp = 5,
     minDepth = 2, maxDepth = 8, weight = 6,
-    desc = "Sticky, loud and much bigger than it needs to be.",
+    desc = "Sticky, slow and much bigger than it needs to be.",
   },
   {
-    id = "stagehand_imp", name = "Stagehand Imp", sprite = "imp",
+    id = "imp", name = "Imp", sprite = "imp",
     hp = 10, dmg = { 2, 5 }, acc = 1, eva = 3, armor = 0, speed = 100, xp = 6,
     minDepth = 3, maxDepth = 10, weight = 7,
-    desc = "Dressed in black so the cameras ignore it. You can't.",
+    desc = "Mischief on legs. Very sharp legs.",
   },
   {
-    id = "lint_golem", name = "Lint Golem", sprite = "golem",
+    id = "mud_golem", name = "Mud Golem", sprite = "golem",
     hp = 24, dmg = { 3, 6 }, acc = 0, eva = -3, armor = 2, speed = 50, xp = 9,
     minDepth = 4, maxDepth = 12, weight = 5,
-    desc = "Assembled from every pocket in the studio audience.",
+    desc = "Somebody's pottery project, animated by spite.",
   },
   {
-    -- keeps its distance: fires a camera flash from up to `range` tiles when it has line of sight,
+    -- keeps its distance: looses an arrow from up to `range` tiles when it has line of sight,
     -- then needs `reload` of its own actions before the next one. Weak up close.
-    id = "paparazzo", name = "Paparazzo", sprite = "paparazzo",
+    id = "skeleton_archer", name = "Skeleton Archer", sprite = "archer",
     hp = 8, dmg = { 1, 3 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
-    ranged = { range = 4, dmg = { 2, 5 }, reload = 2, verb = "flashes" },
+    ranged = { range = 4, dmg = { 2, 5 }, reload = 2, verb = "shoots" },
     solo = true,          -- never comes in packs (three of them is a firing squad)
     minDepth = 4, maxDepth = 11, weight = 6,
-    desc = "Never misses a shot. Usually misses the point.",
+    desc = "Has nothing but time, and a great many arrows.",
   },
   {
-    -- when another monster blocks its way to you, it runs round another corridor to reach you
-    id = "floor_runner", name = "Floor Runner", sprite = "runner",
+    -- when another monster blocks its way to you, it runs round another tunnel to reach you
+    id = "kobold_skulker", name = "Kobold Skulker", sprite = "kobold",
     hp = 11, dmg = { 2, 5 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
     flanks = 16,          -- longest detour (in steps) it will take to get at you
     minDepth = 5, maxDepth = 10, weight = 6,
-    desc = "Knows every back corridor in the building. Uses all of them.",
+    desc = "Knows every back tunnel in the dungeon. Uses all of them.",
   },
   {
-    id = "spotlight_wisp", name = "Spotlight Wisp", sprite = "wisp",
+    id = "will_o_wisp", name = "Will-o'-Wisp", sprite = "wisp",
     hp = 12, dmg = { 3, 6 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,
-    desc = "Wherever it goes, attention follows. Burns a bit.",
+    desc = "A pretty light that wants you dead. Burns a bit.",
   },
   {
-    id = "bouncer_troll", name = "Bouncer Troll", sprite = "troll",
+    id = "cave_troll", name = "Cave Troll", sprite = "troll",
     hp = 30, dmg = { 4, 8 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 14,
     minDepth = 6, maxDepth = 99, weight = 5,
-    desc = "Your name is not on the list.",
+    desc = "Big, green, and not interested in your riddles.",
   },
 }
 
@@ -99,25 +99,25 @@ for _, d in ipairs(Entities.defs) do Entities.byId[d.id] = d end
 Entities.BOSS_EVERY = 3
 Entities.bosses = {
   {
-    id = "exec_producer", name = "Executive Producer", sprite = "boss_producer",
+    id = "goblin_warlord", name = "Goblin Warlord", sprite = "boss_warlord",
     hp = 34, dmg = { 2, 5 }, acc = 1, eva = 0, armor = 1, speed = 100, xp = 25,
-    move = "summon", cooldown = 7, minion = "feral_intern", maxMinions = 4,
-    desc = "Has never once read the script. Has notes anyway.",
-    intro = "Give it up for the Executive Producer! He's here to cut you from the show. Personally.",
+    move = "summon", cooldown = 7, minion = "goblin", maxMinions = 4,
+    desc = "Rules by volume. Of goblins, and of shouting.",
+    intro = "The Goblin Warlord. A crown, an army, and a lisp. Do not mention the lisp.",
   },
   {
-    id = "big_gaffer", name = "Big Gaffer", sprite = "boss_gaffer",
+    id = "ogre_brute", name = "Ogre Brute", sprite = "boss_ogre",
     hp = 58, dmg = { 4, 7 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 40,
     move = "charge", cooldown = 4,
-    desc = "Head of lighting. Carries the rig, the cables and a grudge.",
-    intro = "It's Big Gaffer! Twenty years of lugging lighting rigs, and tonight you're the rig.",
+    desc = "Tall as a door, and goes through them as well.",
+    intro = "An Ogre Brute. He charges. Not money. At you. Mind the straight lines.",
   },
   {
-    id = "diva_decibel", name = "Diva Decibel", sprite = "boss_diva",
+    id = "banshee", name = "Banshee", sprite = "boss_banshee",
     hp = 70, dmg = { 4, 8 }, acc = 2, eva = 1, armor = 1, speed = 100, xp = 55,
     move = "shout", cooldown = 6, shoutRange = 4,
-    desc = "Hits notes only dogs and structural engineers can hear.",
-    intro = "Diva Decibel takes the stage! Cover your ears, contestant. It won't help.",
+    desc = "Her wail stops hearts. Mostly it just stops you.",
+    intro = "A banshee. Cover your ears. I'll keep writing; I'm used to bad reviews.",
   },
 }
 Entities.bossById = {}

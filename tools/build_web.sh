@@ -11,7 +11,7 @@ TMP="$ROOT/dist/web-tmp"
 rm -rf "$OUT" "$TMP"
 mkdir -p "$TMP"
 (cd game && zip -9 -q -r -X "$TMP/game.love" . -x '*.DS_Store')
-npx --yes love.js@11.4.1 -c -t "Dungeon Primetime" -m 67108864 "$TMP/game.love" "$OUT" > /dev/null
+npx --yes love.js@11.4.1 -c -t "Hollowdeep" -m 67108864 "$TMP/game.love" "$OUT" > /dev/null
 rm -rf "$TMP" "$OUT/theme"
 cp web/index.html "$OUT/index.html"
 echo "$VERSION" > "$OUT/version.txt"

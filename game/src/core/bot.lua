@@ -4,7 +4,7 @@
 --   dumb    Plays like someone mashing buttons: charges whatever it sees, takes the stairs
 --           the moment it knows where they are, never retreats or rests, only drinks a tonic
 --           when nearly dead, never touches Fizzy Courage, coupons or floor plans. It does
---           open Fan Boxes and put on obviously better gear (mashing A in the pockets).
+--           open chests and put on obviously better gear (mashing A in the pack).
 --   clever  Plays like a careful, experienced player. Uses only what the player knows:
 --           tiles it has seen, monsters in view, its own inventory and the floor timer.
 --           No omniscient map, no peeking at the RNG.

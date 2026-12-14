@@ -66,7 +66,7 @@ end
 function t.dumb_bot_charges_and_ignores_courage()
   local g = arena(10, 6, 3, 3)
   give(g, "courage")
-  local m = addMonster(g, "lint_golem", 4, 3)
+  local m = addMonster(g, "mud_golem", 4, 3)
   local a = Bot.decide(g, "dumb")
   eq(a.type, "move"); eq(a.dx, 1); eq(a.dy, 0)
   m.x, m.y = 8, 3
@@ -78,14 +78,14 @@ end
 
 function t.dumb_bot_takes_stairs_as_soon_as_it_is_on_them()
   local g = arena(10, 6, 11, 7)  -- standing on the stairs, fresh floor, loot unopened
-  give(g, "fireaxe")
+  give(g, "battle_axe")
   eq(Bot.decide(g, "dumb").type, "interact")
 end
 
 function t.dumb_bot_only_drinks_when_nearly_dead()
   local g = arena(10, 6, 3, 3)
-  give(g, "tonic")
-  addMonster(g, "ratings_rat", 4, 3)
+  give(g, "potion")
+  addMonster(g, "giant_rat", 4, 3)
   g.player.hp = math.floor(g.player.maxHp * 0.4)
   eq(Bot.decide(g, "dumb").type, "move", "keeps swinging at 40%")
   g.player.hp = 2
@@ -94,41 +94,41 @@ end
 
 function t.clever_bot_drinks_before_dying()
   local g = arena(10, 6, 3, 3)
-  give(g, "tonic", 2)
-  addMonster(g, "feral_intern", 4, 3)
+  give(g, "potion", 2)
+  addMonster(g, "goblin", 4, 3)
   g.player.hp = 5
   local a = Bot.decide(g, "clever")
   eq(a.type, "use")
-  eq(g.player.inventory[a.index].id, "tonic")
+  eq(g.player.inventory[a.index].id, "potion")
 end
 
 function t.clever_bot_escapes_down_the_stairs_when_losing()
   local g = arena(10, 6, 11, 7)
-  addMonster(g, "bouncer_troll", 10, 7)
-  addMonster(g, "bouncer_troll", 11, 6)
+  addMonster(g, "cave_troll", 10, 7)
+  addMonster(g, "cave_troll", 11, 6)
   g.player.hp = 9
   eq(Bot.decide(g, "clever").type, "interact")
 end
 
 function t.clever_bot_uses_coupon_when_fight_is_hopeless()
   local g = arena(10, 6, 3, 3)
-  give(g, "coupon")
-  addMonster(g, "bouncer_troll", 4, 3)
-  addMonster(g, "bouncer_troll", 3, 4)
+  give(g, "teleport_scroll")
+  addMonster(g, "cave_troll", 4, 3)
+  addMonster(g, "cave_troll", 3, 4)
   g.player.hp = 8
   local a = Bot.decide(g, "clever")
   eq(a.type, "use")
-  eq(g.player.inventory[a.index].id, "coupon")
+  eq(g.player.inventory[a.index].id, "teleport_scroll")
 end
 
 function t.clever_bot_saves_courage_for_tough_monsters()
   local g = arena(10, 6, 3, 3)
   give(g, "courage")
-  local rat = addMonster(g, "ratings_rat", 4, 3)
+  local rat = addMonster(g, "giant_rat", 4, 3)
   eq(Bot.decide(g, "clever").type, "move", "no courage for a rat")
   rat.hp = 0
   g.monsters = {}
-  addMonster(g, "bouncer_troll", 4, 3)
+  addMonster(g, "cave_troll", 4, 3)
   local a = Bot.decide(g, "clever")
   eq(a.type, "use", "courage for a troll")
   eq(g.player.inventory[a.index].id, "courage")
@@ -136,16 +136,16 @@ end
 
 function t.clever_bot_waits_for_an_approaching_monster()
   local g = arena(10, 6, 3, 3)
-  addMonster(g, "feral_intern", 6, 3)  -- 3 tiles away
+  addMonster(g, "goblin", 6, 3)  -- 3 tiles away
   eq(Bot.decide(g, "clever").type, "wait", "lets it come to get the first hit")
 end
 
 function t.clever_bot_equips_upgrades_when_quiet()
   local g = arena(10, 6, 3, 3)
-  give(g, "fireaxe")
+  give(g, "battle_axe")
   local a = Bot.decide(g, "clever")
   eq(a.type, "use")
-  eq(g.player.inventory[a.index].id, "fireaxe")
+  eq(g.player.inventory[a.index].id, "battle_axe")
 end
 
 function t.clever_bot_does_not_walk_to_unseen_stairs()
@@ -182,8 +182,8 @@ end
 function t.clever_bot_does_not_back_away_from_shooters()
   local g = arena(10, 7, 5, 4)
   g.depth = 5
-  addMonster(g, "paparazzo", 6, 4)
-  addMonster(g, "paparazzo", 5, 5)
+  addMonster(g, "skeleton_archer", 6, 4)
+  addMonster(g, "skeleton_archer", 5, 5)
   g:updateFOV()
   local a = Bot.decide(g, "clever")
   eq(a.type, "move")
@@ -194,7 +194,7 @@ end
 function t.clever_bot_goes_after_a_shooter_instead_of_waiting()
   local g = arena(10, 5, 3, 3)
   g.depth = 5
-  local m = addMonster(g, "paparazzo", 6, 3)
+  local m = addMonster(g, "skeleton_archer", 6, 3)
   g:updateFOV()
   local a = Bot.decide(g, "clever")
   eq(a.type, "move", "doesn't stand still to be photographed")

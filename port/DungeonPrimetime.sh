@@ -1,5 +1,5 @@
 #!/bin/bash
-# PortMaster launcher for Dungeon Primetime (LOVE 11.5 runtime)
+# PortMaster launcher for Hollowdeep (LOVE 11.5 runtime)
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 

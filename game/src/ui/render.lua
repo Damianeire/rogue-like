@@ -54,7 +54,6 @@ function R.attach(game)
   R.lastEventId = game.eventSeq
   R.floaters = {}
   R.popup = nil
-  R.flash = nil
   R.lastDepth = nil
 end
 
@@ -97,18 +96,12 @@ function R.update(dt, game)
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
-        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "FLASH", c = "w", t = 0, life = 0.7 }
-        R.flash = 0.12
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "ARROW", c = "w", t = 0, life = 0.7 }
       elseif ev.name == "boss_move" then
         local text = R.BOSS_MOVE_TEXT[d.move] or "!"
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = text, c = "y", t = 0, life = 1.3 }
       end
     end
-  end
-
-  if R.flash then
-    R.flash = R.flash - dt
-    if R.flash <= 0 then R.flash = nil end
   end
 
   for i = #R.floaters, 1, -1 do
@@ -168,7 +161,7 @@ function R.formatViewers(n)
   return tostring(n)
 end
 
-R.BOSS_MOVE_TEXT = { summon = "INTERNS!", charge = "CHARGE!", shout = "STUNNED!" }
+R.BOSS_MOVE_TEXT = { summon = "GOBLINS!", charge = "CHARGE!", shout = "STUNNED!" }
 
 local function floorVariant(x, y)
   return ((x * 7 + y * 13 + x * y) % 11 == 0) and "floor2" or "floor"
@@ -198,7 +191,7 @@ function R.drawWorld(game)
         local name
         if t == T.WALL then
           name = (map:get(x, y + 1) == T.WALL) and "wall_top" or "wall"
-        elseif t == T.STAIRS then name = game.stairsSealed and "hatch_locked" or "stairs"
+        elseif t == T.STAIRS then name = game.stairsSealed and "grate" or "stairs"
         else name = floorVariant(x, y) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -273,12 +266,6 @@ function R.drawWorld(game)
   love.graphics.pop()
   love.graphics.setScissor()
 
-  -- a camera flash went off
-  if R.flash then
-    love.graphics.setColor(1, 1, 1, math.min(0.35, R.flash * 3))
-    love.graphics.rectangle("fill", 0, R.TOP, R.W, R.VIEW_H)
-  end
-
   -- low health vignette
   if not game.dead and p.hp <= p.maxHp * 0.25 then
     local a = 0.25 + 0.15 * math.sin(R.time * 5)
@@ -320,23 +307,22 @@ function R.drawHUD(game)
   -- timer
   local tc, ttxt
   if game.overtime then
-    tc, ttxt = "r", "OVERTIME"
+    tc, ttxt = "r", "DARKNESS"
   else
     tc = game.floorTimer <= 50 and "R" or "G"
-    ttxt = "BREAK " .. game.floorTimer
+    ttxt = "TORCH " .. game.floorTimer
   end
   love.graphics.setFont(R.font.body)
   love.graphics.setColor(col(tc))
   love.graphics.printf(ttxt, 760, 12, 160, "left")
 
-  -- viewers
-  local blink = (math.floor(R.time * 2) % 2 == 0)
-  love.graphics.setColor(col("r", blink and 1 or 0.35))
-  love.graphics.circle("fill", 968, 24, 7)
-  love.graphics.setColor(col("r"))
-  love.graphics.print("LIVE", 982, 12)
+  -- renown (how famous the ballad is making you)
+  local renown = R.formatViewers(game.viewers)
+  local rw = R.font.body:getWidth(renown)
   love.graphics.setColor(col("y"))
-  love.graphics.printf(R.formatViewers(game.viewers) .. " viewers", 1040, 12, 228, "right")
+  love.graphics.printf(renown, 1060, 12, 208, "right")
+  love.graphics.setColor(col("G"))
+  love.graphics.printf("RENOWN", 868, 12, 400 - rw - 10, "right")
 
   -- buffs under the bar, top-left of the map
   local by = R.TOP + 8
@@ -411,13 +397,13 @@ function R.drawPopup()
   panel(x, y, w, h, "y")
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
-  love.graphics.printf("ACHIEVEMENT UNLOCKED", x, y + 10, w, "center")
+  love.graphics.printf("FEAT", x, y + 10, w, "center")
   love.graphics.setFont(R.font.med)
   love.graphics.setColor(1, 1, 1)
   love.graphics.printf(pu.title, x, y + 30, w, "center")
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("G"))
-  local reward = pu.reward and ("  Reward: " .. Items.tierName[pu.reward] .. " Fan Box") or ""
+  local reward = pu.reward and ("  Reward: " .. Items.tierName[pu.reward] .. " Chest") or ""
   love.graphics.printf(pu.text .. reward, x + 16, y + 68, w - 32, "center")
 end
 
@@ -450,7 +436,7 @@ function R.drawInventory(game, sel, labels)
   local x, y, w, h = 140, 70, 1000, 580
   panel(x, y, w, h, "c")
   local total = game:inventoryCount()
-  shadowText(("POCKETS   %d item%s"):format(total, total == 1 and "" or "s"), R.font.med, x + 24, y + 16, 500, "left", "w")
+  shadowText(("PACK   %d item%s"):format(total, total == 1 and "" or "s"), R.font.med, x + 24, y + 16, 500, "left", "w")
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("G"))
@@ -461,7 +447,7 @@ function R.drawInventory(game, sel, labels)
   if #inv == 0 then
     love.graphics.setFont(R.font.body)
     love.graphics.setColor(col("g"))
-    love.graphics.print("Your pockets are empty. Much like your bank account.", x + 24, listY + 8)
+    love.graphics.print("Your pack is empty. Even the moths have moved out.", x + 24, listY + 8)
   end
   local first = R.inventoryScroll(sel, #inv)
   local last = math.min(#inv, first + R.INV_ROWS - 1)
@@ -506,7 +492,7 @@ function R.drawInventory(game, sel, labels)
   love.graphics.setColor(col("g"))
   local sy = y + h - 150
   love.graphics.print(("Damage %d-%d    Armour %d    Level %d (%d/%d xp)"):format(lo, hi, game:armorOf(p), p.level, p.xp, p.xpNext), dx, sy)
-  love.graphics.print(("Kills %d    Turn %d    Achievements %d/%d"):format(game.stats.kills, game.turn, #game.achievements.order, #Achievements.defs), dx, sy + 24)
+  love.graphics.print(("Kills %d    Turn %d    Feats %d/%d"):format(game.stats.kills, game.turn, #game.achievements.order, #Achievements.defs), dx, sy + 24)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
@@ -543,16 +529,16 @@ function R.drawHelp(labels)
     { labels.move, "Move. Walk into a monster to attack it." },
     { labels.a, "Descend stairs / interact" },
     { labels.b, "Wait a turn (you heal slowly when nothing is around)" },
-    { labels.x, "Open your pockets (use, equip, drop)" },
-    { labels.y, "Quick-drink a Healing Tonic" },
+    { labels.x, "Open your pack (use, equip, drop)" },
+    { labels.y, "Quick-drink a Healing Potion" },
     { labels.r1, "Floor map (hide the minimap in the pause menu)" },
     { labels.start .. " / " .. labels.select, "Pause menu / Message log" },
     "",
-    "Find the stairs on each floor before the commercial break ends.",
-    "When the timer hits zero the producers send in extra monsters.",
-    "Every third floor a boss guards the stairs. The hatch opens when it falls.",
-    "Entertain the viewers: kills, crits and close calls grow your audience.",
-    "Achievements earn Fan Boxes full of loot. Dying cancels the show.",
+    "Find the stairs on each floor before your torch burns out.",
+    "When it does, extra monsters come crawling out of the dark.",
+    "Every third floor a boss guards the stairs. The bars lift when it falls.",
+    "Daring deeds grow your renown: kills, crits and close calls.",
+    "Feats earn treasure chests. Pell the bard writes it all down.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
@@ -758,9 +744,9 @@ function R.drawMapScreen(game)
 
   love.graphics.setFont(R.font.body)
   love.graphics.setColor(col("y"))
-  local hint = "Any button: back to the show"
+  local hint = "Any button: back to the dungeon"
   if not info.stairs then hint = "Stairs not found yet.   " .. hint
-  elseif info.sealed then hint = "The hatch (red) is sealed until the boss falls.   " .. hint end
+  elseif info.sealed then hint = "The stairs (red) are barred until the boss falls.   " .. hint end
   love.graphics.printf(hint, x, y + h + 14, w, "center")
 end
 
@@ -787,10 +773,10 @@ function R.drawTitle(labels, version)
   love.graphics.rectangle("fill", 0, 140, R.W, 420)
   love.graphics.setColor(1, 1, 1)
   sprite("player", R.W / 2 - 48, 160, 6)
-  shadowText("DUNGEON PRIMETIME", R.font.huge, 0, 270, R.W, "center", "y")
-  shadowText("The galaxy's favourite dungeon game show. Survive. Entertain. Repeat.", R.font.body, 0, 365, R.W, "center", "G")
+  shadowText("HOLLOWDEEP", R.font.huge, 0, 270, R.W, "center", "y")
+  shadowText("A torch, a bard, and a very long way down.", R.font.body, 0, 365, R.W, "center", "G")
   if math.floor(R.time * 2) % 2 == 0 then
-    shadowText("Press " .. labels.a .. " to go live", R.font.med, 0, 430, R.W, "center", "w")
+    shadowText("Press " .. labels.a .. " to begin the descent", R.font.med, 0, 430, R.W, "center", "w")
   end
   shadowText(labels.start .. ": how to play", R.font.small, 0, 490, R.W, "center", "g")
   love.graphics.setFont(R.font.small)
@@ -801,7 +787,7 @@ end
 function R.drawGameOver(game, labels)
   love.graphics.setColor(0, 0, 0, 0.7)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
-  shadowText("CANCELLED", R.font.huge, 0, 90, R.W, "center", "r")
+  shadowText("SLAIN", R.font.huge, 0, 90, R.W, "center", "r")
   local last
   for i = #game.log, 1, -1 do
     if game.log[i].kind == "host" then last = game.log[i].text break end
@@ -813,8 +799,8 @@ function R.drawGameOver(game, labels)
     { "Floor reached", tostring(game.depth) },
     { "Level", tostring(game.player.level) },
     { "Kills", tostring(s.kills) },
-    { "Peak audience", R.formatViewers(game.peakViewers) },
-    { "Achievements", #game.achievements.order .. " / " .. #Achievements.defs },
+    { "Peak renown", R.formatViewers(game.peakViewers) },
+    { "Feats", #game.achievements.order .. " / " .. #Achievements.defs },
     { "Turns survived", tostring(game.turn) },
   }
   love.graphics.setFont(R.font.body)
@@ -826,7 +812,7 @@ function R.drawGameOver(game, labels)
     love.graphics.printf(l[2], R.W / 2 + 20, y, R.W / 2 - 20, "left")
   end
   if math.floor(R.time * 2) % 2 == 0 then
-    shadowText(labels.a .. ": new season      " .. labels.b .. ": title screen", R.font.med, 0, 590, R.W, "center", "y")
+    shadowText(labels.a .. ": delve again      " .. labels.b .. ": title screen", R.font.med, 0, 590, R.W, "center", "y")
   end
 end
 

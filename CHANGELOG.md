@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.5.0 (2026-12-14)
+- The game is now Hollowdeep: a classic fantasy dungeon instead of a TV game show. Same game underneath.
+- Pell the bard follows you down and narrates (dry as ever). Viewers became Renown.
+- Monsters: Giant Rats, Cave Bats, Goblins, Bog Oozes, Imps, Mud Golems, Skeleton Archers,
+  Kobold Skulkers, Will-o'-Wisps and Cave Trolls.
+- Bosses: Goblin Warlord (floor 3, calls goblins), Ogre Brute (floor 6, charges),
+  Banshee (floor 9, her wail stuns). Iron bars block the stairs until the boss falls.
+- Healing Potions, Draughts of Courage, scrolls, swords, maces, axes, armour and treasure chests.
+- Achievements are Feats; the commercial-break timer is your torch (DARKNESS when it burns out).
+- New art for the hero, the new monsters, bosses, gear, chests, the barred stairs and the app icon.
+- Try it: the title screen, then any floor. The download names still say DungeonPrimetime so it
+  updates in place on the handheld.
+Sim (seeds 1 to 400): clever bot reaches floor 10 in 81% (83% and 79%), dumb bot 0.5%.
+
 ## v0.4.5 (2026-12-14)
 - Browser: the arrow keys now work in Safari on a Mac (Safari reports them as number-pad keys).
 - The number pad (8, 2, 4, 6) also moves you, on any keyboard.

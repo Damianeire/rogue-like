@@ -7,11 +7,11 @@
   ],
   "items_opt": [],
   "attr": {
-    "title": "Dungeon Primetime",
+    "title": "Hollowdeep",
     "porter": [
       "Damianeire"
     ],
-    "desc": "A turn-based roguelike dungeon crawler staged as an intergalactic game show. Survive, entertain the viewers, unlock sarcastic achievements and open Fan Boxes.",
+    "desc": "A turn-based fantasy roguelike. Delve, survive the floor bosses, earn feats and treasure, and let Pell the bard write it all down.",
     "inst": "Ready to run. No extra files needed.",
     "genres": [
       "rpg"

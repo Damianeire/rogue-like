@@ -45,7 +45,7 @@ function Game.new(seed)
   }
   self.achievements = Achievements.newTracker()
   local p = Entities.player()
-  p.weapon = Items.create("chair")
+  p.weapon = Items.create("cudgel")
   self.player = p
   self.dead = false
   self:newFloor(1)
@@ -114,7 +114,7 @@ function Game:newFloor(depth)
   self.rng:shuffle(far)
   self.rng:shuffle(any)
 
-  -- boss floors: the boss guards the stairs room and the hatch stays sealed until it falls
+  -- boss floors: the boss guards the stairs room and the stairs stay barred until it falls
   self.boss, self.stairsSealed = nil, false
   local bossDef, lap = Entities.bossFor(depth)
   if bossDef then
@@ -163,7 +163,7 @@ function Game:newFloor(depth)
     self:placeItem(Items.random(self.rng, depth), pos[1], pos[2])
   end
   if self.rng:chance(0.3) and any[k] then
-    local tier = (depth >= 4 and self.rng:chance(0.35)) and "box_silver" or "box_bronze"
+    local tier = (depth >= 4 and self.rng:chance(0.35)) and "chest_silver" or "chest_bronze"
     self:placeItem(Items.create(tier), any[k][1], any[k][2])
   end
 
@@ -426,7 +426,7 @@ end
 
 function Game:sealedText()
   local name = self.boss and ("the " .. self.boss.name) or "the boss"
-  return "The hatch is sealed. Beat " .. name .. " first."
+  return "Iron bars block the stairs. Beat " .. name .. " first."
 end
 
 ---------------------------------------------------------------------------
@@ -510,8 +510,8 @@ function Game:useItem(index)
     self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
     self:message(("You drink the %s. +%d HP."):format(it.name, p.hp - before), "good")
   elseif d.effect == "buff_dmg" then
-    p.buffs.courage = { turns = d.turns, amount = d.amount, endText = "The Fizzy Courage goes flat." }
-    self:message("Fizzy Courage! You feel dangerously confident.", "good")
+    p.buffs.courage = { turns = d.turns, amount = d.amount, endText = "Your courage wears off. Back to normal amounts of terror." }
+    self:message("A Draught of Courage! You feel dangerously heroic.", "good")
   elseif d.effect == "teleport" then
     self:teleportPlayer()
     self:message("The coupon crackles. You're somewhere else.", "info")
@@ -553,7 +553,7 @@ function Game:openBox(tier)
   local n, bonus = 1, 0
   if tier == "silver" then n, bonus = 2, 1 elseif tier == "gold" then n, bonus = 3, 3 end
   self.stats.boxesOpened = self.stats.boxesOpened + 1
-  self:message(("You open the %s Fan Box..."):format(Items.tierName[tier]), "loot")
+  self:message(("You open the %s Chest..."):format(Items.tierName[tier]), "loot")
   for k = 1, n do
     local category = (k == 1 and tier ~= "bronze") and "equipment" or nil
     local item = Items.random(self.rng, self.depth + bonus, category)
@@ -628,7 +628,7 @@ end
 function Game:tickTimer()
   self.floorTimer = self.floorTimer - 1
   if self.floorTimer == 50 and not self.overtime then
-    self:message("50 turns until the commercial break ends.", "bad")
+    self:message("Your torch is burning low. 50 turns of light left.", "bad")
     self:emit("timer_warn")
   end
   if self.floorTimer <= 0 then
@@ -657,7 +657,7 @@ function Game:spawnWave()
     m.awake = true
     self.monsters[#self.monsters + 1] = m
   end
-  self:message("The producers release fresh talent onto the floor!", "bad")
+  self:message("Monsters crawl out of the dark!", "bad")
 end
 
 -- A monster that spots the player wakes sleeping monsters close to it (they gang up).
@@ -843,14 +843,14 @@ function Game:bossSummon(m)
       local minion = Entities.monster(Entities.byId[def.minion], x, y, self.depth)
       minion.awake = true
       minion.minionOf = m
-      minion.xp = 1                       -- no farming the producer for XP
+      minion.xp = 1                       -- no farming the warlord for XP
       self.monsters[#self.monsters + 1] = minion
       made = made + 1
     end
   end
   if made == 0 then return false end
   m.summoned = m.summoned + made
-  self:message(("The %s snaps his fingers. %s!"):format(m.name, made == 1 and "An intern appears" or "Two interns appear"), "bad")
+  self:message(("The %s bellows. %s!"):format(m.name, made == 1 and "A goblin comes running" or "Two goblins come running"), "bad")
   self:emit("boss_move", { monster = m, move = "summon", x = m.x, y = m.y })
   return true
 end
@@ -869,7 +869,7 @@ function Game:bossCharge(m)
     if not map:isWalkable(x, y) or self:monsterAt(x, y) then return false end
   end
   m.x, m.y = p.x - sx, p.y - sy
-  self:message(("The %s charges across the floor!"):format(m.name), "bad")
+  self:message(("The %s charges across the room!"):format(m.name), "bad")
   self:emit("boss_move", { monster = m, move = "charge", x = m.x, y = m.y })
   m.bonusDmg = 3
   self:attack(m, p)
@@ -884,7 +884,7 @@ function Game:bossShout(m)
   if math.abs(p.x - m.x) + math.abs(p.y - m.y) > (m.def.shoutRange or 4) then return false end
   if (p.stunned or 0) > 0 then return false end
   p.stunned = 1
-  self:message(("The %s hits a note that rattles your skull. You're stunned!"):format(m.name), "bad")
+  self:message(("The %s wails. Your skull rings. You're stunned!"):format(m.name), "bad")
   self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
   return true
 end
@@ -952,9 +952,9 @@ function Game:killMonster(m)
   if m.boss then
     self.stats.bossKills = self.stats.bossKills + 1
     self.stairsSealed = false
-    local tier = self.depth >= 6 and "box_gold" or "box_silver"
+    local tier = self.depth >= 6 and "chest_gold" or "chest_silver"
     self:placeItem(Items.create(tier), m.x, m.y)
-    self:message("The hatch unlocks with a satisfying clunk. Something shiny drops.", "good")
+    self:message("The iron bars grind open. Something shiny drops.", "good")
     self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
   elseif self.rng:chance(0.12) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)

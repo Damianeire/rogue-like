@@ -1,83 +1,83 @@
--- VOX, the show's AI host. Reacts to game events with commentary.
+-- Pell, the bard who follows you down. Reacts to game events with commentary.
 -- Uses the game's flavour RNG so changing lines never changes gameplay for a seed.
 
 local Host = {}
 
-Host.NAME = "VOX"
+Host.NAME = "Pell"
 
 Host.lines = {
   intro = {
-    "Good evening, galaxy! I'm VOX, and this is DUNGEON PRIMETIME. Tonight's contestant was abducted while carrying a double bass to a gig. The bass did not survive transport.",
+    "I'm Pell, your bard. You go down, I write it up. You were a travelling bass player until the tavern floor gave way.",
   },
   floor_start = {
-    "Floor {depth}, folks! Try not to die during the opening credits.",
-    "Floor {depth}. Our contestant has outlived the network's projections. Legal is thrilled.",
-    "Welcome to Floor {depth}. Every death tonight is brought to you by our sponsors.",
-    "Floor {depth} is live. Somewhere, a betting pool just shifted.",
-    "Ah, Floor {depth}. The carpets down here have seen things.",
-    "Floor {depth}! Fresh monsters, fresh lighting, same contestant. Barely.",
+    "Floor {depth}. The air smells of mildew and poor decisions.",
+    "Floor {depth}. You've outlived the tavern's predictions. They're furious.",
+    "Floor {depth}. I've started the verse. Please don't make it the last one.",
+    "Floor {depth}. Somewhere down here, something just smelled you.",
+    "Ah, Floor {depth}. The stonework is lovely. Shame about the residents.",
+    "Floor {depth}. Fresh monsters, same hero. Barely.",
   },
   kill = {
-    "{monster} down! The viewers would like that in slow motion.",
-    "And the {monster} is out. Its agent will be furious.",
-    "Brutal. Efficient. Mildly unhygienic. Goodbye, {monster}.",
+    "Down goes the {monster}. That's a couplet at least.",
+    "And the {monster} is no more. Its mother will be furious.",
+    "Brutal. Efficient. Mildly unhygienic. Farewell, {monster}.",
     "That {monster} had a family. Not a nice one, but still.",
-    "Ooh, the crowd felt that one. So did the {monster}.",
-    "Another {monster} for the highlight reel!",
+    "Ooh. Even I felt that one. So did the {monster}.",
+    "Another {monster} for the ballad.",
   },
   crit = {
-    "CRITICAL HIT! Somebody clip that!",
-    "Oh, that's going on the poster.",
-    "The replay booth is weeping with joy.",
-    "Critical! The sponsors just loosened their ties.",
+    "A mighty blow! I'm writing that one down twice.",
+    "Oh, that's going on the tapestry.",
+    "Critical! The ballad just gained a chorus.",
+    "Now THAT rhymes with victory. Nearly.",
   },
   low_hp = {
-    "Our contestant is looking a little translucent. Ratings are UP!",
-    "Low health! Viewers, now is a great time not to change the channel.",
-    "Medical has been notified. Medical has declined.",
-    "Drama! Tension! Blood loss! THIS is television.",
+    "You're looking a bit translucent. Very dramatic. Keep it up.",
+    "Low on health! I've pencilled in a tragic ending, just in case.",
+    "The healers have been notified. The healers are in another kingdom.",
+    "Tension! Peril! Blood loss! THIS is what sells ballads.",
   },
   level_up = {
-    "Level up! The contestant is now slightly harder to kill. Boo.",
-    "Ding! Stronger, tougher, still unpaid.",
+    "Level up! Slightly harder to kill. I'll need longer words.",
+    "Ding. Stronger, tougher, still unpaid.",
     "A new level! The odds have been adjusted. Not in your favour.",
   },
   box_open = {
-    "A Fan Box! Lovingly packed by viewers who want you alive. Mostly.",
-    "Unboxing time! Merchandising hopes you enjoy it.",
+    "A chest! Probably not a trap. Probably.",
+    "Treasure! I'll describe it as 'a hoard'. Artistic licence.",
     "Ooh, what's inside? Not a refund.",
   },
   timer_warn = {
-    "Fifty turns until the producers get bored. You do NOT want them bored.",
-    "Clock's ticking, contestant. The ad break ends soon and the network wants action.",
+    "Your torch is burning low. Fifty turns, then the dark gets ideas.",
+    "Torch is guttering. Things down here like the dark. They like you less.",
   },
   timer_out = {
-    "That's the break! We're releasing extra talent onto the floor. Enjoy!",
-    "Overtime! The producers have sent some friends. Hungry ones.",
+    "Torch's out. Hear that skittering? That's company.",
+    "Darkness! More monsters, fewer witnesses. Mostly just me.",
   },
   idle = {
-    "Our contestant is standing still. Riveting. Viewers are leaving in droves.",
-    "Is this a nature documentary now? MOVE.",
-    "We are losing the eighteen-to-nine-hundred demographic. Do SOMETHING.",
+    "Standing still. Riveting. My audience is leaving.",
+    "Is this a ballad or a still life? MOVE.",
+    "I can't rhyme 'waiting'. Please stop waiting.",
   },
   descend = {
-    "Down the stairs! The audience loves commitment.",
-    "And they're off to the next floor. Pack a lunch.",
-    "Leaving so soon? The monsters on this floor are devastated.",
+    "Down the stairs! Commitment. I like it.",
+    "And down we go. Pack a lunch.",
+    "Leaving so soon? The monsters here are devastated.",
+  },
+  death = {
+    "And so our hero fell. I'll make it sound braver than it was.",
+    "Oh no. Oh no no no. Right, I'll need a sadder tune.",
+    "Felled by a {killer}. I'll say it was a dragon.",
+    "That's the end of the tale. Tip your bard on the way out.",
   },
   boss_seen = {
     "{intro}",
   },
   boss_kill = {
-    "The {monster} is DOWN! Somebody tell the network. Actually, don't.",
-    "That's the {monster} written out of the show. Brutal season.",
-    "Boss defeated! The hatch is open and the sponsors are weeping with joy.",
-  },
-  death = {
-    "And that's the show! Our contestant has been cancelled. Permanently.",
-    "Oh no. Oh no no no. Anyway, back after these messages.",
-    "Taken out by a {killer}. The network sends its thoughts and a modest invoice.",
-    "That's a wrap! Please hold for the blooper reel.",
+    "The {monster} falls! That's the third verse sorted.",
+    "The {monster} is done for. I'm rhyming it with 'glorious'. Somehow.",
+    "A boss, slain! The stairs are open and my quill is on fire.",
   },
 }
 

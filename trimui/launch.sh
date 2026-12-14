@@ -1,12 +1,12 @@
 #!/bin/sh
-# Dungeon Primetime for TrimUI stock firmware / CrossMix (Apps folder). No PortMaster needed.
+# Hollowdeep for TrimUI stock firmware / CrossMix (Apps folder). No PortMaster needed.
 # Everything it needs is bundled in runtime/. A log of each launch is written to log.txt.
 
 APPDIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$APPDIR"
 exec >"$APPDIR/log.txt" 2>&1
 
-echo "Dungeon Primetime $(cat "$APPDIR/version.txt" 2>/dev/null), launched $(date)"
+echo "Hollowdeep $(cat "$APPDIR/version.txt" 2>/dev/null), launched $(date)"
 uname -a
 
 # Bundled LOVE libs first, then the device's own (SDL2 etc.), then bundled fallbacks.

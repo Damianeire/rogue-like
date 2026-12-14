@@ -1,8 +1,12 @@
-# Dungeon Primetime
+# Hollowdeep
 
-A turn-based roguelike dungeon crawler for the TrimUI Smart Pro, staged as an
-intergalactic game show. Survive the floors, entertain the viewers, unlock sarcastic
-achievements and open Fan Boxes. Built with LOVE 11.5 and packaged for PortMaster.
+A turn-based fantasy roguelike for the TrimUI Smart Pro. Take a torch down through
+floors of goblins, skeletons and trolls, beat a boss every third floor, earn feats and
+treasure chests, and let Pell the bard turn it all into a ballad. Built with LOVE 11.5;
+also runs in a browser and on a Mac or PC.
+
+(The download and folder names still say DungeonPrimetime, the game's earlier name, so
+existing installs update in place.)
 
 Developed nightly by Claude: see [CHANGELOG.md](CHANGELOG.md) for what's new and
 [BACKLOG.md](BACKLOG.md) for what's next.
@@ -10,7 +14,7 @@ Developed nightly by Claude: see [CHANGELOG.md](CHANGELOG.md) for what's new and
 ## Play in a browser
 
 https://damianeire.github.io/rogue-like/ (rebuilt on every push to main). Keyboard:
-arrows move, Z = A, X = B, C = X (pockets), V = Y (tonic), M = R1 (map), Enter = Start,
+arrows move, Z = A, X = B, C = X (pack), V = Y (potion), M = R1 (map), Enter = Start,
 Tab = Select. A USB or Bluetooth gamepad works too.
 
 ## Play on a Mac or PC
@@ -38,8 +42,8 @@ in PortMaster's `autoinstall` folder, or unzip it into the ports folder.
 | D-pad / left stick | Move; walk into a monster to attack |
 | A | Take the stairs / interact |
 | B | Wait a turn |
-| X | Pockets (inventory) |
-| Y | Quick-drink a Healing Tonic |
+| X | Pack (inventory) |
+| Y | Quick-drink a Healing Potion |
 | Start | Pause menu (swap A/B, help, quit) |
 | Select | Message log |
 

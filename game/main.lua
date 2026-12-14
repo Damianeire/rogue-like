@@ -1,4 +1,4 @@
--- Dungeon Primetime: entry point and screen state machine.
+-- Hollowdeep: entry point and screen state machine.
 --
 -- Command-line options (for testing; LOVE passes them after the game folder):
 --   --seed N          fixed seed
@@ -95,7 +95,7 @@ local function quickTonic(g)
       return
     end
   end
-  g:message("No Healing Tonics. The audience leans forward.", "bad")
+  g:message("No healing potions. Pell starts tuning a sad song.", "bad")
 end
 
 -- Pause menu entries as { id, label } so the order can change freely.

@@ -1,11 +1,16 @@
-# Dungeon Primetime: instructions for Claude
+# Hollowdeep: instructions for Claude
 
-Dungeon Primetime is a turn-based roguelike dungeon crawler for the **TrimUI Smart Pro**
+Hollowdeep (formerly Dungeon Primetime) is a turn-based roguelike dungeon crawler for the **TrimUI Smart Pro**
 (1280x720, Allwinner A133P, gamepad only, **stock TrimUI firmware**). It ships as a
 self-contained app for the SD card's `Apps` folder with a bundled **LOVE 11.5** ARM runtime
 (`trimui/`), plus a PortMaster package (`port/`) for other firmwares.
-Theme: a dungeon run as an intergalactic TV game show, with a snarky AI host (VOX),
-sarcastic achievements, Fan Boxes (loot boxes) and a live viewer count.
+Theme (since v0.5.0): classic fantasy dungeon delve with dry wit. A sardonic bard, Pell,
+follows the hero down and narrates (lines in `host.lua`); Renown (internally `viewers`) grows
+with daring deeds; Feats (internally achievements) reward Wooden/Iron/Gilded chests; the floor
+timer is the hero's torch (DARKNESS when it runs out). The hero was a travelling bass player
+until the tavern floor gave way. The game-show theme is retired: don't bring it back.
+File and folder names (DungeonPrimetime-TrimUI.zip, `Apps/DungeonPrimetime`, the save
+identity `dungeonprimetime`) keep the old name on purpose so installs update in place.
 
 The owner plays it on the handheld. He does not read code. He will notice whether it
 is fun, whether it crashes, and whether it looks good.
@@ -14,9 +19,11 @@ is fun, whether it crashes, and whether it looks good.
 
 1. **Never push a broken build.** `luajit tests/run.lua` and `luajit tests/sim.lua 100`
    must both pass before every commit. If you can't make something work, revert it.
-2. **Original content only.** The theme is *inspired by* Dungeon Crawler Carl.
-   Never use names, characters, places, phrases or plot from that series (or any other
-   IP): no Carl, no Donut, no "System AI", no "Borant", no "Princess", etc. Invent everything.
+2. **Original content only.** Generic folklore creatures (goblins, trolls, skeletons, ogres,
+   banshees, wisps, kobolds) are fine; names, characters, places and phrases from any
+   franchise are not. In particular nothing D&D-specific (beholder, mind flayer, illithid,
+   owlbear, gelatinous cube, displacer beast, named settings, gods or characters), and
+   nothing from Dungeon Crawler Carl or other games/books. Invent everything else.
 3. **Gamepad first.** Every feature must be usable with D-pad, A, B, X, Y, L1, R1, Start,
    Select. No mouse, no typing. Keep text readable at 1280x720 on a 5" screen
    (body text 20px minimum on gameplay screens).
@@ -116,9 +123,9 @@ taking several nights over a balance item is fine.
 If a change moves either bot outside its target, re-tune in the same night or revert, and
 record both bots' numbers in the changelog.
 
-## Style of the show
+## Style
 
-VOX is sharp, sarcastic and showbiz, never cruel about real-world groups. Achievement
-names are puns or deadpan; the description is the joke. Humour is dry, British/Irish-
+Pell the bard is dry, sardonic and a little vain about his ballad, never cruel about
+real-world groups. Feat names are puns or deadpan; the description is the joke. Humour is dry, British/Irish-
 friendly. Keep every line short enough to read on a handheld in one glance (under ~120
 characters where possible).

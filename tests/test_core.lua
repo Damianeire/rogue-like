@@ -67,7 +67,7 @@ function t.new_game_is_sane()
   assert(g.map:isWalkable(g.player.x, g.player.y), "player on floor")
   assert(#g.monsters > 0, "has monsters")
   assert(#g.items > 0, "has items")
-  assert(g.player.weapon and g.player.weapon.id == "chair", "starts with chair")
+  assert(g.player.weapon and g.player.weapon.id == "cudgel", "starts with a cudgel")
   assert(#g.log > 0 and g.log[1].kind == "host", "host intro line")
 end
 
@@ -102,7 +102,7 @@ function t.pickup_and_use_tonic()
   local p = g.player
   g.items = {}
   g.monsters = {}
-  local tonic = Items.create("tonic")
+  local tonic = Items.create("potion")
   -- put the tonic on an adjacent walkable tile
   for _, d in ipairs(Map.DIRS) do
     if g.map:isWalkable(p.x + d[1], p.y + d[2]) then
@@ -123,10 +123,10 @@ function t.equip_swaps_weapon()
   local g = Game.new(12)
   local p = g.player
   p.inventory = {}
-  g:addToInventory(Items.create("fireaxe"))
+  g:addToInventory(Items.create("battle_axe"))
   assert(g:playerAction({ type = "use", index = 1 }))
-  eq(p.weapon.id, "fireaxe")
-  eq(p.inventory[1].id, "chair")
+  eq(p.weapon.id, "battle_axe")
+  eq(p.inventory[1].id, "cudgel")
   eq(#p.inventory, 1)
 end
 
@@ -135,7 +135,7 @@ function t.fan_boxes_give_items()
     local g = Game.new(13)
     local p = g.player
     p.inventory = {}
-    g:addToInventory(Items.create("box_" .. tier))
+    g:addToInventory(Items.create("chest_" .. tier))
     assert(g:playerAction({ type = "use", index = 1 }))
     local expected = ({ bronze = 1, silver = 2, gold = 3 })[tier]
     assert(g:inventoryCount() >= expected, tier .. " box gave too little")
@@ -150,7 +150,7 @@ function t.killing_grants_xp_and_first_blood()
   for _, dd in ipairs(Map.DIRS) do
     if g.map:isWalkable(p.x + dd[1], p.y + dd[2]) then d = dd break end
   end
-  local m = Entities.monster(Entities.byId.ratings_rat, p.x + d[1], p.y + d[2], 1)
+  local m = Entities.monster(Entities.byId.giant_rat, p.x + d[1], p.y + d[2], 1)
   m.hp = 1
   g.monsters = { m }
   p.acc = 50 -- guarantee the hit
@@ -187,14 +187,14 @@ function t.player_can_die()
   for _, dd in ipairs(Map.DIRS) do
     if g.map:isWalkable(p.x + dd[1], p.y + dd[2]) then d = dd break end
   end
-  local m = Entities.monster(Entities.byId.bouncer_troll, p.x + d[1], p.y + d[2], 6)
+  local m = Entities.monster(Entities.byId.cave_troll, p.x + d[1], p.y + d[2], 6)
   m.acc = 50
   m.awake = true
   g.monsters = { m }
   p.hp = 1
   g:playerAction({ type = "wait" })
   assert(g.dead, "should be dead")
-  eq(g.deathCause, "Bouncer Troll")
+  eq(g.deathCause, "Cave Troll")
   assert(not g:playerAction({ type = "wait" }), "no actions after death")
 end
 
@@ -202,8 +202,8 @@ function t.identical_items_stack_and_unstack()
   local g = Game.new(61)
   local p = g.player
   p.inventory = {}
-  for _ = 1, 3 do g:addToInventory(Items.create("tonic")) end
-  g:addToInventory(Items.create("coupon"))
+  for _ = 1, 3 do g:addToInventory(Items.create("potion")) end
+  g:addToInventory(Items.create("teleport_scroll"))
   eq(#p.inventory, 2, "two stacks")
   eq(p.inventory[1].count, 3, "three tonics in one stack")
   eq(g:inventoryCount(), 4)
@@ -216,13 +216,13 @@ function t.identical_items_stack_and_unstack()
   p.hp = 1
   assert(g:playerAction({ type = "use", index = 1 }))
   eq(#p.inventory, 1, "empty stack removed")
-  eq(p.inventory[1].id, "coupon")
+  eq(p.inventory[1].id, "teleport_scroll")
 end
 
 function t.inventory_has_no_limit()
   local g = Game.new(62)
   local p = g.player
-  local ids = { "tonic", "courage", "coupon", "floorplan", "micstand", "clipboard", "fireaxe", "hivis", "sequins", "riotgear" }
+  local ids = { "potion", "courage", "teleport_scroll", "mapping_scroll", "short_sword", "flanged_mace", "battle_axe", "jerkin", "leather", "chainmail" }
   for _, id in ipairs(ids) do
     for _ = 1, 5 do g:addToInventory(Items.create(id)) end
   end
@@ -233,7 +233,7 @@ function t.inventory_has_no_limit()
   g.items, g.monsters = {}, {}
   for _, d in ipairs(Map.DIRS) do
     if g.map:isWalkable(p.x + d[1], p.y + d[2]) then
-      g:placeItem(Items.create("tonic"), p.x + d[1], p.y + d[2])
+      g:placeItem(Items.create("potion"), p.x + d[1], p.y + d[2])
       assert(g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
       break
     end
@@ -246,12 +246,12 @@ function t.equipping_from_a_stack_takes_one()
   local g = Game.new(63)
   local p = g.player
   p.inventory = {}
-  g:addToInventory(Items.create("micstand"))
-  g:addToInventory(Items.create("micstand"))
+  g:addToInventory(Items.create("short_sword"))
+  g:addToInventory(Items.create("short_sword"))
   assert(g:playerAction({ type = "use", index = 1 }))
-  eq(p.weapon.id, "micstand")
-  eq(p.inventory[1].id, "micstand"); eq(p.inventory[1].count, 1)
-  eq(p.inventory[2].id, "chair")
+  eq(p.weapon.id, "short_sword")
+  eq(p.inventory[1].id, "short_sword"); eq(p.inventory[1].count, 1)
+  eq(p.inventory[2].id, "cudgel")
 end
 
 function t.inventory_scroll_keeps_selection_visible()
@@ -272,7 +272,7 @@ function t.every_achievement_has_text_and_unique_id()
     assert(a.id and a.name and a.text and a.event, "incomplete achievement")
     assert(not seen[a.id], "duplicate id " .. a.id)
     seen[a.id] = true
-    if a.reward then assert(Items.defs["box_" .. a.reward], "bad reward tier " .. a.reward) end
+    if a.reward then assert(Items.defs["chest_" .. a.reward], "bad reward tier " .. a.reward) end
   end
 end
 
@@ -292,7 +292,7 @@ function t.every_sprite_reference_exists()
   for _, d in ipairs(Entities.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite) end
   for _, d in ipairs(Entities.bosses) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite) end
   for id, d in pairs(Items.defs) do assert(Sprites.data[d.sprite], "missing sprite " .. d.sprite .. " for " .. id) end
-  for _, name in ipairs({ "player", "floor", "floor2", "wall", "stairs", "hatch_locked" }) do
+  for _, name in ipairs({ "player", "floor", "floor2", "wall", "stairs", "grate" }) do
     assert(Sprites.data[name], "missing sprite " .. name)
   end
 end
@@ -330,9 +330,9 @@ function t.explored_map_remembers_seen_items_and_stairs()
   -- an item in view is remembered; one far away in the dark is not
   local px, py = g.player.x, g.player.y
   g.items = {}
-  local near = Items.create("tonic")
+  local near = Items.create("potion")
   g:placeItem(near, px, py)          -- standing on it: certainly in view
-  local farItem = Items.create("tonic")
+  local farItem = Items.create("potion")
   local fx, fy
   for y = 1, g.map.h do
     for x = 1, g.map.w do
@@ -378,7 +378,7 @@ function t.map_rev_changes_when_view_changes()
 end
 
 function t.monsters_grow_tougher_with_depth()
-  local def = Entities.byId.ratings_rat
+  local def = Entities.byId.giant_rat
   local shallow = Entities.monster(def, 1, 1, def.minDepth)
   eq(shallow.maxHp, def.hp, "no growth on its first floor")
   eq(shallow.dmg[1], def.dmg[1]); eq(shallow.dmg[2], def.dmg[2])
@@ -428,8 +428,8 @@ function t.spotted_monster_wakes_its_neighbours()
   local g = Game.new(8)
   g:newFloor(4)
   local m = g.monsters[1]
-  local near = Entities.monster(Entities.byId.ratings_rat, m.x, m.y + 2, 4)
-  local far = Entities.monster(Entities.byId.ratings_rat, m.x, m.y + Entities.TUNING.alertRadius + 3, 4)
+  local near = Entities.monster(Entities.byId.giant_rat, m.x, m.y + 2, 4)
+  local far = Entities.monster(Entities.byId.giant_rat, m.x, m.y + Entities.TUNING.alertRadius + 3, 4)
   g.monsters = { m, near, far }  -- the check is by distance only, walls don't matter here
   m.awake, near.awake, far.awake = false, false, false
   g:alertNearby(m)
@@ -522,7 +522,7 @@ end
 
 function t.sealed_hatch_blocks_descending_and_opens_on_boss_kill()
   local g = bossArena(8, 6, 2, 2)
-  local b = addBoss(g, "exec_producer", 8, 6)
+  local b = addBoss(g, "goblin_warlord", 8, 6)
   g.player.x, g.player.y = g.stairs.x, g.stairs.y
   g:updateFOV()
   eq(g:playerAction({ type = "interact" }), false, "sealed interact costs no turn")
@@ -535,7 +535,7 @@ function t.sealed_hatch_blocks_descending_and_opens_on_boss_kill()
   eq(g.stats.bossKills, 1)
   local box = false
   for _, it in ipairs(g.items) do if it.def.effect == "box" and it.x == b.x and it.y == b.y then box = it.id end end
-  assert(box == "box_silver" or box == "box_gold", "boss drops a silver or gold Fan Box")
+  assert(box == "chest_silver" or box == "chest_gold", "boss drops a silver or gold chest")
   assert(g.achievements.unlocked.headliner, "Headliner achievement")
   assert(g.achievements.unlocked.no_notes, "No Notes (no tonic drunk on this floor)")
   g:playerAction({ type = "interact" })
@@ -544,9 +544,9 @@ end
 
 function t.no_notes_needs_a_tonic_free_floor()
   local g = bossArena(8, 6, 2, 2)
-  local b = addBoss(g, "big_gaffer", 8, 6)
+  local b = addBoss(g, "ogre_brute", 8, 6)
   g.player.hp = 10
-  g:addToInventory(Items.create("tonic"))
+  g:addToInventory(Items.create("potion"))
   g:useItem(1)
   b.hp = 1
   g:killMonster(b)
@@ -556,7 +556,7 @@ end
 
 function t.boss_seen_once_triggers_its_intro()
   local g = bossArena(8, 6, 2, 2)
-  local b = Entities.boss(Entities.bossById.diva_decibel, 6, 4, 0)
+  local b = Entities.boss(Entities.bossById.banshee, 6, 4, 0)
   g.monsters[1], g.boss, g.stairsSealed = b, b, true
   local before = #g.log
   g:updateFOV()
@@ -573,7 +573,7 @@ end
 
 function t.sleeping_boss_stays_at_its_post()
   local g = bossArena(10, 6, 2, 2)
-  local b = Entities.boss(Entities.bossById.big_gaffer, 9, 6, 0)
+  local b = Entities.boss(Entities.bossById.ogre_brute, 9, 6, 0)
   g.monsters[1] = b
   -- hide it from the player behind a wall
   for y = 2, 7 do g.map:set(7, y, T.WALL) end
@@ -584,16 +584,16 @@ end
 
 function t.backup_shouts_do_not_pull_the_boss_off_its_post()
   local g = bossArena(10, 6, 2, 2)
-  local b = Entities.boss(Entities.bossById.big_gaffer, 9, 6, 0)
-  local rat = Entities.monster(Entities.byId.ratings_rat, 7, 6, 3)
+  local b = Entities.boss(Entities.bossById.ogre_brute, 9, 6, 0)
+  local rat = Entities.monster(Entities.byId.giant_rat, 7, 6, 3)
   g.monsters = { b, rat }
   g:alertNearby(rat)
   eq(b.awake, false, "boss ignores the shout")
 end
 
-function t.producer_summons_minions_with_a_cap()
+function t.warlord_summons_minions_with_a_cap()
   local g = bossArena(10, 8, 3, 3)
-  local b = addBoss(g, "exec_producer", 7, 6)
+  local b = addBoss(g, "goblin_warlord", 7, 6)
   assert(g:bossMove(b), "summons when ready and in view")
   local minions = 0
   for _, m in ipairs(g.monsters) do if m.minionOf == b then minions = minions + 1; assert(m.awake) end end
@@ -609,9 +609,9 @@ function t.producer_summons_minions_with_a_cap()
   assert(b.summoned <= b.def.maxMinions * 2, "total summons capped")
 end
 
-function t.gaffer_charges_from_two_tiles_in_a_clear_line()
+function t.ogre_charges_from_two_tiles_in_a_clear_line()
   local g = bossArena(10, 5, 3, 3)
-  local b = addBoss(g, "big_gaffer", 6, 3)    -- three tiles to the right, same row
+  local b = addBoss(g, "ogre_brute", 6, 3)    -- three tiles to the right, same row
   g.rng = require("src.core.rng").new(3)
   local hpBefore = g.player.hp
   assert(g:bossMove(b), "charges")
@@ -621,13 +621,13 @@ function t.gaffer_charges_from_two_tiles_in_a_clear_line()
   b.x, b.y, b.cooldown = 5, 5, 0
   eq(g:bossMove(b), false, "no charge on a diagonal")
   b.x, b.y, b.cooldown = 6, 3, 0
-  g.monsters[#g.monsters + 1] = Entities.monster(Entities.byId.ratings_rat, 5, 3, 3)
+  g.monsters[#g.monsters + 1] = Entities.monster(Entities.byId.giant_rat, 5, 3, 3)
   eq(g:bossMove(b), false, "no charge through a monster")
 end
 
-function t.diva_shout_stuns_for_one_turn()
+function t.banshee_wail_stuns_for_one_turn()
   local g = bossArena(10, 5, 3, 3)
-  local b = addBoss(g, "diva_decibel", 6, 3)
+  local b = addBoss(g, "banshee", 6, 3)
   assert(g:bossMove(b), "shouts in range")
   eq(g.player.stunned, 1)
   local x = g.player.x
@@ -645,7 +645,7 @@ function t.bots_beat_or_survive_a_boss_floor_without_getting_stuck()
     for seed = 1, 6 do
       local g = Game.new(seed)
       g.player.level, g.player.maxHp, g.player.hp = 8, 200, 200
-      g.player.weapon = Items.create("fireaxe")
+      g.player.weapon = Items.create("battle_axe")
       g:newFloor(3)
       local steps = 0
       while g.depth == 3 and not g.dead and steps < 3000 do
@@ -662,32 +662,32 @@ end
 -- ranged monsters
 ---------------------------------------------------------------------------
 
-function t.paparazzo_shoots_from_range_then_reloads()
+function t.archer_shoots_from_range_then_reloads()
   local g = bossArena(10, 5, 3, 3, 5)
-  local m = Entities.monster(Entities.byId.paparazzo, 6, 3, 5)
+  local m = Entities.monster(Entities.byId.skeleton_archer, 6, 3, 5)
   m.awake = true
   g.monsters = { m }
   g.player.eva = -50            -- make sure the shots land
   local hp = g.player.hp
   g:monsterAct(m)
-  assert(g.player.hp < hp, "first flash hits from three tiles")
+  assert(g.player.hp < hp, "first arrow hits from three tiles")
   eq(m.x, 6, "holds its position to shoot")
   hp = g.player.hp
   g:monsterAct(m)
   eq(g.player.hp, hp, "reloading: no second shot straight away")
   eq(m.x, 6, "and it doesn't walk in while reloading")
   g:monsterAct(m)
-  assert(g.player.hp < hp, "fires again after reloading")
+  assert(g.player.hp < hp, "shoots again after reloading")
   local found = false
-  for _, l in ipairs(g.log) do if l.text:find("flashes you", 1, true) then found = true end end
-  assert(found, "log says it flashes")
+  for _, l in ipairs(g.log) do if l.text:find("shoots you", 1, true) then found = true end end
+  assert(found, "log says it shoots")
 end
 
-function t.paparazzo_needs_line_of_sight_and_closes_in_otherwise()
+function t.archer_needs_line_of_sight_and_closes_in_otherwise()
   local g = bossArena(12, 5, 3, 3, 5)
   for y = 2, 6 do g.map:set(5, y, T.WALL) end
   g.map:set(5, 6, T.FLOOR)                 -- a gap at the bottom
-  local m = Entities.monster(Entities.byId.paparazzo, 7, 3, 5)
+  local m = Entities.monster(Entities.byId.skeleton_archer, 7, 3, 5)
   m.awake = true
   g.monsters = { m }
   g:updateFOV()
@@ -698,15 +698,15 @@ function t.paparazzo_needs_line_of_sight_and_closes_in_otherwise()
   assert(m.x ~= 7 or m.y ~= 3, "moves to get a view instead")
 end
 
-function t.paparazzi_never_come_in_packs()
+function t.archers_never_come_in_packs()
   for seed = 1, 30 do
     local g = Game.new(seed)
     g:newFloor(7)
     for _, m in ipairs(g.monsters) do
-      if m.def.id == "paparazzo" then
+      if m.def.id == "skeleton_archer" then
         for _, o in ipairs(g.monsters) do
-          if o ~= m and o.def.id == "paparazzo" then
-            assert(math.abs(o.x - m.x) + math.abs(o.y - m.y) > 1, "two paparazzi side by side (seed " .. seed .. ")")
+          if o ~= m and o.def.id == "skeleton_archer" then
+            assert(math.abs(o.x - m.x) + math.abs(o.y - m.y) > 1, "two archers side by side (seed " .. seed .. ")")
           end
         end
       end
@@ -715,7 +715,7 @@ function t.paparazzi_never_come_in_packs()
 end
 
 function t.ranged_damage_grows_with_depth()
-  local def = Entities.byId.paparazzo
+  local def = Entities.byId.skeleton_archer
   local a = Entities.monster(def, 1, 1, def.minDepth)
   local b = Entities.monster(def, 1, 1, def.minDepth + 10)
   eq(a.rangedDmg[1], def.ranged.dmg[1])
@@ -748,10 +748,10 @@ local function loopArena()
   return g
 end
 
-function t.floor_runner_goes_round_a_blocked_corridor()
+function t.skulker_goes_round_a_blocked_corridor()
   local g = loopArena()
-  local front = Entities.monster(Entities.byId.lint_golem, 4, 3, 6)
-  local runner = Entities.monster(Entities.byId.floor_runner, 5, 3, 6)
+  local front = Entities.monster(Entities.byId.mud_golem, 4, 3, 6)
+  local runner = Entities.monster(Entities.byId.kobold_skulker, 5, 3, 6)
   front.awake, runner.awake = true, true
   g.monsters = { front, runner }
   g:monsterAct(runner)
@@ -767,8 +767,8 @@ end
 
 function t.ordinary_monsters_just_queue_up()
   local g = loopArena()
-  local front = Entities.monster(Entities.byId.lint_golem, 4, 3, 6)
-  local imp = Entities.monster(Entities.byId.stagehand_imp, 5, 3, 6)
+  local front = Entities.monster(Entities.byId.mud_golem, 4, 3, 6)
+  local imp = Entities.monster(Entities.byId.imp, 5, 3, 6)
   front.awake, imp.awake = true, true
   g.monsters = { front, imp }
   g:monsterAct(imp)

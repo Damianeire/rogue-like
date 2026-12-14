@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dungeon Primetime</title>
+  <title>Hollowdeep</title>
   <style>
     :root { --bg: #11121c; --panel: #1a1c2c; --text: #94b0c2; --accent: #ffcd75; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -25,17 +25,17 @@
 </head>
 <body>
   <header>
-    <h1>DUNGEON PRIMETIME</h1>
+    <h1>HOLLOWDEEP</h1>
     <span id="ver">browser edition</span>
     <button onclick="goFullScreen()">Fullscreen</button>
   </header>
   <div id="stage">
-    <div id="loading">Warming up the studio...</div>
+    <div id="loading">Lighting the torch...</div>
     <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
   </div>
   <footer>
     <kbd>Arrows</kbd> move &nbsp; <kbd>Z</kbd> A: stairs / interact &nbsp; <kbd>X</kbd> B: wait &nbsp;
-    <kbd>C</kbd> pockets &nbsp; <kbd>V</kbd> quick tonic &nbsp; <kbd>M</kbd> map &nbsp;
+    <kbd>C</kbd> pack &nbsp; <kbd>V</kbd> quick potion &nbsp; <kbd>M</kbd> map &nbsp;
     <kbd>Enter</kbd> pause &nbsp; <kbd>Tab</kbd> log &nbsp; A USB or Bluetooth gamepad works too.
   </footer>
   <script>
@@ -55,7 +55,7 @@
       canvas: document.getElementById("canvas"),
       setStatus: function (text) {
         var l = document.getElementById("loading");
-        if (text) { l.textContent = text.indexOf("Exception") === 0 ? "Something broke. Reload the page." : "Warming up the studio..."; }
+        if (text) { l.textContent = text.indexOf("Exception") === 0 ? "Something broke. Reload the page." : "Lighting the torch..."; }
         else if (Module.remainingDependencies === 0) {
           l.style.display = "none";
           document.getElementById("canvas").style.visibility = "visible";
