@@ -55,8 +55,14 @@ Do these first, in this order, before Phase 1.
   v0.4.2 added the Floor Runner (flanker, floors 5 to 10): clever 80% on seeds 1-400.
   Tried tougher Runners (14 HP, 3-6) with Trolls at 27 HP, and also Wisps at 3-5: totals 78% and 81%,
   but the death curve didn't move. Small stat nudges won't spread it; the clever bot rarely dies
-  before floor 8 because it levels and gears up early. Next: look at why (XP and loot curve per
-  floor in the sim), then try something structural, e.g. a floor 5 to 8 threat that ignores armour.
+  before floor 8 because it levels and gears up early.
+  Measured (120 clever runs, state on arrival at each floor): tonics carried 4.7 on floor 3, 7.1 on 4,
+  10.4 on 6, 11.2 on 8, then draining to 6.5 by 12. Monster hits needed to kill the bot stay flat at
+  about 18 to 20 from floor 4 to 10 (player max HP grows ~4/floor, monster damage much slower), then
+  fall to ~14. So the 9 to 12 "cliff" is the tonic stockpile running out, not a spike in monsters.
+  Next: make mid-floor monster damage keep pace with player HP (e.g. `dmgEvery` 5 -> 3, or a
+  per-floor damage step from floor 4) so floors 4 to 8 drain tonics, then soften 10 to 12 to land
+  clever at ~80% with a gentler curve. Healing stays untouched.
   Starting point (v0.2.1, 200 seeds): clever 99%, dumb 4% with deaths mostly on floors 5 to 9.
   So: the clever bot needs to lose about 20 points, mostly from floor 4 onward, and the dumb
   bot's deaths need to move earlier (floors 3 to 6). Floor-1 bat swarms already kill ~1% of
