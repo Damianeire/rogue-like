@@ -261,7 +261,7 @@ function love.draw()
     screenshotFrames = screenshotFrames + 1
     if screenshotFrames == 3 then
       love.graphics.captureScreenshot(function(img)
-        local data = Render.canvas:newImageData():encode("png")
+        local data = (Render.canvas and Render.canvas:newImageData() or img):encode("png")
         local f = assert(io.open(opts.screenshot, "wb"))
         f:write(data:getString())
         f:close()

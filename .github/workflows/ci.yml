@@ -38,3 +38,31 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest dist/DungeonPrimetime-TrimUI.zip dist/dungeonprimetime.zip dist/dungeonprimetime.love \
             --title "Dungeon Primetime v$VERSION (latest)" --notes-file notes.md --target "$GITHUB_SHA"
+
+  # Browser version on GitHub Pages: https://damianeire.github.io/rogue-like/
+  # Needs Settings > Pages > Source: "GitHub Actions" (and a public repo or a paid plan).
+  # Allowed to fail so a Pages hiccup never blocks the handheld release above.
+  pages:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build browser version
+        run: sudo apt-get update && sudo apt-get install -y zip && tools/build_web.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

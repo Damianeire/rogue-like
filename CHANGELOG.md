@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.3 (2026-12-14)
+- Play in a browser: https://damianeire.github.io/rogue-like/ (keyboard or gamepad), updated with
+  every new version. Needs a one-off GitHub setting before it goes live.
+- Fixed in the browser: menus and the map screen let the dungeon show through their panels.
+- No gameplay changes.
+- Try it: open the link on the laptop, press Z to go live.
+Sim (seeds 1 to 400, unchanged from v0.4.2): clever bot 80%, dumb bot 0%.
+
 ## v0.4.2 (2026-12-14)
 - New monster from floor 5: the Floor Runner. If another monster is blocking the corridor it doesn't
   queue politely; it runs round another way and turns up behind you.

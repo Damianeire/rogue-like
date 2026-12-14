@@ -7,6 +7,17 @@ achievements and open Fan Boxes. Built with LOVE 11.5 and packaged for PortMaste
 Developed nightly by Claude: see [CHANGELOG.md](CHANGELOG.md) for what's new and
 [BACKLOG.md](BACKLOG.md) for what's next.
 
+## Play in a browser
+
+https://damianeire.github.io/rogue-like/ (rebuilt on every push to main). Keyboard:
+arrows move, Z = A, X = B, C = X (pockets), V = Y (tonic), M = R1 (map), Enter = Start,
+Tab = Select. A USB or Bluetooth gamepad works too.
+
+## Play on a Mac or PC
+
+Install [LÖVE 11.5](https://love2d.org), download `dungeonprimetime.love` from the
+[latest release](../../releases/tag/latest) and double-click it (same keys as above).
+
 ## Install on the TrimUI Smart Pro
 
 Stock TrimUI firmware or CrossMix (no PortMaster needed):
@@ -42,4 +53,5 @@ love game                            # play on desktop (arrows, Z/X/C/V, Enter, 
 tools/screenshot.sh /tmp/shot.png play 60 7
 tools/build_trimui.sh                # dist/DungeonPrimetime-TrimUI.zip (self-contained app)
 tools/build_port.sh                  # dist/dungeonprimetime.zip (PortMaster)
+tools/build_web.sh                   # dist/web (browser version via love.js; needs node)
 ```

@@ -26,7 +26,13 @@ R.LOG_COLOURS = { info = "G", good = "l", bad = "R", host = "C", achievement = "
 
 function R.load()
   love.graphics.setDefaultFilter("nearest", "nearest")
-  R.canvas = love.graphics.newCanvas(R.W, R.H)
+  -- Normally the game draws into a 1280x720 canvas that is then scaled to the window. Where an
+  -- 8-bit canvas isn't available (the browser build: WebGL falls back to 4 bits per channel,
+  -- which wrecks translucent panels) it draws straight to the screen under a scale transform.
+  local formats = love.graphics.getCanvasFormats()
+  R.direct = not formats.rgba8
+  R.canvas = (not R.direct) and love.graphics.newCanvas(R.W, R.H, { format = "rgba8" }) or nil
+  R.view = { s = 1, x = 0, y = 0 }
   R.atlas, R.quads = Sprites.buildAtlas()
   R.font = {
     small = love.graphics.newFont(16),
@@ -175,7 +181,7 @@ end
 function R.drawWorld(game)
   local map, p = game.map, game.player
   local TS = R.TS
-  love.graphics.setScissor(0, R.TOP, R.W, R.VIEW_H)
+  R.clip(0, R.TOP, R.W, R.VIEW_H)
   love.graphics.push()
   love.graphics.translate(-math.floor(R.cam.x), R.TOP - math.floor(R.cam.y))
 
@@ -828,18 +834,61 @@ end
 -- frame
 ---------------------------------------------------------------------------
 
+-- Scissor in game coordinates (works for both the canvas and the direct-to-screen path).
+function R.clip(x, y, w, h)
+  local v = R.view
+  if R.direct then
+    love.graphics.setScissor(math.floor(v.x + x * v.s), math.floor(v.y + y * v.s), math.ceil(w * v.s), math.ceil(h * v.s))
+  else
+    love.graphics.setScissor(x, y, w, h)
+  end
+end
+
+local function fitWindow()
+  local ww, wh = love.graphics.getDimensions()
+  local s = math.min(ww / R.W, wh / R.H)
+  R.view.s, R.view.x, R.view.y = s, math.floor((ww - R.W * s) / 2), math.floor((wh - R.H * s) / 2)
+  return ww, wh
+end
+
 function R.beginFrame()
-  love.graphics.setCanvas(R.canvas)
-  love.graphics.clear(0.06, 0.06, 0.1, 1)
+  if R.direct then
+    fitWindow()
+    love.graphics.clear(0, 0, 0, 1)
+    love.graphics.push()
+    love.graphics.translate(R.view.x, R.view.y)
+    love.graphics.scale(R.view.s)
+    love.graphics.setColor(0.06, 0.06, 0.1, 1)
+    love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  else
+    love.graphics.setCanvas(R.canvas)
+    love.graphics.clear(0.06, 0.06, 0.1, 1)
+  end
+end
+
+-- Forces the screen fully opaque: in a browser, translucent drawing also lowers the alpha
+-- of the WebGL surface and the web page would show through.
+local function opaque(ww, wh)
+  love.graphics.setColorMask(false, false, false, true)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.rectangle("fill", 0, 0, ww, wh)
+  love.graphics.setColorMask()
 end
 
 function R.endFrame()
+  if R.direct then
+    love.graphics.pop()
+    opaque(love.graphics.getDimensions())
+    return
+  end
   love.graphics.setCanvas()
   love.graphics.clear(0, 0, 0, 1)
-  local ww, wh = love.graphics.getDimensions()
-  local s = math.min(ww / R.W, wh / R.H)
+  local ww, wh = fitWindow()
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(R.canvas, math.floor((ww - R.W * s) / 2), math.floor((wh - R.H * s) / 2), 0, s, s)
+  love.graphics.setBlendMode("replace")
+  love.graphics.draw(R.canvas, R.view.x, R.view.y, 0, R.view.s, R.view.s)
+  love.graphics.setBlendMode("alpha")
+  opaque(ww, wh)
 end
 
 return R

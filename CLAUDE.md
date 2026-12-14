@@ -40,6 +40,8 @@ tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
 tools/build_trimui.sh  build dist/DungeonPrimetime-TrimUI.zip (the one the owner uses)
 tools/build_port.sh  build dist/dungeonprimetime.zip for PortMaster
+tools/build_web.sh   build dist/web, the browser version (love.js; CI publishes it to GitHub Pages)
+web/index.html       the browser page around the game (dark theme, key legend)
 trimui/              TrimUI app launcher, config.json, icon, bundled ARM LOVE runtime
                      (runtime/ is vendored; don't modify unless you know why)
 port/                PortMaster launcher, port.json, README
