@@ -113,7 +113,7 @@ Do these first, in this order, before Phase 1.
   events, three at most per frame by priority. Plus hurt, drink, equip, chest, arrow, boss, torch sounds.) Synthesize short chiptune SFX at load time with `love.sound.newSoundData`
   (no audio files needed): step, hit, miss, crit, kill, pickup, stairs, level up, achievement
   jingle, death sting. Volume option in the pause menu (Off / Low / High), saved in settings.
-- [ ] **Smooth movement.** Player and monsters tween between tiles (~80 ms); attacks do a short
+- [x] **Smooth movement.** (v0.7.1: `R.drawPos` in render.lua; lunges in one turn play one after another.) Player and monsters tween between tiles (~80 ms); attacks do a short
   lunge toward the target. Input still feels instant (no waiting for tweens before the next move).
 - [x] **Item stacking** and unlimited inventory (v0.1.2, owner request).
 - [ ] **Pixel font.** Replace the default font with a bitmap pixel font defined as text glyphs

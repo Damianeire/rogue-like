@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.1 (2026-12-15)
+- Smooth movement: you and the monsters glide between tiles instead of jumping, and every attack
+  lunges at its target. When several blows land in one turn they play one after another.
+- Controls are as quick as before: the animation never makes you wait.
+- Fixed two leftover game-show messages: the Scroll of Teleport and Scroll of Mapping now say so.
+- Try it: walk about, then pick a fight with anything.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.7.0 (2026-12-15)
 - Sound effects, all synthesised in the game (no audio files): footsteps, sword hits, crits, misses,
   getting hurt, kills, pickups, potions, chests, stairs, level up, a fanfare for Feats, arrows,

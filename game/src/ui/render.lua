@@ -47,6 +47,7 @@ function R.load()
   R.cam = { x = 0, y = 0 }
   R.lastEventId = 0
   R.lastDepth = nil
+  R.vis = setmetatable({}, { __mode = "k" })
 end
 
 -- Call whenever a new Game starts.
@@ -55,6 +56,67 @@ function R.attach(game)
   R.floaters = {}
   R.popup = nil
   R.lastDepth = nil
+  R.vis = setmetatable({}, { __mode = "k" })
+end
+
+---------------------------------------------------------------------------
+-- smooth movement: where each creature is drawn, gliding after where it really is
+---------------------------------------------------------------------------
+
+R.GLIDE = 12.5        -- tiles per second: a one-tile step takes 80 ms
+R.SNAP = 3.5          -- further than this (teleport, new floor) jumps straight there
+R.LUNGE_TIME = 0.14   -- seconds for an attack lunge out and back
+R.LUNGE_DIST = 0.28   -- how far toward the target, in tiles
+
+-- The visual state for a creature, created on first sight at its real tile.
+local function visOf(e)
+  local v = R.vis[e]
+  if not v then
+    v = { x = e.x, y = e.y, lt = 1, ldx = 0, ldy = 0 }
+    R.vis[e] = v
+  end
+  return v
+end
+
+local function glide(e, dt)
+  local v = visOf(e)
+  local dx, dy = e.x - v.x, e.y - v.y
+  local d = math.sqrt(dx * dx + dy * dy)
+  if d > R.SNAP then
+    v.x, v.y = e.x, e.y
+  elseif d > 0 then
+    -- faster when far behind (held D-pad, charges) so it never lags more than a step
+    local step = dt * math.max(R.GLIDE, d * 10)
+    if step >= d then v.x, v.y = e.x, e.y
+    else v.x, v.y = v.x + dx / d * step, v.y + dy / d * step end
+  end
+  if v.lt < 1 then v.lt = math.min(1, v.lt + dt / R.LUNGE_TIME) end
+end
+
+-- Attacks in the same turn take turns on screen: the n-th lunge waits for the ones before it.
+local function lunge(e, tx, ty, order)
+  if not e then return end
+  local v = visOf(e)
+  local dx, dy = tx - e.x, ty - e.y
+  local d = math.sqrt(dx * dx + dy * dy)
+  if d == 0 or d > 1.5 then return end
+  v.ldx, v.ldy, v.lt = dx / d, dy / d, -0.8 * math.min(order, 4)
+end
+
+-- Pixel position (top-left of its tile) to draw a creature at.
+function R.drawPos(e)
+  local v = R.vis[e]
+  if not v then return (e.x - 1) * R.TS, (e.y - 1) * R.TS end
+  local l = 0
+  if v.lt > 0 and v.lt < 1 then l = math.sin(v.lt * math.pi) * R.LUNGE_DIST end
+  -- whole pixels, so the pixel art stays crisp mid-glide
+  return math.floor((v.x - 1 + v.ldx * l) * R.TS + 0.5), math.floor((v.y - 1 + v.ldy * l) * R.TS + 0.5)
+end
+
+local function monsterAt(game, x, y)
+  for _, m in ipairs(game.monsters) do
+    if m.x == x and m.y == y then return m end
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -76,6 +138,8 @@ function R.update(dt, game)
 
   local tx, ty = cameraTarget(game)
   if R.lastDepth ~= game.depth then
+    -- new floor: everyone starts where they stand
+    for k in pairs(R.vis) do R.vis[k] = nil end
     R.cam.x, R.cam.y = tx, ty
     R.lastDepth = game.depth
   else
@@ -84,10 +148,18 @@ function R.update(dt, game)
     R.cam.y = R.cam.y + (ty - R.cam.y) * k
   end
 
+  glide(game.player, dt)
+  for _, m in ipairs(game.monsters) do glide(m, dt) end
+
+  local lunges = 0
   for _, ev in ipairs(game.events) do
     if ev.id > R.lastEventId then
       R.lastEventId = ev.id
       local d = ev.data
+      if (ev.name == "damage" or ev.name == "miss") and d.ax and not d.ranged then
+        lunge(d.byPlayer and game.player or monsterAt(game, d.ax, d.ay), d.x, d.y, lunges)
+        lunges = lunges + 1
+      end
       if ev.name == "damage" then
         local c = d.byPlayer and (d.crit and "y" or "w") or "R"
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = tostring(d.amount) .. (d.crit and "!" or ""), c = c, t = 0 }
@@ -222,7 +294,7 @@ function R.drawWorld(game)
     if m.boss and map:isVisible(m.x, m.y) then
       -- bosses: a pulsing spotlight on the floor and a sprite half again as big,
       -- standing on its own tile and spilling a little over the neighbours
-      local bx, by = (m.x - 1) * TS, (m.y - 1) * TS
+      local bx, by = R.drawPos(m)
       local a = 0.25 + 0.15 * math.sin(R.time * 3)
       love.graphics.setColor(col("y", a))
       love.graphics.ellipse("fill", bx + TS / 2, by + TS - 6, TS * 0.62, TS * 0.22)
@@ -233,22 +305,26 @@ function R.drawWorld(game)
   end
   for _, m in ipairs(game.monsters) do
     if not m.boss and map:isVisible(m.x, m.y) then
+      local mx, my = R.drawPos(m)
       love.graphics.setColor(1, 1, 1)
-      sprite(m.sprite, (m.x - 1) * TS, (m.y - 1) * TS)
+      sprite(m.sprite, mx, my)
       if m.hp < m.maxHp then
-        bar((m.x - 1) * TS + 4, (m.y - 1) * TS - 6, TS - 8, 7, m.hp / m.maxHp, "r")
+        bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
       if not m.awake then
         love.graphics.setFont(R.font.small)
         love.graphics.setColor(col("G", 0.8))
-        love.graphics.print("z", (m.x - 1) * TS + TS - 12, (m.y - 1) * TS - 4 + math.sin(R.time * 2) * 3)
+        love.graphics.print("z", mx + TS - 12, my - 4 + math.sin(R.time * 2) * 3)
       end
     end
   end
 
   -- player
   love.graphics.setColor(1, 1, 1)
-  if not game.dead then sprite("player", (p.x - 1) * TS, (p.y - 1) * TS) end
+  if not game.dead then
+    local px, py = R.drawPos(p)
+    sprite("player", px, py)
+  end
 
   -- floating numbers
   love.graphics.setFont(R.font.med)

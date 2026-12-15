@@ -549,10 +549,10 @@ function Game:useItem(index)
     self:message("A Draught of Courage! You feel dangerously heroic.", "good")
   elseif d.effect == "teleport" then
     self:teleportPlayer()
-    self:message("The coupon crackles. You're somewhere else.", "info")
+    self:message("The scroll crumbles to dust. You're somewhere else.", "info")
   elseif d.effect == "reveal" then
     self.map:revealAll()
-    self:message("You study the Leaked Floor Plan. Now you know where everything is.", "good")
+    self:message("The Scroll of Mapping unrolls. Now you know where everything is.", "good")
   elseif d.effect == "box" then
     self:openBox(d.tier)
   end
@@ -940,7 +940,7 @@ function Game:attack(a, d)
     else
       self:message("The " .. a.name .. " misses you.", "info")
     end
-    self:emit("miss", { x = d.x, y = d.y, byPlayer = byPlayer })
+    self:emit("miss", { x = d.x, y = d.y, byPlayer = byPlayer, ax = a.x, ay = a.y, ranged = a.ranging })
     return
   end
 
@@ -963,7 +963,8 @@ function Game:attack(a, d)
     if a.ranging then verb = a.def.ranged.verb or "shoots" end
     self:message(("The %s %s you for %d."):format(a.name, verb, dmg), "bad")
   end
-  self:emit("damage", { x = d.x, y = d.y, amount = dmg, crit = crit, byPlayer = byPlayer })
+  self:emit("damage", { x = d.x, y = d.y, amount = dmg, crit = crit, byPlayer = byPlayer,
+    ax = a.x, ay = a.y, ranged = a.ranging })
   if crit and byPlayer then self:emit("crit", { monster = d }) end
 
   if d.hp <= 0 then
