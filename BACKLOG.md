@@ -109,7 +109,7 @@ Do these first, in this order, before Phase 1.
   the handheld is switched off mid-run; "New descent" asks before throwing a saved run away.) Quitting (pause menu, or `love.quit`) saves the run to the save
   directory; the title screen shows "Continue" when a save exists. Save is deleted on death
   (it's a roguelike). Core: `Game:serialize()` / `Game.deserialize()` with a round-trip unit test.
-- [x] **Sound effects.** (v0.7.0: `src/ui/synth.lua` renders 22 sounds, `src/ui/sfx.lua` plays them from game
+- [x] **Sound effects.** (v0.7.0: `src/ui/synth.lua` renders 20 sounds, `src/ui/sfx.lua` plays them from game
   events, three at most per frame by priority. Plus hurt, drink, equip, chest, arrow, boss, torch sounds.) Synthesize short chiptune SFX at load time with `love.sound.newSoundData`
   (no audio files needed): step, hit, miss, crit, kill, pickup, stairs, level up, achievement
   jingle, death sting. Volume option in the pause menu (Off / Low / High), saved in settings.
