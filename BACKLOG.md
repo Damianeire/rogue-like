@@ -129,6 +129,20 @@ Do these first, in this order, before Phase 1.
 
 - [ ] **Patrons.** On arriving at floors 2, 4, 6, 8: pick one of three shrine blessings
   (a boon with a catch, e.g. "+25% damage, monsters drop no loot"). Blessing shown in HUD.
+  Progress (15 Dec, branch `wip/patrons`, NOT merged): built and tested. `src/core/blessings.lua`
+  (8 blessings from invented gods), hooks in game.lua via `Game:bless(key)`, shrine offered by
+  `descend()`, choice screen (`Render.drawShrine`), HUD list under the minimap, Pell lines, bots
+  choose (dumb: first offered; clever: `Bot.BLESSING_ORDER`), saves, 9 unit tests. Blocked on balance:
+  - Each blessing alone (seeds 1-200, take only it, vs never = 166/200): anvil +7.5, hungry +5.5,
+    ember +3.5, hound +3, miser +3, moth +1.5, pilgrim ~0, bell -1. Traps found and fixed on the way:
+    "+1 damage taken per hit" cost -20; seeing further cost -12 (natural healing needs no monster in
+    view); "+15% monster HP" alone costs -22 (monster HP is the strongest lever there is).
+  - Together they're too strong: clever 95% with its best picks, 93.5% picking blindly (target 80%).
+    Monster levers barely move it: hpGrowth 0.08 -> 95%, 0.10 -> 93%; dmgEvery 4 -> 92%, 3 -> 92.5%
+    (Anvil's armour soaks the extra damage); countPerFloor 1.8 -> 95%.
+  - Next: cut blessing power rather than overhaul monsters. Try two shrines (floors 4 and 8, or 3
+    and 7) and/or smaller boons (anvil +1 armour, ember +1 damage, hungry heals 1), aiming for about
+    +4 points in aggregate, then a small monster nudge. Keep the death curve from v0.5.1.
 - [ ] **Omens.** Every ~150 turns Pell notices an omen and a random floor modifier applies for
   50 turns (torchless dark, double loot, monster feast, slick floors).
 - [ ] **Chest opening animation.** Opening a chest plays a short reveal (shake, burst, items
