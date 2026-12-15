@@ -3,6 +3,35 @@
 Work top to bottom. Split anything too big for one night into smaller items.
 Each item says what "done" looks like.
 
+## Next up: Damian's request (15 Dec 2026): more gear, more stats, larger levels
+
+Do these first, in this order, ahead of everything else. Each one makes the hero stronger or
+the floors longer, so each night ends with both bots re-measured (200+ seeds) and re-tuned
+through the monsters if needed (clever ~80%, dumb under 10%). Never by cutting healing or the torch.
+
+- [ ] **Hero stats.** Give the hero a proper stat line that gear and levels can raise:
+  Attack (damage bonus), Defence (armour), Accuracy, Evasion, Crit chance (%) and Max HP.
+  Core: one `Game:stat(name)` that sums base + level + every equipped item + buffs, used by
+  combat everywhere (replace the scattered `damageRange` / `armorOf` / `accuracyOf` maths;
+  same numbers as today when nothing new is equipped, so balance doesn't move). Character
+  sheet on the pack screen's right-hand panel (or its own tab with L1/R1) listing every stat,
+  with green/red "+1"/"-1" next to an item's stats when it would change them. Unit tests.
+- [ ] **More gear, part 1: new slots.** Add Helmet, Shield, Ring and Amulet slots alongside
+  weapon and armour. Two or three items per slot with different stat mixes (e.g. Iron Helm
+  +1 Defence; Buckler +1 Defence +1 Evasion; Ring of Precision +2 Accuracy; Amulet of
+  Vigour +8 Max HP). 16x16 sprites for each. Pack shows what's worn in every slot; equipping
+  swaps per slot. Both bots equip upgrades sensibly (score by stat totals). Re-tune.
+- [ ] **More gear, part 2: more and better items.** Widen each weapon/armour line (e.g. Dagger
+  fast-but-light, Spear, Warhammer, Longsword; Scale Mail, Plate) gated by depth, plus
+  quality tiers ("Rusty", plain, "Fine", "Masterwork") that shift stats by -1/0/+1/+2 and show
+  in the name and colour. Deeper floors and better chests roll better tiers. Re-tune.
+- [ ] **Larger levels.** Bigger floors: about 80x48 tiles (from 60x36) with 13 to 18 rooms and
+  some larger rooms, so exploring takes longer and there's more to find. Scale with the area:
+  more items per floor, the torch timer (longer, never shorter) and monster count (via
+  `Entities.TUNING`, re-tuned with both bots). Check the minimap and map screen still fit and
+  read well, and that frame time on a big floor stays smooth (no per-turn whole-map work).
+  Screenshots of the map screen and minimap.
+
 ## Done: fantasy retheme (14 Dec 2026, v0.5.0)
 
 - [x] **Retheme from game show to classic fantasy (Hollowdeep).** Same mechanics and balance;

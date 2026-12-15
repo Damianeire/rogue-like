@@ -6,6 +6,7 @@ The nightly run reads this file first and acts on new notes before anything else
 ## New
 
 ## Handled
+- Next builds: more gear, more stats, larger levels. (queued as the top four backlog items, 15 Dec)
 - Go back to a classic rogue / fantasy theme. (done in v0.5.0: Hollowdeep, 14 Dec)
 - Arrow keys didn't work in Safari in the browser version. (fixed in v0.4.5)
 - Unlimited inventory for now, and items stack. (done in v0.1.2)
