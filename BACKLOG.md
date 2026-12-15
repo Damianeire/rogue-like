@@ -35,7 +35,14 @@ Do these first, in this order, before Phase 1.
   - Sim output reports both bots side by side: % of runs that reach floor 10, median and p90
     death floor, top killers, boss kills.
   - Take time over the clever bot: it is the yardstick for every future balance change.
-- [ ] **Make it harder, through monsters only.** The owner reached floor 5 easily on his first run.
+- [x] **Make it harder, through monsters only.** (Done v0.5.1. Seeds 1-400: clever 79.75%, dumb
+  0.25% with 68% of its deaths on floors 3 to 6. Seeds 401-800: clever 81.75%. Clever deaths before
+  floor 10 now split floor 9 42%, floor 8 32%, floor 7 10%, was floor 9 62%. The fix: rats, bats,
+  goblins and oozes retire by floor 6 so floors 6 to 8 carry real threats, and the Banshee hits 3-7
+  instead of 4-8. Finding: the clever bot rests to full between fights, so deaths come from one
+  encounter out-bursting HP plus potions, never from attrition; `dmgEvery` 3 only made floor 9 worse
+  (65%). Floors 4 and 5 stay nearly safe for a careful player; the dumb bot dies there.)
+  Original item: The owner reached floor 5 easily on his first run.
   Make the monsters tougher (more per floor, better stats as depth grows, smarter behaviour such
   as some monsters keeping their distance or ganging up, more varied threats). Do NOT reduce
   Healing Tonics, tonic strength, natural healing or the floor timer: those stay as they are.

@@ -406,6 +406,22 @@ function t.more_monsters_on_deeper_floors()
   end
 end
 
+function t.fodder_retires_before_the_middle_floors()
+  -- from floor 7 the ordinary pool holds no rats, bats, goblins or oozes
+  local fodder = { giant_rat = true, cave_bat = true, goblin = true, bog_ooze = true }
+  local rng = RNG.new(5)
+  for depth = 7, 15 do
+    for _ = 1, 200 do
+      local d = Entities.pick(rng, depth)
+      assert(not fodder[d.id], d.id .. " picked on floor " .. depth)
+    end
+  end
+  -- but they still turn up early on
+  local seen = {}
+  for _ = 1, 400 do seen[Entities.pick(rng, 3).id] = true end
+  assert(seen.goblin and seen.bog_ooze and seen.cave_bat, "early floors keep their fodder")
+end
+
 function t.packs_spawn_next_to_each_other()
   -- with packs forced on, some monster has a same-kind neighbour
   local saved = Entities.TUNING.packChance

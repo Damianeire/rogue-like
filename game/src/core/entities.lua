@@ -4,6 +4,8 @@
 local Entities = {}
 
 -- dmg = {min, max}; speed 100 = one action per player turn
+-- maxDepth retires the early fodder (rats, bats, goblins, oozes) by floor 7, so the middle
+-- floors are full of real threats rather than diluted by easy kills (v0.5.1 tuning).
 -- erratic = chance per action to stumble randomly instead of chasing
 Entities.defs = {
   {
@@ -15,19 +17,19 @@ Entities.defs = {
   {
     id = "cave_bat", name = "Cave Bat", sprite = "bat",
     hp = 4, dmg = { 1, 2 }, acc = 1, eva = 2, armor = 0, speed = 200, xp = 3, erratic = 0.45,
-    minDepth = 1, maxDepth = 6, weight = 7,
+    minDepth = 1, maxDepth = 4, weight = 7,
     desc = "Swoops, bites, leaves. Mostly hits the ceiling.",
   },
   {
     id = "goblin", name = "Goblin", sprite = "goblin",
     hp = 9, dmg = { 2, 4 }, acc = 0, eva = 0, armor = 0, speed = 100, xp = 4,
-    minDepth = 2, maxDepth = 7, weight = 9,
+    minDepth = 2, maxDepth = 6, weight = 9,
     desc = "Small, green, armed with a sharpened spoon and boundless confidence.",
   },
   {
     id = "bog_ooze", name = "Bog Ooze", sprite = "ooze",
     hp = 15, dmg = { 1, 4 }, acc = -1, eva = -2, armor = 1, speed = 50, xp = 5,
-    minDepth = 2, maxDepth = 8, weight = 6,
+    minDepth = 2, maxDepth = 6, weight = 6,
     desc = "Sticky, slow and much bigger than it needs to be.",
   },
   {
@@ -114,7 +116,7 @@ Entities.bosses = {
   },
   {
     id = "banshee", name = "Banshee", sprite = "boss_banshee",
-    hp = 70, dmg = { 4, 8 }, acc = 2, eva = 1, armor = 1, speed = 100, xp = 55,
+    hp = 70, dmg = { 3, 7 }, acc = 2, eva = 1, armor = 1, speed = 100, xp = 55,
     move = "shout", cooldown = 6, shoutRange = 4,
     desc = "Her wail stops hearts. Mostly it just stops you.",
     intro = "A banshee. Cover your ears. I'll keep writing; I'm used to bad reviews.",

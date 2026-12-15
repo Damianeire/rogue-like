@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5.1 (2026-12-15)
+- Difficulty is more even: the middle floors (6 to 8) are tougher, floor 9 less of a wall.
+- Giant Rats and Cave Bats stop appearing after floor 4, Goblins and Bog Oozes after floor 6,
+  so deeper floors are full of proper threats instead of easy kills.
+- The Banshee (floor 9 boss) hits a little softer: 3 to 7 instead of 4 to 8. Her wail is unchanged.
+- Try it: floors 6 to 8 should now feel like real fights; floor 9 should feel hard but fair.
+Sim (seeds 1 to 400): clever bot reaches floor 10 in 79.75% (seeds 401 to 800: 81.75%), dumb bot 0.25%
+with 68% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 42% (was 62%), floor 8 32%.
+
 ## v0.5.0 (2026-12-14)
 - The game is now Hollowdeep: a classic fantasy dungeon instead of a TV game show. Same game underneath.
 - Pell the bard follows you down and narrates (dry as ever). Viewers became Renown.
