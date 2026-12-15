@@ -32,6 +32,7 @@ local state = {
   savedDepth = nil,   -- floor and turn of the last autosave
   savedTurn = 0,
   examine = nil,      -- { list = targets, idx = n } while examining
+  shrineSel = 1,
 }
 
 local startExamine   -- defined with the screen handlers below
@@ -143,6 +144,11 @@ function love.load(args)
       state.mode = "play"
       startExamine(g)
     end
+    if state.mode == "shrine" and not g.shrine then
+      -- screenshot helper: a shrine on the current floor
+      g:offerShrine()
+      state.shrineSel = 1
+    end
     Render.update(0, g)
   elseif not opts.screenshot then
     state.saved = SaveFile.read()
@@ -216,6 +222,31 @@ startExamine = function(g)
   Render.focus = list[1]
   Input.cancelRepeat()
   Sfx.play("menu")
+end
+
+-- The shrine on floors 2, 4, 6 and 8: left/right picks a blessing, down walks past, A accepts.
+function handlers.shrine(b)
+  local g = state.game
+  if not g.shrine then state.mode = "play"; return end
+  local n = #g.shrine.offer
+  local sel = state.shrineSel
+  if b == "left" then
+    if sel <= n then state.shrineSel = sel > 1 and sel - 1 or n end
+    Sfx.play("menu")
+  elseif b == "right" then
+    if sel <= n then state.shrineSel = sel < n and sel + 1 or 1 end
+    Sfx.play("menu")
+  elseif b == "down" then
+    state.shrineSel = n + 1
+    Sfx.play("menu")
+  elseif b == "up" then
+    if sel > n then state.shrineSel = 1 end
+    Sfx.play("menu")
+  elseif b == "a" then
+    g:playerAction({ type = "bless", index = (sel <= n) and sel or 0 })
+    state.mode = "play"
+    Input.cancelRepeat()
+  end
 end
 
 function handlers.examine(b)
@@ -381,6 +412,12 @@ function love.update(dt)
   elseif g and state.mode ~= "title" then
     if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
   end
+  -- a shrine has appeared (on arriving at floors 2, 4, 6 and 8)
+  if g and g.shrine and state.mode == "play" and not g.dead then
+    state.mode = "shrine"
+    state.shrineSel = 1
+    Input.cancelRepeat()
+  end
   if g and g.dead and state.mode == "play" then
     state.deathTimer = state.deathTimer + dt
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
@@ -411,6 +448,7 @@ function love.draw()
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
+    elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
   end

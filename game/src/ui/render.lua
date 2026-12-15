@@ -7,6 +7,7 @@ local Map = require("src.core.map")
 local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
+local Blessings = require("src.core.blessings")
 
 local T = Map.T
 local R = {}
@@ -554,7 +555,69 @@ function R.drawHUD(game)
     shadowText("STUNNED", R.font.body, 16, by, 300, "left", "R")
   end
 
+  -- shrine blessings, top-right under the minimap
+  local bl = game.blessings
+  if bl and #bl > 0 then
+    local ry = R.TOP + 140
+    for _, id in ipairs(bl) do
+      local d = Blessings.byId[id]
+      if d then
+        sprite("shrine", R.W - 40, ry - 4, 1.5)
+        shadowText(d.name, R.font.small, R.W - 420, ry, 372, "right", "C")
+        ry = ry + 24
+      end
+    end
+  end
+
   R.drawBossBar(game)
+end
+
+-- The shrine: three blessings as cards, plus walking on by. sel: 1-3 a card, 4 walk past.
+function R.drawShrine(game, sel, labels)
+  local sh = game.shrine
+  if not sh then return end
+  love.graphics.setColor(0, 0, 0, 0.72)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  love.graphics.setColor(1, 1, 1)
+  sprite("shrine", R.W / 2 - 32, 70, 4)
+  shadowText("A WAYSIDE SHRINE", R.font.big, 0, 140, R.W, "center", "y")
+  shadowText("Three old gods want a word. Every gift has a price.", R.font.body, 0, 200, R.W, "center", "G")
+  local n = #sh.offer
+  local cw, ch, gap = 360, 250, 30
+  local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
+  for i, id in ipairs(sh.offer) do
+    local d = Blessings.byId[id]
+    local x, y = x0 + (i - 1) * (cw + gap), 250
+    local on = (sel == i)
+    panel(x, y, cw, ch, on and "y" or "K")
+    if on then
+      love.graphics.setColor(col("y", 0.10))
+      love.graphics.rectangle("fill", x + 3, y + 3, cw - 6, ch - 6)
+    end
+    love.graphics.setFont(R.font.small)
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("from " .. d.god, x + 16, y + 16, cw - 32, "center")
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(on and { 1, 1, 1 } or { col("w", 0.85) })
+    love.graphics.printf(d.name, x + 12, y + 42, cw - 24, "center")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("l"))
+    love.graphics.printf("+ " .. d.boon, x + 20, y + 96, cw - 40, "left")
+    love.graphics.setColor(col("R"))
+    love.graphics.printf("- " .. d.catch, x + 20, y + 170, cw - 40, "left")
+  end
+  -- walk on by
+  local wy = 530
+  local ww = 320
+  local wx = (R.W - ww) / 2
+  if sel == n + 1 then
+    love.graphics.setColor(col("b"))
+    love.graphics.rectangle("fill", wx, wy - 6, ww, 44, 4, 4)
+  end
+  love.graphics.setFont(R.font.med)
+  love.graphics.setColor(sel == n + 1 and { 1, 1, 1 } or { col("G") })
+  love.graphics.printf("Walk on by", wx, wy, ww, "center")
+  shadowText(labels.move .. ": choose      " .. labels.a .. ": accept", R.font.small, 0, 600, R.W, "center", "y")
 end
 
 -- Big HP bar across the top of the play view while the floor boss is in view.

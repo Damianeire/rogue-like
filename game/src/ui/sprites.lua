@@ -265,6 +265,26 @@ D.wisp = {
   "................",
 }
 
+-- a wayside shrine: a squat stone altar with a candle and a carved rune
+D.shrine = {
+  ".......y........",
+  "......yRy.......",
+  "......yRy.......",
+  ".......y........",
+  "......kwk.......",
+  "......kwk.......",
+  "..kkkkkkkkkkkk..",
+  "..kGGGGGGGGGGk..",
+  "..kgggggggggKk..",
+  "...kgggCggggk...",
+  "...kggCCCgggk...",
+  "...kgggCggggk...",
+  "...kggggggggk...",
+  "..kKKKKKKKKKKk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+}
+
 D.potion_red = {
   "................",
   "................",

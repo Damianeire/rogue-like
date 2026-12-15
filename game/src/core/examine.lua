@@ -15,7 +15,8 @@ Examine.LEVELS = {
 }
 
 local function hitChance(game, a, d)
-  local c = 0.85 + 0.05 * (game:accuracyOf(a) - (d.eva or 0))
+  local eva = (d.eva or 0) + ((d.kind == "player") and game:bless("eva") or 0)
+  local c = 0.85 + 0.05 * (game:accuracyOf(a) - eva)
   return math.max(0.35, math.min(0.97, c))
 end
 

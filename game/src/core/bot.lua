@@ -509,8 +509,28 @@ function Bot.decide(game, kind)
   return Bot.decideClever(game)
 end
 
+-- Shrine blessings, best first, for the clever bot (measured with tests/sim.lua; see BACKLOG).
+Bot.BLESSING_ORDER = { "pilgrim", "anvil", "ember", "hound", "hungry", "moth", "bell", "miser" }
+
+-- Which shrine offer to take: the dumb bot grabs the first, the clever one its favourite.
+function Bot.chooseBlessing(game, kind)
+  local offer = game.shrine.offer
+  if (kind or Bot.DEFAULT) == "dumb" then return { type = "bless", index = 1 } end
+  for _, want in ipairs(Bot.BLESSING_ORDER) do
+    for i, id in ipairs(offer) do
+      if id == want then return { type = "bless", index = i } end
+    end
+  end
+  return { type = "bless", index = 1 }
+end
+
 -- Plays one turn. Falls back to waiting if the chosen action didn't use a turn.
 function Bot.step(game, kind)
+  if game.shrine then
+    local action = Bot.chooseBlessing(game, kind)
+    game:playerAction(action)
+    return action
+  end
   local action = Bot.decide(game, kind)
   if not game:playerAction(action) then
     game:playerAction({ type = "wait" })

@@ -8,6 +8,7 @@ local Entities = require("src.core.entities")
 local Items = require("src.core.items")
 local Host = require("src.core.host")
 local Achievements = require("src.core.achievements")
+local Blessings = require("src.core.blessings")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -44,6 +45,8 @@ function Game.new(seed)
     bossKills = 0, floorTonics = 0,
   }
   self.achievements = Achievements.newTracker()
+  self.blessings = {}     -- ids of shrine blessings taken, in order
+  self.shrine = nil       -- { offer = {ids} } while a shrine is waiting for the hero's choice
   local p = Entities.player()
   p.weapon = Items.create("cudgel")
   self.player = p
@@ -88,6 +91,66 @@ function Game.deserialize(str)
 end
 
 ---------------------------------------------------------------------------
+-- shrine blessings (src/core/blessings.lua)
+---------------------------------------------------------------------------
+
+-- Sum of a blessing modifier over everything taken (or true/false for a flag).
+function Game:bless(key)
+  return Blessings.total(self.blessings, key)
+end
+
+-- Monsters made after the hero took a blessing with a catch get the catch applied.
+function Game:applyCatches(m)
+  local hp = self:bless("monsterHp")
+  if hp ~= 0 then
+    m.maxHp = math.max(1, math.floor(m.maxHp * (1 + hp) + 0.5))
+    m.hp = m.maxHp
+  end
+  if self:bless("awake") == true and not m.boss then m.awake = true end
+end
+
+-- Offered on arrival at floors 2, 4, 6 and 8 (by descending, not by newFloor directly).
+function Game:offerShrine()
+  local offer = Blessings.offer(self.rng, self.blessings)
+  if #offer == 0 then return end
+  self.shrine = { offer = offer }
+  self:message("A wayside shrine glows in the dark. Choose a blessing, or walk on by.", "info")
+  self:emit("shrine", { offer = offer })
+end
+
+-- index 1..3 takes that blessing; 0 (or nil) walks on by. Returns true if a choice was made.
+function Game:chooseBlessing(index)
+  local sh = self.shrine
+  if not sh then return false end
+  self.shrine = nil
+  local id = index and sh.offer[index]
+  if not id then
+    self:message("You walk past the shrine. Somewhere, a god sulks.", "info")
+    self:emit("shrine_skip")
+    return true
+  end
+  local d = Blessings.byId[id]
+  self.blessings[#self.blessings + 1] = id
+  local p = self.player
+  if d.maxHp then
+    p.maxHp = p.maxHp + d.maxHp
+    p.hp = math.max(1, math.min(p.maxHp, p.hp + d.maxHp))
+  end
+  -- catches on the monsters already here
+  for _, m in ipairs(self.monsters) do
+    if d.monsterHp then
+      m.maxHp = math.max(1, math.floor(m.maxHp * (1 + d.monsterHp) + 0.5))
+      m.hp = math.min(m.maxHp, math.floor(m.hp * (1 + d.monsterHp) + 0.5))
+    end
+    if d.awake and not m.boss then m.awake = true end
+  end
+  if d.sight then self:updateFOV() end
+  self:message(("%s blesses you: %s. %s."):format(d.god:gsub("^%l", string.upper), d.name, d.boon), "good")
+  self:emit("blessed", { id = id })
+  return true
+end
+
+---------------------------------------------------------------------------
 -- messages and events
 ---------------------------------------------------------------------------
 
@@ -103,6 +166,7 @@ local VIEWER_DELTA = {
 }
 
 function Game:addViewers(n)
+  if n > 0 and self.blessings and #self.blessings > 0 then n = n * (1 + self:bless("renown")) end
   self.viewers = math.max(0, math.floor(self.viewers + n))
   if self.viewers > self.peakViewers then self.peakViewers = self.viewers end
 end
@@ -164,6 +228,7 @@ function Game:newFloor(depth)
   local tune = Entities.TUNING
   local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
   if self.boss then nMon = math.floor(nMon * tune.bossFloorCount + 0.5) end
+  nMon = nMon + self:bless("monsters")
   local placed, k = 0, 0
   while placed < nMon and k < #far do
     k = k + 1
@@ -189,7 +254,9 @@ function Game:newFloor(depth)
     end
   end
 
-  local nItems = 3 + self.rng:int(0, 2)
+  for _, m in ipairs(self.monsters) do self:applyCatches(m) end
+
+  local nItems = 3 + self.rng:int(0, 2) + self:bless("items")
   local k = 1
   for _ = 1, nItems do
     local pos = any[k]
@@ -244,7 +311,7 @@ end
 function Game:updateFOV()
   local map = self.map
   map:clearVisible()
-  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS, function(x, y)
+  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS + self:bless("sight"), function(x, y)
     map:markVisible(x, y)
   end)
   -- the player remembers items they have laid eyes on (shown on the map screen)
@@ -351,9 +418,9 @@ end
 function Game:damageRange(e)
   if e.kind == "player" then
     local w = e.weapon and e.weapon.def.dmg or { 1, 2 }
-    local bonus = math.floor((e.level - 1) / 2)
+    local bonus = math.floor((e.level - 1) / 2) + self:bless("dmg")
     if e.buffs.courage then bonus = bonus + e.buffs.courage.amount end
-    return w[1] + bonus, w[2] + bonus
+    return math.max(1, w[1] + bonus), math.max(1, w[2] + bonus)
   end
   local b = e.bonusDmg or 0
   local dmg = (e.ranging and e.rangedDmg) or e.dmg
@@ -361,13 +428,13 @@ function Game:damageRange(e)
 end
 
 function Game:armorOf(e)
-  if e.kind == "player" then return e.armor and e.armor.def.armor or 0 end
+  if e.kind == "player" then return (e.armor and e.armor.def.armor or 0) + self:bless("armor") end
   return e.armor or 0
 end
 
 function Game:accuracyOf(e)
-  if e.kind == "player" then return e.acc + (e.weapon and e.weapon.def.acc or 0) end
-  return e.acc or 0
+  if e.kind == "player" then return e.acc + (e.weapon and e.weapon.def.acc or 0) + self:bless("acc") end
+  return (e.acc or 0) + self:bless("monsterAcc")
 end
 
 function Game:turnsLeftOnFloor()
@@ -383,6 +450,11 @@ end
 -- Returns true if the action used a turn.
 function Game:playerAction(action)
   if self.dead then return false end
+  -- a shrine is waiting: choosing is the only thing to do (no turn passes)
+  if self.shrine then
+    if action.type == "bless" then return self:chooseBlessing(action.index) end
+    return false
+  end
   local p = self.player
   local acted = false
   local idle = false
@@ -607,6 +679,7 @@ function Game:descend()
   self:emit("descend", data)
   self.turn = self.turn + 1
   self:newFloor(self.depth + 1)
+  if Blessings.FLOORS[self.depth] then self:offerShrine() end
 end
 
 ---------------------------------------------------------------------------
@@ -689,6 +762,7 @@ function Game:spawnWave()
   local n = 2 + math.floor(self.depth / 3)
   for k = 1, math.min(n, #spots) do
     local m = Entities.monster(Entities.pick(self.rng, self.depth + 1), spots[k][1], spots[k][2], self.depth + 1)
+    self:applyCatches(m)
     m.awake = true
     self.monsters[#self.monsters + 1] = m
   end
@@ -699,6 +773,7 @@ end
 function Game:alertNearby(m)
   local r = Entities.TUNING.alertRadius
   if r <= 0 or self.depth < Entities.TUNING.alertFrom then return end
+  if self:bless("noAlert") == true then return end
   local woke = 0
   for _, o in ipairs(self.monsters) do
     if o ~= m and not o.awake and not o.boss and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
@@ -876,6 +951,7 @@ function Game:bossSummon(m)
     local x, y = m.x + d[1], m.y + d[2]
     if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) and not (x == p.x and y == p.y) then
       local minion = Entities.monster(Entities.byId[def.minion], x, y, self.depth)
+      self:applyCatches(minion)
       minion.awake = true
       minion.minionOf = m
       minion.xp = 1                       -- no farming the warlord for XP
@@ -930,7 +1006,8 @@ end
 
 function Game:attack(a, d)
   local rng, p = self.rng, self.player
-  local hitChance = 0.85 + 0.05 * (self:accuracyOf(a) - (d.eva or 0))
+  local eva = (d.eva or 0) + ((d == p) and self:bless("eva") or 0)
+  local hitChance = 0.85 + 0.05 * (self:accuracyOf(a) - eva)
   hitChance = math.max(0.35, math.min(0.97, hitChance))
   local byPlayer = (a == p)
 
@@ -946,10 +1023,11 @@ function Game:attack(a, d)
 
   local lo, hi = self:damageRange(a)
   local dmg = rng:int(lo, hi)
-  local crit = rng:chance(byPlayer and 0.08 or 0.05)
+  local crit = rng:chance(byPlayer and (0.08 + self:bless("crit")) or 0.05)
   if crit then dmg = dmg * 2 end
   local armor = self:armorOf(d)
   if armor > 0 then dmg = dmg - rng:int(0, armor) end
+  if d == p then dmg = dmg + self:bless("hurt") end
   dmg = math.max(1, dmg)
   d.hp = d.hp - dmg
 
@@ -984,6 +1062,9 @@ function Game:killMonster(m)
   self.stats.floorKills = self.stats.floorKills + 1
   self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
+  local heal = self:bless("killHeal")
+  local p = self.player
+  if heal > 0 and p.hp > 0 and p.hp < p.maxHp then p.hp = math.min(p.maxHp, p.hp + heal) end
   self:gainXp(m.xp)
   if m.boss then
     self.stats.bossKills = self.stats.bossKills + 1
