@@ -6,6 +6,7 @@ local PixelFont = require("src.ui.pixelfont")
 local Map = require("src.core.map")
 local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
+local Examine = require("src.core.examine")
 
 local T = Map.T
 local R = {}
@@ -91,6 +92,7 @@ end
 
 -- Call whenever a new Game starts.
 function R.attach(game)
+  R.focus = nil
   R.lastEventId = game.eventSeq
   R.floaters = {}
   R.popup = nil
@@ -224,8 +226,9 @@ end
 -- update
 ---------------------------------------------------------------------------
 
+-- The camera follows the player, or whatever examine mode is looking at (R.focus, with x and y).
 local function cameraTarget(game)
-  local p = game.player
+  local p = R.focus or game.player
   local tx = (p.x - 0.5) * R.TS - R.W / 2
   local ty = (p.y - 0.5) * R.TS - R.VIEW_H / 2
   tx = math.max(0, math.min(tx, game.map.w * R.TS - R.W))
@@ -761,6 +764,7 @@ function R.drawHelp(labels)
     { labels.x, "Open your pack (use, equip, drop)" },
     { labels.y, "Quick-drink a Healing Potion" },
     { labels.r1, "Floor map (hide the minimap in the pause menu)" },
+    { labels.l1, "Examine what you can see: threat, health, habits" },
     { labels.start .. " / " .. labels.select, "Pause menu / Message log" },
     "",
     "Find the stairs on each floor before your torch burns out.",
@@ -771,7 +775,7 @@ function R.drawHelp(labels)
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 90 + (i - 1) * 36
+    local ly = y + 88 + (i - 1) * 34
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -890,6 +894,87 @@ function R.drawMinimap(game)
 end
 
 -- Full-screen map of everything explored on this floor (R1).
+---------------------------------------------------------------------------
+-- examine mode
+---------------------------------------------------------------------------
+
+-- target: an entry from Examine.targets; count: how many there are to cycle through.
+function R.drawExamine(game, target, labels, count)
+  if not target then return end
+  local TS = R.TS
+  local e = target.ref
+  -- cursor on the target's tile (follows the camera as it glides over)
+  local sx = (target.x - 1) * TS - math.floor(R.cam.x)
+  local sy = R.TOP + (target.y - 1) * TS - math.floor(R.cam.y)
+  local pulse = 0.6 + 0.4 * math.sin(R.time * 6)
+  love.graphics.setLineWidth(3)
+  love.graphics.setColor(col("y", pulse))
+  love.graphics.rectangle("line", sx - 3, sy - 3, TS + 6, TS + 6, 4, 4)
+  love.graphics.setLineWidth(1)
+
+  -- the body: { text, colour, font, gap above } rows, measured before the panel is drawn
+  local w = 470
+  local rows = {}
+  local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
+  local lvl
+  if target.kind == "monster" then
+    local _, l = Examine.threat(game, e)
+    lvl = l
+    local lo, hi = e.dmg[1] + (e.bonusDmg or 0), e.dmg[2] + (e.bonusDmg or 0)
+    local stats = ("HP %d/%d    Hits %d-%d"):format(e.hp, e.maxHp, lo, hi)
+    if e.rangedDmg then stats = stats .. ("    Arrows %d-%d"):format(e.rangedDmg[1], e.rangedDmg[2]) end
+    add(stats, "w")
+    for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
+    add(e.def.desc or "", "C", nil, 10)
+  else
+    local d = e.def
+    if d.kind == "weapon" then add(("Weapon: damage %d-%d"):format(d.dmg[1], d.dmg[2]), "y")
+    elseif d.kind == "armor" then add(("Armour: soaks up to %d damage a hit"):format(d.armor), "y")
+    else add("Walk over it to pick it up.", "G", R.font.small) end
+    add(d.desc or "", "C", nil, 10)
+  end
+  local headH = 96
+  local bodyH = 0
+  for _, r in ipairs(rows) do
+    local _, wrapped = r[3]:getWrap(r[1], w - 40)
+    r[5] = #wrapped * r[3]:getHeight()
+    bodyH = bodyH + r[4] + r[5]
+  end
+  local h = headH + bodyH + 56
+
+  -- the panel goes on the side away from the target
+  local x = (sx + TS / 2 > R.W / 2) and 24 or (R.W - w - 24)
+  local y = R.TOP + math.max(8, (R.VIEW_H - h) / 2)
+  panel(x, y, w, h, lvl and lvl.colour or "c")
+  love.graphics.setColor(1, 1, 1)
+  sprite(e.sprite, x + 20, y + 20, e.boss and 3 or 4)
+  love.graphics.setFont(R.font.med)
+  love.graphics.printf(e.name, x + 96, y + 18, w - 112, "left")
+  love.graphics.setFont(R.font.body)
+  if lvl then
+    love.graphics.setColor(col(lvl.colour))
+    love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
+  else
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("Item", x + 96, y + 56, w - 112, "left")
+  end
+
+  local ly = y + headH
+  for _, r in ipairs(rows) do
+    ly = ly + r[4]
+    love.graphics.setFont(r[3])
+    love.graphics.setColor(col(r[2]))
+    love.graphics.printf(r[1], x + 20, ly, w - 40, "left")
+    ly = ly + r[5]
+  end
+
+  love.graphics.setFont(R.font.small)
+  love.graphics.setColor(col("y"))
+  local hint = (count > 1) and (labels.l1 .. " / D-pad: next (" .. count .. " in view)    " .. labels.b .. ": back")
+    or (labels.b .. ": back")
+  love.graphics.printf(hint, x, y + h - 34, w, "center")
+end
+
 function R.drawMapScreen(game)
   local img, info = mapImage(game)
   love.graphics.setColor(0, 0, 0, 0.8)

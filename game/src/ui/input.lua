@@ -164,8 +164,8 @@ function Input.releaseAll()
 end
 
 -- Names for the on-screen hints: pad buttons, or the matching keys when playing on a keyboard.
-local PAD_LABELS = { a = "A", b = "B", x = "X", y = "Y", r1 = "R1", start = "Start", select = "Select", move = "D-pad / stick" }
-local KEY_LABELS = { a = "Z", b = "X", x = "C", y = "V", r1 = "M", start = "Enter", select = "Tab", move = "Arrow keys" }
+local PAD_LABELS = { a = "A", b = "B", x = "X", y = "Y", l1 = "L1", r1 = "R1", start = "Start", select = "Select", move = "D-pad / stick" }
+local KEY_LABELS = { a = "Z", b = "X", x = "C", y = "V", l1 = "Q", r1 = "M", start = "Enter", select = "Tab", move = "Arrow keys" }
 function Input.labels()
   local src = (Input.lastSource == "key") and KEY_LABELS or PAD_LABELS
   local out = {}

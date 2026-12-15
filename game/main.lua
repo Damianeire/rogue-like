@@ -8,9 +8,11 @@
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
 --   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
 --   --saved           with --mode title: pretend the autoplayed run is saved (shows Continue)
+--   (mode "examine" opens examine mode on the nearest thing in view)
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
+local Examine = require("src.core.examine")
 local Input = require("src.ui.input")
 local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
@@ -29,7 +31,10 @@ local state = {
   titleConfirm = false,
   savedDepth = nil,   -- floor and turn of the last autosave
   savedTurn = 0,
+  examine = nil,      -- { list = targets, idx = n } while examining
 }
+
+local startExamine   -- defined with the screen handlers below
 
 -- Autosave every this many turns (and on every new floor, and on quitting).
 local AUTOSAVE_TURNS = 100
@@ -134,6 +139,10 @@ function love.load(args)
     g.popups = {}
     state.mode = g.dead and "gameover" or opts.mode
     if state.mode == "help" then state.helpReturn = "play" end
+    if state.mode == "examine" then
+      state.mode = "play"
+      startExamine(g)
+    end
     Render.update(0, g)
   elseif not opts.screenshot then
     state.saved = SaveFile.read()
@@ -189,6 +198,43 @@ local function pauseLabels()
 end
 
 local handlers = {}
+
+-- Examine mode: L1 looks at the nearest thing in view; no turn passes while you look.
+local function examineTarget()
+  local ex = state.examine
+  return ex and ex.list[ex.idx]
+end
+
+startExamine = function(g)
+  local list = Examine.targets(g)
+  if #list == 0 then
+    g:message("Nothing in view worth a closer look.", "info")
+    return
+  end
+  state.examine = { list = list, idx = 1 }
+  state.mode = "examine"
+  Render.focus = list[1]
+  Input.cancelRepeat()
+  Sfx.play("menu")
+end
+
+function handlers.examine(b)
+  local ex = state.examine
+  local n = #ex.list
+  if b == "right" or b == "down" or b == "l1" or b == "r1" then
+    ex.idx = ex.idx % n + 1
+    Sfx.play("menu")
+  elseif b == "left" or b == "up" then
+    ex.idx = (ex.idx - 2) % n + 1
+    Sfx.play("menu")
+  else
+    state.mode, state.examine = "play", nil
+    Render.focus = nil
+    Input.cancelRepeat()
+    return
+  end
+  Render.focus = ex.list[ex.idx]
+end
 
 function handlers.title(b)
   if state.titleConfirm then
@@ -247,6 +293,9 @@ function handlers.play(b)
   elseif b == "r1" then
     state.mode = "map"
     Input.cancelRepeat()
+  elseif b == "l1" then
+    startExamine(g)
+    return
   end
   -- stop running when something new shows up
   if #g:visibleMonsters() > visibleBefore then Input.cancelRepeat() end
@@ -361,6 +410,7 @@ function love.draw()
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
+    elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
   end

@@ -121,7 +121,8 @@ Do these first, in this order, before Phase 1.
   (like sprites) and loaded with `love.graphics.newImageFont`. Must stay readable at 1280x720.
 - [x] **Screen juice.** (v0.8.1: gold sparks rather than confetti, to suit the theme.) Small screen shake on crits and when the player takes 5+ damage;
   brief white flash on the hit monster; confetti burst on achievement unlock.
-- [ ] **Examine mode.** Hold L1 to cycle through visible monsters and items; shows name,
+- [x] **Examine mode.** (v0.9.0: press L1 rather than hold, then L1 or D-pad to cycle, B to close; threat is
+  a one-on-one estimate from `src/core/examine.lua`.) Hold L1 to cycle through visible monsters and items; shows name,
   HP, description and threat level in a panel.
 
 ## Phase 2: The tale

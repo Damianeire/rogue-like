@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.0 (2026-12-15)
+- Examine mode: press L1 to look at the nearest monster or item in view. L1 or the D-pad cycles
+  through everything you can see, B goes back. No turn passes while you look.
+- Monsters show their HP, damage, habits (shoots, fast, flanks, calls for help) and a threat
+  rating from Harmless to Deadly, worked out from your current health and weapon.
+- Items show what they do. The How to Play screen lists L1 (Q on a keyboard).
+- Try it: when something appears, press L1 before you charge in.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.8.1 (2026-12-15)
 - Hits land harder: the screen shakes on your critical hits and whenever something hits you for 5 or more.
 - A monster you strike flashes white for an instant.

@@ -1,0 +1,95 @@
+-- Examine mode helpers: what the player can look at, and how dangerous a monster is.
+-- Pure Lua, uses only what the player can see (visible tiles, the monster's known stats).
+
+local Examine = {}
+
+-- Threat levels, mildest first. `ratio` is the share of your current HP a one-on-one fight is
+-- expected to cost. Kept deliberately jumpy: monsters rarely come alone, so "Harmless" is
+-- reserved for things that genuinely can't hurt you.
+Examine.LEVELS = {
+  { label = "Harmless", ratio = 0.06, colour = "G" },
+  { label = "Easy", ratio = 0.2, colour = "l" },
+  { label = "Fair fight", ratio = 0.4, colour = "y" },
+  { label = "Dangerous", ratio = 0.75, colour = "R" },
+  { label = "Deadly", ratio = math.huge, colour = "r" },
+}
+
+local function hitChance(game, a, d)
+  local c = 0.85 + 0.05 * (game:accuracyOf(a) - (d.eva or 0))
+  return math.max(0.35, math.min(0.97, c))
+end
+
+-- Expected damage of one attack from a on d (crits double 5-8% of hits; armour soaks 0..armor).
+local function perAttack(game, a, d, lo, hi)
+  local crit = (a.kind == "player") and 0.08 or 0.05
+  local avg = (lo + hi) / 2 * (1 + crit) - game:armorOf(d) / 2
+  return hitChance(game, a, d) * math.max(1, avg)
+end
+
+-- Returns level (1-5), the LEVELS entry, and the expected HP cost of fighting it to the death.
+function Examine.threat(game, m)
+  local p = game.player
+  local plo, phi = game:damageRange(p)
+  local mine = perAttack(game, p, m, plo, phi)
+  local turns = math.ceil(m.hp / mine)
+  -- its best attack (a ranged monster's arrows can outdo its bite)
+  local lo, hi = m.dmg[1] + (m.bonusDmg or 0), m.dmg[2] + (m.bonusDmg or 0)
+  if m.rangedDmg then
+    lo, hi = math.max(lo, m.rangedDmg[1]), math.max(hi, m.rangedDmg[2])
+  end
+  local theirs = perAttack(game, m, p, lo, hi) * (m.speed or 100) / 100
+  -- it swings back on all but the turn it dies
+  local cost = theirs * math.max(0, turns - 1) + (m.speed and m.speed > 100 and theirs * 0.5 or 0)
+  -- shooters get a volley or two in while you close the gap
+  if m.rangedDmg then cost = cost + perAttack(game, m, p, m.rangedDmg[1], m.rangedDmg[2]) * 1.5 end
+  local ratio = cost / math.max(1, p.hp)
+  for i, lvl in ipairs(Examine.LEVELS) do
+    if ratio < lvl.ratio then return i, lvl, cost end
+  end
+  return #Examine.LEVELS, Examine.LEVELS[#Examine.LEVELS], cost
+end
+
+-- Everything in view worth looking at: monsters first (nearest first), then items (nearest first).
+-- Each entry is { kind = "monster"|"item", ref = the table, x = , y = }.
+function Examine.targets(game)
+  local p, map = game.player, game.map
+  local mons, items = {}, {}
+  for _, m in ipairs(game.monsters) do
+    if map:isVisible(m.x, m.y) then mons[#mons + 1] = { kind = "monster", ref = m, x = m.x, y = m.y } end
+  end
+  for _, it in ipairs(game.items) do
+    if map:isVisible(it.x, it.y) then items[#items + 1] = { kind = "item", ref = it, x = it.x, y = it.y } end
+  end
+  local function byDistance(a, b)
+    local da = math.abs(a.x - p.x) + math.abs(a.y - p.y)
+    local db = math.abs(b.x - p.x) + math.abs(b.y - p.y)
+    if da ~= db then return da < db end
+    if a.y ~= b.y then return a.y < b.y end
+    return a.x < b.x
+  end
+  table.sort(mons, byDistance)
+  table.sort(items, byDistance)
+  for _, it in ipairs(items) do mons[#mons + 1] = it end
+  return mons
+end
+
+-- A few short facts about a monster's habits, for the examine panel.
+function Examine.traits(m)
+  local d, out = m.def, {}
+  if m.boss then
+    local moves = { summon = "Calls for reinforcements", charge = "Charges in a straight line",
+      shout = "Her wail stuns" }
+    out[#out + 1] = moves[d.move] or "A boss"
+    out[#out + 1] = "Bars the stairs while it lives"
+  end
+  if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end
+  if (m.speed or 100) > 100 then out[#out + 1] = "Fast: acts more often than you"
+  elseif (m.speed or 100) < 100 then out[#out + 1] = "Slow: you can outpace it" end
+  if d.erratic and d.erratic >= 0.3 then out[#out + 1] = "Flits about at random" end
+  if d.id == "kobold_skulker" then out[#out + 1] = "Takes the long way round to flank you" end
+  if (m.armor or 0) >= 2 then out[#out + 1] = "Thick hide: shrugs off a little damage" end
+  out[#out + 1] = m.awake and "Awake" or "Asleep"
+  return out
+end
+
+return Examine
