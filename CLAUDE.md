@@ -40,8 +40,8 @@ is fun, whether it crashes, and whether it looks good.
 ```
 game/                LOVE game folder (main.lua, conf.lua)
   src/core/          pure-Lua game logic: rng, map, mapgen, fov, game, entities, items,
-                     host (VOX lines), achievements, bot (autopilot), version
-  src/ui/            render, input, sprites (16x16 text pixel art), settings
+                     host (Pell's lines), achievements, bot (autopilot), save (run <-> string), version
+  src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav)
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)

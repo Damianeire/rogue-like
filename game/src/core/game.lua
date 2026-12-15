@@ -53,6 +53,41 @@ function Game.new(seed)
 end
 
 ---------------------------------------------------------------------------
+-- save and continue
+---------------------------------------------------------------------------
+
+-- The whole run as a string (see src/core/save.lua).
+function Game:serialize()
+  self.savedVersion = Version
+  return require("src.core.save").encode(self)
+end
+
+-- Fields added by a newer version than the save: copy the defaults from a fresh game.
+-- Named fields only: list entries (monsters, log lines) belong to the saved run.
+local function fillMissing(into, from, depth)
+  for k, v in pairs(from) do
+    if type(k) ~= "string" then
+      -- skip
+    elseif into[k] == nil then
+      into[k] = v
+    elseif depth > 0 and type(v) == "table" and type(into[k]) == "table" and getmetatable(v) == nil then
+      fillMissing(into[k], v, depth - 1)
+    end
+  end
+end
+
+-- Returns a Game, or nil and a reason. Never throws on a bad or old save.
+function Game.deserialize(str)
+  local g, err = require("src.core.save").decode(str)
+  if not g then return nil, err end
+  if getmetatable(g) ~= Game or type(g.player) ~= "table" or getmetatable(g.map) ~= Map then
+    return nil, "not a saved game"
+  end
+  fillMissing(g, Game.new(g.seed or 1), 1)
+  return g
+end
+
+---------------------------------------------------------------------------
 -- messages and events
 ---------------------------------------------------------------------------
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.0 (2026-12-15)
+- Save and continue. Quitting from the pause menu saves your run, and the title screen offers
+  "Continue: floor N, level N". Pell has something to say about your return.
+- The run also saves itself on every new floor and every 100 turns, so switching the handheld off
+  mid-floor loses very little.
+- Dying deletes the save (it's a roguelike). "New descent" asks first if a saved run would be lost.
+- Try it: play a floor or two, Start, "Save and quit game", relaunch, pick Continue.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.5.1 (2026-12-15)
 - Difficulty is more even: the middle floors (6 to 8) are tougher, floor 9 less of a wall.
 - Giant Rats and Cave Bats stop appearing after floor 4, Goblins and Bog Oozes after floor 6,

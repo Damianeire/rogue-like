@@ -74,6 +74,12 @@ Host.lines = {
   boss_seen = {
     "{intro}",
   },
+  resume = {
+    "Ah, you're back. I'd only got to verse nine.",
+    "Where were we? Underground, in mortal danger. Lovely.",
+    "Welcome back. The monsters kept your seat warm.",
+    "Back already? I'd started a ballad about your retirement.",
+  },
   boss_kill = {
     "The {monster} falls! That's the third verse sorted.",
     "The {monster} is done for. I'm rhyming it with 'glorious'. Somehow.",
@@ -85,12 +91,12 @@ Host.lines = {
 Host.chance = {
   intro = 1, floor_start = 1, kill = 0.3, crit = 0.6, low_hp = 1, level_up = 1,
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
-  boss_seen = 1, boss_kill = 1,
+  boss_seen = 1, boss_kill = 1, resume = 1,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
-  boss_seen = true, boss_kill = true }
+  boss_seen = true, boss_kill = true, resume = true }
 
 Host.COOLDOWN = 5
 

@@ -767,7 +767,9 @@ local function tiledBackdrop()
   end
 end
 
-function R.drawTitle(labels, version)
+-- menu: nil for the plain "press A" title, or { options = {labels}, sel = n, confirm = bool }
+-- when there is a saved run to continue.
+function R.drawTitle(labels, version, menu)
   tiledBackdrop()
   love.graphics.setColor(0, 0, 0, 0.55)
   love.graphics.rectangle("fill", 0, 140, R.W, 420)
@@ -775,10 +777,28 @@ function R.drawTitle(labels, version)
   sprite("player", R.W / 2 - 48, 160, 6)
   shadowText("HOLLOWDEEP", R.font.huge, 0, 270, R.W, "center", "y")
   shadowText("A torch, a bard, and a very long way down.", R.font.body, 0, 365, R.W, "center", "G")
-  if math.floor(R.time * 2) % 2 == 0 then
+  if menu and menu.confirm then
+    shadowText("Start a new descent? Your saved run will be lost.", R.font.med, 0, 418, R.W, "center", "w")
+    shadowText(labels.a .. ": yes, start again      " .. labels.b .. ": no, keep it", R.font.med, 0, 468, R.W, "center", "y")
+  elseif menu then
+    local w = 560
+    local x = (R.W - w) / 2
+    for i, label in ipairs(menu.options) do
+      local oy = 408 + (i - 1) * 50
+      if i == menu.sel then
+        love.graphics.setColor(col("b"))
+        love.graphics.rectangle("fill", x, oy - 6, w, 44, 4, 4)
+      end
+      love.graphics.setFont(R.font.med)
+      love.graphics.setColor(i == menu.sel and { 1, 1, 1 } or { col("G") })
+      love.graphics.printf(label, x, oy, w, "center")
+    end
+  elseif math.floor(R.time * 2) % 2 == 0 then
     shadowText("Press " .. labels.a .. " to begin the descent", R.font.med, 0, 430, R.W, "center", "w")
   end
-  shadowText(labels.start .. ": how to play", R.font.small, 0, 490, R.W, "center", "g")
+  if not (menu and menu.confirm) then
+    shadowText(labels.start .. ": how to play", R.font.small, 0, menu and 515 or 490, R.W, "center", "g")
+  end
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("g"))
   love.graphics.printf("v" .. version, 0, R.H - 30, R.W - 16, "right")

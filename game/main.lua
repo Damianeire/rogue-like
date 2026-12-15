@@ -7,12 +7,14 @@
 --   --screenshot F    save the first frame to file F (absolute path) and quit
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
 --   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
+--   --saved           with --mode title: pretend the autoplayed run is saved (shows Continue)
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Input = require("src.ui.input")
 local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
+local SaveFile = require("src.ui.savefile")
 
 local state = {
   mode = "title",     -- title, play, inventory, pause, help, log, map, gameover
@@ -21,7 +23,15 @@ local state = {
   pauseSel = 1,
   helpReturn = "title",
   deathTimer = 0,
+  saved = nil,        -- the saved run, loaded and ready, while on the title screen
+  titleSel = 1,
+  titleConfirm = false,
+  savedDepth = nil,   -- floor and turn of the last autosave
+  savedTurn = 0,
 }
+
+-- Autosave every this many turns (and on every new floor, and on quitting).
+local AUTOSAVE_TURNS = 100
 
 local opts = {}
 local screenshotFrames = 0
@@ -30,12 +40,43 @@ local function labels()
   return Input.labels()
 end
 
-local function newGame(seed)
-  state.game = Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000)))
-  Render.attach(state.game)
+local function startPlaying(g)
+  state.game = g
+  Render.attach(g)
   state.mode = "play"
   state.deathTimer = 0
+  state.savedDepth, state.savedTurn = nil, g.turn
   Input.clear()
+end
+
+local function newGame(seed)
+  SaveFile.delete()
+  state.saved = nil
+  startPlaying(Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000))))
+end
+
+local function continueGame()
+  local g = state.saved
+  state.saved = nil
+  g:emit("resume")
+  startPlaying(g)
+  state.savedDepth = g.depth
+end
+
+-- Saves the current run if there is a living one.
+local function saveRun()
+  local g = state.game
+  if not g or g.dead or opts.screenshot then return end
+  SaveFile.write(g)
+  state.savedDepth, state.savedTurn = g.depth, g.turn
+end
+
+local function toTitle()
+  state.mode = "title"
+  state.titleSel, state.titleConfirm = 1, false
+  if state.game and not state.game.dead then state.saved = state.game end
+  state.game = nil
+  Input.cancelRepeat()
 end
 
 local function parseArgs(args)
@@ -48,6 +89,7 @@ local function parseArgs(args)
     elseif a == "--screenshot" then opts.screenshot = args[i + 1]; i = i + 1
     elseif a == "--reveal" then opts.reveal = true
     elseif a == "--floor" then opts.floor = tonumber(args[i + 1]); i = i + 1
+    elseif a == "--saved" then opts.saved = true
     end
     i = i + 1
   end
@@ -59,8 +101,16 @@ function love.load(args)
   Settings.load()
   Input.swapAB = Settings.values.swapAB
 
-  if opts.mode and opts.mode ~= "title" then
-    newGame(opts.seed or 1)
+  if opts.mode == "title" and opts.saved then
+    -- screenshot helper: an in-memory "saved" run, the disk is left alone
+    local g = Game.new(opts.seed or 1)
+    for _ = 1, opts.autoplay or 0 do
+      if g.dead then break end
+      Bot.step(g)
+    end
+    state.saved = not g.dead and g or nil
+  elseif opts.mode and opts.mode ~= "title" then
+    startPlaying(Game.new(opts.seed or 1))
     local g = state.game
     if opts.floor and opts.floor > 1 then g:newFloor(opts.floor) end
     if opts.mode == "gameover" then
@@ -79,6 +129,8 @@ function love.load(args)
     state.mode = g.dead and "gameover" or opts.mode
     if state.mode == "help" then state.helpReturn = "play" end
     Render.update(0, g)
+  elseif not opts.screenshot then
+    state.saved = SaveFile.read()
   end
 end
 
@@ -98,6 +150,17 @@ local function quickTonic(g)
   g:message("No healing potions. Pell starts tuning a sad song.", "bad")
 end
 
+-- Title menu entries (only shown when there is a saved run to continue).
+local function titleOptions()
+  local out = {}
+  local g = state.saved
+  if g then
+    out[#out + 1] = { "continue", ("Continue: floor %d, level %d"):format(g.depth, g.player.level) }
+  end
+  out[#out + 1] = { "new", "New descent" }
+  return out
+end
+
 -- Pause menu entries as { id, label } so the order can change freely.
 local function pauseOptions()
   return {
@@ -106,8 +169,8 @@ local function pauseOptions()
     { "minimap", "Minimap: " .. (Settings.values.minimap and "ON" or "OFF") },
     { "help", "How to play" },
     { "log", "Message log" },
-    { "title", "Quit to title" },
-    { "quit", "Quit game" },
+    { "title", "Save and quit to title" },
+    { "quit", "Save and quit game" },
   }
 end
 
@@ -120,7 +183,21 @@ end
 local handlers = {}
 
 function handlers.title(b)
-  if b == "a" then newGame(opts.seed)
+  if state.titleConfirm then
+    -- starting afresh throws the saved run away, so ask once
+    if b == "a" then state.titleConfirm = false; newGame(opts.seed)
+    elseif b == "b" then state.titleConfirm = false end
+    return
+  end
+  local options = titleOptions()
+  state.titleSel = math.max(1, math.min(state.titleSel, #options))
+  if b == "up" then state.titleSel = state.titleSel > 1 and state.titleSel - 1 or #options
+  elseif b == "down" then state.titleSel = state.titleSel < #options and state.titleSel + 1 or 1
+  elseif b == "a" then
+    local id = options[state.titleSel][1]
+    if id == "continue" then continueGame()
+    elseif state.saved then state.titleConfirm = true
+    else newGame(opts.seed) end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
 end
 
@@ -205,14 +282,14 @@ function handlers.pause(b)
       Settings.save()
     elseif id == "help" then state.helpReturn = "pause"; state.mode = "help"
     elseif id == "log" then state.mode = "log"
-    elseif id == "title" then state.mode = "title"; state.game = nil
-    elseif id == "quit" then love.event.quit() end
+    elseif id == "title" then saveRun(); toTitle()
+    elseif id == "quit" then saveRun(); love.event.quit() end
   end
 end
 
 function handlers.gameover(b)
   if b == "a" then newGame()
-  elseif b == "b" then state.mode = "title"; state.game = nil end
+  elseif b == "b" then toTitle() end
 end
 
 ---------------------------------------------------------------------------
@@ -229,6 +306,15 @@ function love.update(dt)
   end
 
   local g = state.game
+  if g and g.dead then
+    -- it's a roguelike: the run is over, and so is its save
+    if state.savedDepth ~= false then
+      if not opts.screenshot then SaveFile.delete() end
+      state.savedDepth = false
+    end
+  elseif g and state.mode ~= "title" then
+    if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
+  end
   if g and g.dead and state.mode == "play" then
     state.deathTimer = state.deathTimer + dt
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
@@ -241,7 +327,13 @@ function love.draw()
   local g = state.game
   local L = labels()
   if state.mode == "title" or (state.mode == "help" and state.helpReturn == "title") then
-    Render.drawTitle(L, Game.VERSION)
+    local menu
+    if state.saved then
+      local labelsList = {}
+      for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
+      menu = { options = labelsList, sel = state.titleSel, confirm = state.titleConfirm }
+    end
+    Render.drawTitle(L, Game.VERSION, menu)
   elseif g then
     Render.drawWorld(g)
     Render.drawHUD(g)
@@ -272,7 +364,18 @@ function love.draw()
 end
 
 function love.keypressed(key) Input.keypressed(key) end
-function love.focus(f) if not f then Input.releaseAll() end end
+function love.focus(f)
+  if not f then
+    Input.releaseAll()
+    saveRun()
+  end
+end
+
+-- closing the window or the app saves the run (never blocks quitting)
+function love.quit()
+  saveRun()
+  return false
+end
 function love.keyreleased(key) Input.keyreleased(key) end
 function love.gamepadpressed(_, button) Input.gamepadpressed(button) end
 function love.gamepadreleased(_, button) Input.gamepadreleased(button) end

@@ -105,7 +105,8 @@ Do these first, in this order, before Phase 1.
 
 ## Phase 1: Handheld essentials and game feel
 
-- [ ] **Save and continue.** Quitting (pause menu, or `love.quit`) saves the run to the save
+- [x] **Save and continue.** (v0.6.0: also autosaves on every new floor and every 100 turns, in case
+  the handheld is switched off mid-run; "New descent" asks before throwing a saved run away.) Quitting (pause menu, or `love.quit`) saves the run to the save
   directory; the title screen shows "Continue" when a save exists. Save is deleted on death
   (it's a roguelike). Core: `Game:serialize()` / `Game.deserialize()` with a round-trip unit test.
 - [ ] **Sound effects.** Synthesize short chiptune SFX at load time with `love.sound.newSoundData`
