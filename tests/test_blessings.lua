@@ -62,12 +62,12 @@ function t.blessings_change_the_numbers()
   local lo2, hi2 = g:damageRange(p)
   assert(lo2 == lo + 2 and hi2 == hi + 2, "ember adds 2 damage")
   g.shrine = { offer = { "anvil" } }
-  g:chooseBlessing(1)                                    -- anvil: +2 armour, -2 accuracy
-  assert(g:armorOf(p) == armour + 2 and g:accuracyOf(p) == acc - 2)
+  g:chooseBlessing(1)                                    -- anvil: +2 armour, -1 accuracy
+  assert(g:armorOf(p) == armour + 2 and g:accuracyOf(p) == acc - 1)
   local maxHp = p.maxHp
   g.shrine = { offer = { "pilgrim" } }
-  g:chooseBlessing(1)                                    -- pilgrim: +15 max HP
-  assert(p.maxHp == maxHp + 15, "pilgrim raises max HP")
+  g:chooseBlessing(1)                                    -- pilgrim: +20 max HP
+  assert(p.maxHp == maxHp + 20, "pilgrim raises max HP")
   g.shrine = { offer = { "moth" } }
   g:chooseBlessing(1)                                    -- moth: monsters miss more
   assert(g:bless("eva") == 2)

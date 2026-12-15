@@ -15,13 +15,13 @@ Blessings.FLOORS = { [2] = true, [4] = true, [6] = true, [8] = true }
 Blessings.defs = {
   {
     id = "ember", god = "the Ember Widow", name = "Ember's Kiss",
-    boon = "2 extra damage on every blow", catch = "Monsters have a fifth more health",
+    boon = "2 extra damage on every blow", catch = "Monsters have 20% more health",
     dmg = 2, monsterHp = 0.2,
   },
   {
     id = "anvil", god = "the Anvil Saint", name = "Anvil Skin",
     boon = "2 extra armour", catch = "You miss a little more often",
-    armor = 2, acc = -2,
+    armor = 2, acc = -1,
   },
   {
     id = "hound", god = "the Laughing Hound", name = "Hound's Grin",
@@ -35,8 +35,8 @@ Blessings.defs = {
   },
   {
     id = "pilgrim", god = "the Grey Pilgrim", name = "Pilgrim's Stamina",
-    boon = "15 extra maximum health", catch = "Monsters have a tenth more health",
-    maxHp = 15, monsterHp = 0.1,
+    boon = "20 extra maximum health", catch = "Monsters have 5% more health",
+    maxHp = 20, monsterHp = 0.05,
   },
   {
     id = "bell", god = "the Drowned Bell", name = "Bell's Hush",
@@ -50,8 +50,8 @@ Blessings.defs = {
   },
   {
     id = "moth", god = "the Moth Queen", name = "Moth Wings",
-    boon = "Monsters miss you more often", catch = "Monsters have a sixth more health",
-    eva = 2, monsterHp = 0.15,
+    boon = "Monsters miss you more often", catch = "One extra monster on every floor",
+    eva = 2, monsters = 1,
   },
 }
 

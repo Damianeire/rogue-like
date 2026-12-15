@@ -509,8 +509,10 @@ function Bot.decide(game, kind)
   return Bot.decideClever(game)
 end
 
--- Shrine blessings, best first, for the clever bot (measured with tests/sim.lua; see BACKLOG).
-Bot.BLESSING_ORDER = { "pilgrim", "anvil", "ember", "hound", "hungry", "moth", "bell", "miser" }
+-- Shrine blessings, best first, for the clever bot. Measured: seeds 1-200, take only that
+-- blessing when offered, versus never (166/200): anvil +7.5, hungry +5.5, ember +3.5,
+-- hound +3, miser +3, moth +1.5, pilgrim ~0 (before its catch was halved), bell -1.
+Bot.BLESSING_ORDER = { "anvil", "hungry", "ember", "hound", "miser", "pilgrim", "moth", "bell" }
 
 -- Which shrine offer to take: the dumb bot grabs the first, the clever one its favourite.
 function Bot.chooseBlessing(game, kind)
