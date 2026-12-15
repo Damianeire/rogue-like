@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 (2026-12-15)
+- A new pixel font, drawn letter by letter to match the pixel art. Every screen uses it.
+- Don't like it? Pause menu, "Font: PIXEL", switches back to the old smooth font (remembered).
+- Feat pop-ups now grow to fit their text instead of spilling over the edge.
+- Monsters are now "slain" rather than "eliminated" (one more game-show leftover gone).
+- Try it: any screen; compare with Font: SMOOTH in the pause menu.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.7.1 (2026-12-15)
 - Smooth movement: you and the monsters glide between tiles instead of jumping, and every attack
   lunges at its target. When several blows land in one turn they play one after another.

@@ -42,7 +42,8 @@ game/                LOVE game folder (main.lua, conf.lua)
   src/core/          pure-Lua game logic: rng, map, mapgen, fov, game, entities, items,
                      host (Pell's lines), achievements, bot (autopilot), save (run <-> string), version
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
-                     synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events)
+                     synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
+                     pixelfont (the game's bitmap font as text glyphs, like the sprites)
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)

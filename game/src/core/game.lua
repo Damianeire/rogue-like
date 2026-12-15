@@ -982,7 +982,7 @@ function Game:killMonster(m)
   end
   self.stats.kills = self.stats.kills + 1
   self.stats.floorKills = self.stats.floorKills + 1
-  self:message("The " .. m.name .. " is eliminated.", "good")
+  self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
   self:gainXp(m.xp)
   if m.boss then

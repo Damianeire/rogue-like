@@ -116,7 +116,8 @@ Do these first, in this order, before Phase 1.
 - [x] **Smooth movement.** (v0.7.1: `R.drawPos` in render.lua; lunges in one turn play one after another.) Player and monsters tween between tiles (~80 ms); attacks do a short
   lunge toward the target. Input still feels instant (no waiting for tweens before the next move).
 - [x] **Item stacking** and unlimited inventory (v0.1.2, owner request).
-- [ ] **Pixel font.** Replace the default font with a bitmap pixel font defined as text glyphs
+- [x] **Pixel font.** (v0.8.0: `src/ui/pixelfont.lua`, 95 glyphs, built at scales 2/3/5/8; Font: PIXEL/SMOOTH
+  in the pause menu.) Replace the default font with a bitmap pixel font defined as text glyphs
   (like sprites) and loaded with `love.graphics.newImageFont`. Must stay readable at 1280x720.
 - [ ] **Screen juice.** Small screen shake on crits and when the player takes 5+ damage;
   brief white flash on the hit monster; confetti burst on achievement unlock.

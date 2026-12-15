@@ -2,6 +2,7 @@
 -- so the game looks the same on the TrimUI Smart Pro (1280x720) and a desktop.
 
 local Sprites = require("src.ui.sprites")
+local PixelFont = require("src.ui.pixelfont")
 local Map = require("src.core.map")
 local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
@@ -34,13 +35,28 @@ function R.load()
   R.canvas = (not R.direct) and love.graphics.newCanvas(R.W, R.H, { format = "rgba8" }) or nil
   R.view = { s = 1, x = 0, y = 0 }
   R.atlas, R.quads = Sprites.buildAtlas()
-  R.font = {
-    small = love.graphics.newFont(16),
-    body = love.graphics.newFont(20),
-    med = love.graphics.newFont(28),
-    big = love.graphics.newFont(44),
-    huge = love.graphics.newFont(76),
+  R.fonts = {
+    smooth = {
+      small = love.graphics.newFont(16),
+      body = love.graphics.newFont(20),
+      med = love.graphics.newFont(28),
+      big = love.graphics.newFont(44),
+      huge = love.graphics.newFont(76),
+    },
   }
+  -- the pixel font at whole-number scales picked to match the smooth sizes above
+  local ok, err = pcall(function()
+    R.fonts.pixel = {
+      small = R.pixelFont(2, 1, 0),
+      body = R.pixelFont(2, 1, 1),
+      med = R.pixelFont(3, 1, 1),
+      big = R.pixelFont(5, 1, 1),
+      huge = R.pixelFont(8, 1, 1),
+    }
+  end)
+  if not ok then print("pixel font unavailable: " .. tostring(err)) end
+  R.font = {}
+  R.setFontStyle("pixel")
   R.time = 0
   R.floaters = {}
   R.popup = nil
@@ -48,6 +64,27 @@ function R.load()
   R.lastEventId = 0
   R.lastDepth = nil
   R.vis = setmetatable({}, { __mode = "k" })
+end
+
+-- A LOVE image font from src/ui/pixelfont.lua, each font pixel scale x scale screen pixels.
+function R.pixelFont(scale, padTop, padBottom)
+  local r = PixelFont.raster(scale, padTop, padBottom)
+  local data = love.image.newImageData(r.w, r.h)
+  for _, x in ipairs(r.seps) do
+    for y = 0, r.h - 1 do data:setPixel(x, y, 1, 0, 1, 1) end
+  end
+  local ink = r.ink
+  for i = 1, #ink, 2 do data:setPixel(ink[i], ink[i + 1], 1, 1, 1, 1) end
+  local font = love.graphics.newImageFont(data, r.glyphs, scale)   -- one font pixel between letters
+  font:setFilter("nearest", "nearest")
+  return font
+end
+
+-- "pixel" or "smooth" (falls back to smooth if the pixel font couldn't be built).
+function R.setFontStyle(style)
+  if not R.fonts[style] then style = "smooth" end
+  R.fontStyle = style
+  for k, f in pairs(R.fonts[style]) do R.font[k] = f end
 end
 
 -- Call whenever a new Game starts.
@@ -465,11 +502,17 @@ end
 function R.drawPopup()
   local pu = R.popup
   if not pu then return end
+  local w = 700
+  local x = (R.W - w) / 2
+  -- tall enough for however many lines the feat text wraps to, plus the reward line
+  local font = R.font.small
+  local lh = font:getHeight()
+  local _, lines = font:getWrap(pu.text, w - 32)
+  local reward = pu.reward and ("Reward: " .. Items.tierName[pu.reward] .. " Chest") or nil
+  local h = 72 + (#lines + (reward and 1 or 0)) * lh + 12
   local slide = math.min(1, pu.t * 5)
   if pu.t > 2.9 then slide = math.max(0, 1 - (pu.t - 2.9) * 4) end
-  local w, h = 700, 104
-  local x = (R.W - w) / 2
-  local y = R.TOP + 12 - (1 - slide) * 140
+  local y = R.TOP + 12 - (1 - slide) * (h + 40)
   panel(x, y, w, h, "y")
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
@@ -477,10 +520,13 @@ function R.drawPopup()
   love.graphics.setFont(R.font.med)
   love.graphics.setColor(1, 1, 1)
   love.graphics.printf(pu.title, x, y + 30, w, "center")
-  love.graphics.setFont(R.font.small)
+  love.graphics.setFont(font)
   love.graphics.setColor(col("G"))
-  local reward = pu.reward and ("  Reward: " .. Items.tierName[pu.reward] .. " Chest") or ""
-  love.graphics.printf(pu.text .. reward, x + 16, y + 68, w - 32, "center")
+  love.graphics.printf(pu.text, x + 16, y + 72, w - 32, "center")
+  if reward then
+    love.graphics.setColor(col("y"))
+    love.graphics.printf(reward, x, y + 72 + #lines * lh, w, "center")
+  end
 end
 
 ---------------------------------------------------------------------------

@@ -104,6 +104,7 @@ function love.load(args)
   Input.swapAB = Settings.values.swapAB
   Sfx.level = Settings.values.volume
   Sfx.load()
+  Render.setFontStyle(Settings.values.font)
 
   if opts.mode == "title" and opts.saved then
     -- screenshot helper: an in-memory "saved" run, the disk is left alone
@@ -173,6 +174,7 @@ local function pauseOptions()
     { "swap", "Swap A/B buttons: " .. (Input.swapAB and "ON" or "OFF") },
     { "minimap", "Minimap: " .. (Settings.values.minimap and "ON" or "OFF") },
     { "volume", "Sound: " .. Sfx.level:upper() },
+    { "font", "Font: " .. Render.fontStyle:upper() },
     { "help", "How to play" },
     { "log", "Message log" },
     { "title", "Save and quit to title" },
@@ -285,6 +287,10 @@ function handlers.pause(b)
       Settings.save()
     elseif id == "minimap" then
       Settings.values.minimap = not Settings.values.minimap
+      Settings.save()
+    elseif id == "font" then
+      Render.setFontStyle(Render.fontStyle == "pixel" and "smooth" or "pixel")
+      Settings.values.font = Render.fontStyle
       Settings.save()
     elseif id == "volume" then
       Sfx.setLevel(Sfx.nextLevel(Sfx.level))
