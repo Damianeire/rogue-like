@@ -119,7 +119,7 @@ Do these first, in this order, before Phase 1.
 - [x] **Pixel font.** (v0.8.0: `src/ui/pixelfont.lua`, 95 glyphs, built at scales 2/3/5/8; Font: PIXEL/SMOOTH
   in the pause menu.) Replace the default font with a bitmap pixel font defined as text glyphs
   (like sprites) and loaded with `love.graphics.newImageFont`. Must stay readable at 1280x720.
-- [ ] **Screen juice.** Small screen shake on crits and when the player takes 5+ damage;
+- [x] **Screen juice.** (v0.8.1: gold sparks rather than confetti, to suit the theme.) Small screen shake on crits and when the player takes 5+ damage;
   brief white flash on the hit monster; confetti burst on achievement unlock.
 - [ ] **Examine mode.** Hold L1 to cycle through visible monsters and items; shows name,
   HP, description and threat level in a panel.

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.8.1 (2026-12-15)
+- Hits land harder: the screen shakes on your critical hits and whenever something hits you for 5 or more.
+- A monster you strike flashes white for an instant.
+- Earning a Feat sends gold sparks and coins flying out of both sides of the pop-up.
+- Try it: fight anything; your first kill earns First Blood and its sparks.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.8.0 (2026-12-15)
 - A new pixel font, drawn letter by letter to match the pixel art. Every screen uses it.
 - Don't like it? Pause menu, "Font: PIXEL", switches back to the old smooth font (remembered).

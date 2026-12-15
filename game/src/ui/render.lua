@@ -64,6 +64,8 @@ function R.load()
   R.lastEventId = 0
   R.lastDepth = nil
   R.vis = setmetatable({}, { __mode = "k" })
+  R.shake = { t = 0, dur = 1, mag = 0 }
+  R.sparks = {}
 end
 
 -- A LOVE image font from src/ui/pixelfont.lua, each font pixel scale x scale screen pixels.
@@ -94,6 +96,8 @@ function R.attach(game)
   R.popup = nil
   R.lastDepth = nil
   R.vis = setmetatable({}, { __mode = "k" })
+  R.shake = { t = 0, dur = 1, mag = 0 }
+  R.sparks = {}
 end
 
 ---------------------------------------------------------------------------
@@ -109,7 +113,7 @@ R.LUNGE_DIST = 0.28   -- how far toward the target, in tiles
 local function visOf(e)
   local v = R.vis[e]
   if not v then
-    v = { x = e.x, y = e.y, lt = 1, ldx = 0, ldy = 0 }
+    v = { x = e.x, y = e.y, lt = 1, ldx = 0, ldy = 0, flash = 0 }
     R.vis[e] = v
   end
   return v
@@ -128,6 +132,7 @@ local function glide(e, dt)
     else v.x, v.y = v.x + dx / d * step, v.y + dy / d * step end
   end
   if v.lt < 1 then v.lt = math.min(1, v.lt + dt / R.LUNGE_TIME) end
+  if v.flash > 0 then v.flash = math.max(0, v.flash - dt) end
 end
 
 -- Attacks in the same turn take turns on screen: the n-th lunge waits for the ones before it.
@@ -157,6 +162,65 @@ local function monsterAt(game, x, y)
 end
 
 ---------------------------------------------------------------------------
+-- screen juice: shake, hit flashes, the gold burst for a Feat
+---------------------------------------------------------------------------
+
+R.FLASH_TIME = 0.12
+
+-- A stronger shake replaces a weaker one; a weaker one never cuts a strong one short.
+local function shake(mag, dur)
+  local cur = R.shake
+  local left = cur.t > 0 and cur.mag * (cur.t / cur.dur) or 0
+  if mag >= left then cur.mag, cur.t, cur.dur = mag, dur, dur end
+end
+
+local SPARK_COLOURS = { "y", "y", "y", "w", "R" }
+
+-- Gold sparks and coins fountaining out of both sides of the Feat pop-up. They always move
+-- outward, so they frame the panel without ever crossing its words.
+local function burst(x, y, halfW)
+  local rnd = love.math.random
+  for i = 1, 44 do
+    local s = {}
+    local side = (i % 2 == 0) and 1 or -1
+    s.x, s.y = x + side * (halfW - rnd(0, 12)), y + rnd(-30, 30)
+    s.vx, s.vy = side * rnd(60, 340), rnd(-420, -60)
+    s.life = 0.8 + rnd() * 0.7
+    s.age = 0
+    s.size = rnd() < 0.3 and 8 or 4         -- the big ones are coins
+    s.c = SPARK_COLOURS[rnd(1, #SPARK_COLOURS)]
+    s.spin = rnd() * 6
+    R.sparks[#R.sparks + 1] = s
+  end
+end
+
+local function updateJuice(dt)
+  local sh = R.shake
+  if sh.t > 0 then sh.t = math.max(0, sh.t - dt) end
+  local sp = R.sparks
+  local i = 1
+  while i <= #sp do
+    local s = sp[i]
+    s.age = s.age + dt
+    if s.age >= s.life then
+      sp[i] = sp[#sp]; sp[#sp] = nil           -- swap-remove, no garbage
+    else
+      s.vy = s.vy + 900 * dt
+      s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+      i = i + 1
+    end
+  end
+end
+
+-- Current shake offset in pixels (0, 0 when still).
+function R.shakeOffset()
+  local sh = R.shake
+  if not sh or sh.t <= 0 then return 0, 0 end
+  local k = sh.mag * (sh.t / sh.dur)
+  return math.floor(math.sin(R.time * 93) * k + 0.5), math.floor(math.cos(R.time * 71) * k + 0.5)
+end
+
+---------------------------------------------------------------------------
 -- update
 ---------------------------------------------------------------------------
 
@@ -171,6 +235,7 @@ end
 
 function R.update(dt, game)
   R.time = R.time + dt
+  updateJuice(dt)
   if not game then return end
 
   local tx, ty = cameraTarget(game)
@@ -198,6 +263,13 @@ function R.update(dt, game)
         lunges = lunges + 1
       end
       if ev.name == "damage" then
+        if d.byPlayer then
+          local hit = monsterAt(game, d.x, d.y)
+          if hit then visOf(hit).flash = R.FLASH_TIME end
+          if d.crit then shake(5, 0.18) end
+        elseif d.amount >= 5 then
+          shake(math.min(12, 2 + d.amount * 0.6), 0.22)
+        end
         local c = d.byPlayer and (d.crit and "y" or "w") or "R"
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = tostring(d.amount) .. (d.crit and "!" or ""), c = c, t = 0 }
       elseif ev.name == "miss" then
@@ -227,6 +299,11 @@ function R.update(dt, game)
     R.popup = table.remove(game.popups, 1)
     R.popup.t = 0
   end
+  -- the sparks fly once the pop-up has slid into place
+  if R.popup and not R.popup.burst and R.popup.t >= 0.2 then
+    R.popup.burst = true
+    burst(R.W / 2, R.TOP + 60, 350)
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -238,6 +315,29 @@ local function sprite(name, x, y, scale)
   local q = R.quads[name]
   if q then love.graphics.draw(R.atlas, q, x, y, 0, scale, scale) end
 end
+
+-- Draws a creature's sprite again, added on top, while it is flashing from a hit.
+local function drawFlash(e, name, x, y, scale)
+  local v = R.vis[e]
+  if not v or v.flash <= 0 then return end
+  love.graphics.setBlendMode("add")
+  love.graphics.setColor(1, 1, 1, 0.85 * v.flash / R.FLASH_TIME)
+  sprite(name, x, y, scale)
+  sprite(name, x, y, scale)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
+end
+
+local function drawSparks()
+  for _, s in ipairs(R.sparks) do
+    local a = 1 - (s.age / s.life) ^ 2
+    local w = s.size
+    if s.size > 4 then w = math.max(2, math.floor(math.abs(math.cos(s.spin + s.age * 9)) * s.size + 0.5)) end
+    love.graphics.setColor(col(s.c, a))
+    love.graphics.rectangle("fill", math.floor(s.x - w / 2), math.floor(s.y - s.size / 2), w, s.size)
+  end
+end
+
 
 local function shadowText(text, font, x, y, limit, align, c)
   love.graphics.setFont(font)
@@ -285,7 +385,8 @@ function R.drawWorld(game)
   local TS = R.TS
   R.clip(0, R.TOP, R.W, R.VIEW_H)
   love.graphics.push()
-  love.graphics.translate(-math.floor(R.cam.x), R.TOP - math.floor(R.cam.y))
+  local sx, sy = R.shakeOffset()
+  love.graphics.translate(-math.floor(R.cam.x) + sx, R.TOP - math.floor(R.cam.y) + sy)
 
   local x0 = math.max(1, math.floor(R.cam.x / TS) + 1)
   local y0 = math.max(1, math.floor(R.cam.y / TS) + 1)
@@ -338,6 +439,7 @@ function R.drawWorld(game)
       love.graphics.setColor(1, 1, 1)
       local s = R.SCALE * 1.5
       sprite(m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
+      drawFlash(m, m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
     end
   end
   for _, m in ipairs(game.monsters) do
@@ -345,6 +447,7 @@ function R.drawWorld(game)
       local mx, my = R.drawPos(m)
       love.graphics.setColor(1, 1, 1)
       sprite(m.sprite, mx, my)
+      drawFlash(m, m.sprite, mx, my)
       if m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
@@ -501,7 +604,11 @@ end
 
 function R.drawPopup()
   local pu = R.popup
-  if not pu then return end
+  if pu then R.drawPopupPanel(pu) end
+  drawSparks()
+end
+
+function R.drawPopupPanel(pu)
   local w = 700
   local x = (R.W - w) / 2
   -- tall enough for however many lines the feat text wraps to, plus the reward line
