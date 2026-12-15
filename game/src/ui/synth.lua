@@ -1,0 +1,188 @@
+-- Tiny chiptune synthesiser: renders sound specs into sample arrays. Pure Lua (no LOVE), so the
+-- sounds are built at load time from these numbers alone (no audio files) and are unit tested.
+--
+-- A sound is a list of notes, played one after another (or from `at` seconds, for chords):
+--   { wave = "square"|"triangle"|"saw"|"noise", f = start Hz, to = end Hz (slide), dur = seconds,
+--     vol = 0..1, duty = 0..1 (square), at = start time, decay = how fast it fades (default 4) }
+
+local Synth = {}
+
+Synth.RATE = 22050
+
+local TWO_PI = math.pi * 2
+
+-- Deterministic noise (cosmetic, but the same sound every launch is nicer).
+-- Park-Miller: the product stays below 2^53, so doubles keep it exact.
+local function noiseGen(seed)
+  local s = seed % 2147483647
+  if s <= 0 then s = s + 2147483646 end
+  return function()
+    s = (s * 16807) % 2147483647
+    return s / 1073741823.5 - 1
+  end
+end
+
+local function wave(kind, phase, duty, noise)
+  if kind == "square" then return (phase < (duty or 0.5)) and 1 or -1
+  elseif kind == "triangle" then return phase < 0.5 and (phase * 4 - 1) or (3 - phase * 4)
+  elseif kind == "saw" then return phase * 2 - 1
+  elseif kind == "sine" then return math.sin(phase * TWO_PI)
+  end
+  return noise()
+end
+
+-- Total length of a sound in seconds.
+function Synth.length(spec)
+  local t, finish = 0, 0
+  for _, n in ipairs(spec) do
+    local start = n.at or t
+    finish = math.max(finish, start + n.dur)
+    t = start + n.dur
+  end
+  return finish
+end
+
+-- Returns an array of samples in [-1, 1] (and the sample count).
+function Synth.render(spec, rate)
+  rate = rate or Synth.RATE
+  local count = math.max(1, math.floor(Synth.length(spec) * rate + 0.5))
+  local out = {}
+  for i = 1, count do out[i] = 0 end
+  local t = 0
+  for idx, n in ipairs(spec) do
+    local start = n.at or t
+    t = start + n.dur
+    local first = math.floor(start * rate) + 1
+    local len = math.floor(n.dur * rate)
+    local noise = noiseGen(idx * 7919 + 17)
+    local phase, vol = 0, n.vol or 0.5
+    local f0, f1 = n.f or 440, n.to or n.f or 440
+    local attack = math.min(len, math.floor(rate * 0.004))
+    local decay = n.decay or 4
+    -- noise is held for a few samples per "cycle" so its pitch follows f
+    local held, holdLeft = 0, 0
+    for j = 0, len - 1 do
+      local k = first + j
+      if k > count then break end
+      local p = j / math.max(1, len)
+      local f = f0 + (f1 - f0) * p
+      local s
+      if n.wave == "noise" then
+        if holdLeft <= 0 then held = noise(); holdLeft = math.max(1, math.floor(rate / math.max(f, 1))) end
+        holdLeft = holdLeft - 1
+        s = held
+      else
+        s = wave(n.wave, phase, n.duty, noise)
+        phase = phase + f / rate
+        phase = phase - math.floor(phase)
+      end
+      local env = math.exp(-decay * p)
+      if j < attack then env = env * (j / attack) end
+      -- short fade at the very end so nothing clicks
+      local tail = len - j
+      if tail < 64 then env = env * (tail / 64) end
+      out[k] = out[k] + s * vol * env
+    end
+  end
+  for i = 1, count do
+    local v = out[i]
+    if v > 1 then out[i] = 1 elseif v < -1 then out[i] = -1 end
+  end
+  return out, count
+end
+
+-- Note frequency from semitones above A4 (440 Hz).
+local function note(semi) return 440 * 2 ^ (semi / 12) end
+Synth.note = note
+
+-- The game's sounds. Short, mid-volume and soft-edged: they will play constantly.
+Synth.sounds = {
+  step = { { wave = "noise", f = 900, to = 500, dur = 0.035, vol = 0.15, decay = 6 } },
+  hit = {
+    { wave = "noise", f = 2400, to = 600, dur = 0.07, vol = 0.45, decay = 5 },
+    { wave = "square", f = 220, to = 110, dur = 0.06, vol = 0.25, duty = 0.3, at = 0 },
+  },
+  crit = {
+    { wave = "noise", f = 3200, to = 500, dur = 0.12, vol = 0.55, decay = 4 },
+    { wave = "square", f = 520, to = 130, dur = 0.12, vol = 0.30, duty = 0.25, at = 0 },
+  },
+  hurt = {
+    { wave = "square", f = 180, to = 70, dur = 0.14, vol = 0.40, duty = 0.5, decay = 3 },
+    { wave = "noise", f = 1200, to = 300, dur = 0.08, vol = 0.25, at = 0 },
+  },
+  miss = { { wave = "noise", f = 5000, to = 2500, dur = 0.09, vol = 0.18, decay = 5 } },
+  kill = {
+    { wave = "square", f = 330, to = 90, dur = 0.16, vol = 0.35, duty = 0.5, decay = 3 },
+    { wave = "noise", f = 900, to = 120, dur = 0.20, vol = 0.30, at = 0.02, decay = 4 },
+  },
+  pickup = {
+    { wave = "square", f = note(3), dur = 0.05, vol = 0.25, duty = 0.25, decay = 2 },
+    { wave = "square", f = note(10), dur = 0.08, vol = 0.25, duty = 0.25, decay = 3 },
+  },
+  drink = {
+    { wave = "sine", f = 300, to = 700, dur = 0.08, vol = 0.35, decay = 1 },
+    { wave = "sine", f = 400, to = 900, dur = 0.08, vol = 0.30, decay = 1 },
+    { wave = "sine", f = 500, to = 1100, dur = 0.10, vol = 0.25, decay = 2 },
+  },
+  equip = {
+    { wave = "noise", f = 6000, to = 3000, dur = 0.05, vol = 0.30, decay = 6 },
+    { wave = "square", f = 880, dur = 0.06, vol = 0.15, duty = 0.15, at = 0.03, decay = 5 },
+  },
+  chest = {
+    { wave = "square", f = note(3), dur = 0.07, vol = 0.22, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(7), dur = 0.07, vol = 0.22, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(10), dur = 0.07, vol = 0.22, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(15), dur = 0.16, vol = 0.24, duty = 0.25, decay = 3 },
+  },
+  stairs = {
+    { wave = "triangle", f = note(3), dur = 0.09, vol = 0.40, decay = 1 },
+    { wave = "triangle", f = note(-2), dur = 0.09, vol = 0.40, decay = 1 },
+    { wave = "triangle", f = note(-6), dur = 0.09, vol = 0.40, decay = 1 },
+    { wave = "triangle", f = note(-9), dur = 0.22, vol = 0.40, decay = 3 },
+  },
+  levelup = {
+    { wave = "square", f = note(3), dur = 0.08, vol = 0.22, duty = 0.5, decay = 1 },
+    { wave = "square", f = note(7), dur = 0.08, vol = 0.22, duty = 0.5, decay = 1 },
+    { wave = "square", f = note(10), dur = 0.08, vol = 0.22, duty = 0.5, decay = 1 },
+    { wave = "square", f = note(15), dur = 0.30, vol = 0.24, duty = 0.5, decay = 2 },
+    { wave = "triangle", f = note(-9), dur = 0.54, vol = 0.30, at = 0, decay = 2 },
+  },
+  -- a little fanfare: up a major arpeggio and a held chord
+  feat = {
+    { wave = "square", f = note(-2), dur = 0.09, vol = 0.20, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(2), dur = 0.09, vol = 0.20, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(5), dur = 0.09, vol = 0.20, duty = 0.25, decay = 1 },
+    { wave = "square", f = note(10), dur = 0.40, vol = 0.20, duty = 0.25, decay = 2 },
+    { wave = "square", f = note(14), dur = 0.40, vol = 0.14, duty = 0.5, at = 0.27, decay = 2 },
+    { wave = "triangle", f = note(-14), dur = 0.67, vol = 0.32, at = 0, decay = 1.5 },
+  },
+  -- a sad descending line on the bass (the hero was a bass player, after all)
+  death = {
+    { wave = "triangle", f = note(-17), dur = 0.28, vol = 0.55, decay = 1 },
+    { wave = "triangle", f = note(-18), dur = 0.28, vol = 0.55, decay = 1 },
+    { wave = "triangle", f = note(-19), dur = 0.28, vol = 0.55, decay = 1 },
+    { wave = "triangle", f = note(-24), dur = 0.80, vol = 0.60, decay = 2 },
+    { wave = "square", f = note(-12), to = note(-13), dur = 0.80, vol = 0.10, duty = 0.5, at = 0.84, decay = 3 },
+  },
+  arrow = { { wave = "noise", f = 7000, to = 2000, dur = 0.12, vol = 0.22, decay = 3 } },
+  boss = {
+    { wave = "saw", f = note(-33), dur = 0.6, vol = 0.30, decay = 1.5 },
+    { wave = "saw", f = note(-27), dur = 0.6, vol = 0.22, at = 0, decay = 1.5 },
+    { wave = "square", f = note(-21), to = note(-22), dur = 0.6, vol = 0.10, duty = 0.3, at = 0, decay = 2 },
+  },
+  boss_move = {
+    { wave = "saw", f = 160, to = 60, dur = 0.25, vol = 0.35, decay = 2 },
+    { wave = "noise", f = 700, to = 150, dur = 0.25, vol = 0.25, at = 0, decay = 2 },
+  },
+  warn = {
+    { wave = "square", f = note(7), dur = 0.07, vol = 0.18, duty = 0.5, decay = 1 },
+    { wave = "square", f = note(7), dur = 0.07, vol = 0.18, duty = 0.5, at = 0.14, decay = 1 },
+  },
+  dark = {
+    { wave = "saw", f = 110, to = 55, dur = 0.7, vol = 0.30, decay = 1.5 },
+    { wave = "noise", f = 300, to = 80, dur = 0.7, vol = 0.18, at = 0, decay = 2 },
+  },
+  menu = { { wave = "square", f = note(15), dur = 0.03, vol = 0.12, duty = 0.25, decay = 3 } },
+}
+
+return Synth

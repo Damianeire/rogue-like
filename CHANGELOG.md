@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.0 (2026-12-15)
+- Sound effects, all synthesised in the game (no audio files): footsteps, sword hits, crits, misses,
+  getting hurt, kills, pickups, potions, chests, stairs, level up, a fanfare for Feats, arrows,
+  boss roars and moves, the torch warning and the dark, and a sad walking bass line when you die.
+- Pause menu: "Sound: HIGH / LOW / OFF" (remembered between launches). Menus click softly.
+- If the handheld's audio won't start, the game carries on silently and notes why in log.txt.
+- Try it: start a run with the volume up; Start, then Sound, to change it.
+Sim: unchanged from v0.5.1 (seeds 1 to 400: clever 79.75%, dumb 0.25%).
+
 ## v0.6.0 (2026-12-15)
 - Save and continue. Quitting from the pause menu saves your run, and the title screen offers
   "Continue: floor N, level N". Pell has something to say about your return.

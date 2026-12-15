@@ -1,6 +1,6 @@
 -- Small persistent settings file in the LOVE save directory.
 
-local Settings = { values = { swapAB = false, minimap = true } }
+local Settings = { values = { swapAB = false, minimap = true, volume = "high" } }
 
 local FILE = "settings.lua"
 
@@ -18,7 +18,8 @@ end
 function Settings.save()
   local parts = { "return {" }
   for k, v in pairs(Settings.values) do
-    parts[#parts + 1] = ("  %s = %s,"):format(k, tostring(v))
+    local val = type(v) == "string" and ("%q"):format(v) or tostring(v)
+    parts[#parts + 1] = ("  %s = %s,"):format(k, val)
   end
   parts[#parts + 1] = "}"
   love.filesystem.write(FILE, table.concat(parts, "\n"))

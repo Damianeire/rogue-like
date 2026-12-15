@@ -15,6 +15,7 @@ local Input = require("src.ui.input")
 local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
+local Sfx = require("src.ui.sfx")
 
 local state = {
   mode = "title",     -- title, play, inventory, pause, help, log, map, gameover
@@ -43,6 +44,7 @@ end
 local function startPlaying(g)
   state.game = g
   Render.attach(g)
+  Sfx.attach(g)
   state.mode = "play"
   state.deathTimer = 0
   state.savedDepth, state.savedTurn = nil, g.turn
@@ -100,6 +102,8 @@ function love.load(args)
   Render.load()
   Settings.load()
   Input.swapAB = Settings.values.swapAB
+  Sfx.level = Settings.values.volume
+  Sfx.load()
 
   if opts.mode == "title" and opts.saved then
     -- screenshot helper: an in-memory "saved" run, the disk is left alone
@@ -125,6 +129,7 @@ function love.load(args)
     if opts.reveal then g.map:revealAll() end
     -- show the end state without leftover floaters or a half-finished popup
     Render.attach(g)
+    Sfx.attach(g)
     g.popups = {}
     state.mode = g.dead and "gameover" or opts.mode
     if state.mode == "help" then state.helpReturn = "play" end
@@ -167,6 +172,7 @@ local function pauseOptions()
     { "resume", "Resume" },
     { "swap", "Swap A/B buttons: " .. (Input.swapAB and "ON" or "OFF") },
     { "minimap", "Minimap: " .. (Settings.values.minimap and "ON" or "OFF") },
+    { "volume", "Sound: " .. Sfx.level:upper() },
     { "help", "How to play" },
     { "log", "Message log" },
     { "title", "Save and quit to title" },
@@ -191,8 +197,8 @@ function handlers.title(b)
   end
   local options = titleOptions()
   state.titleSel = math.max(1, math.min(state.titleSel, #options))
-  if b == "up" then state.titleSel = state.titleSel > 1 and state.titleSel - 1 or #options
-  elseif b == "down" then state.titleSel = state.titleSel < #options and state.titleSel + 1 or 1
+  if b == "up" then state.titleSel = state.titleSel > 1 and state.titleSel - 1 or #options; Sfx.play("menu")
+  elseif b == "down" then state.titleSel = state.titleSel < #options and state.titleSel + 1 or 1; Sfx.play("menu")
   elseif b == "a" then
     local id = options[state.titleSel][1]
     if id == "continue" then continueGame()
@@ -247,8 +253,8 @@ end
 function handlers.inventory(b)
   local g = state.game
   local n = #g.player.inventory
-  if b == "up" then state.invSel = state.invSel > 1 and state.invSel - 1 or math.max(1, n)
-  elseif b == "down" then state.invSel = state.invSel < n and state.invSel + 1 or 1
+  if b == "up" then state.invSel = state.invSel > 1 and state.invSel - 1 or math.max(1, n); Sfx.play("menu")
+  elseif b == "down" then state.invSel = state.invSel < n and state.invSel + 1 or 1; Sfx.play("menu")
   elseif b == "a" then
     if n > 0 then
       g:playerAction({ type = "use", index = state.invSel })
@@ -267,8 +273,8 @@ end
 
 function handlers.pause(b)
   local options = pauseOptions()
-  if b == "up" then state.pauseSel = state.pauseSel > 1 and state.pauseSel - 1 or #options
-  elseif b == "down" then state.pauseSel = state.pauseSel < #options and state.pauseSel + 1 or 1
+  if b == "up" then state.pauseSel = state.pauseSel > 1 and state.pauseSel - 1 or #options; Sfx.play("menu")
+  elseif b == "down" then state.pauseSel = state.pauseSel < #options and state.pauseSel + 1 or 1; Sfx.play("menu")
   elseif b == "b" or b == "start" then state.mode = "play"
   elseif b == "a" then
     local id = options[state.pauseSel][1]
@@ -280,6 +286,11 @@ function handlers.pause(b)
     elseif id == "minimap" then
       Settings.values.minimap = not Settings.values.minimap
       Settings.save()
+    elseif id == "volume" then
+      Sfx.setLevel(Sfx.nextLevel(Sfx.level))
+      Settings.values.volume = Sfx.level
+      Settings.save()
+      Sfx.play("menu")
     elseif id == "help" then state.helpReturn = "pause"; state.mode = "help"
     elseif id == "log" then state.mode = "log"
     elseif id == "title" then saveRun(); toTitle()
@@ -320,6 +331,7 @@ function love.update(dt)
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
   end
   Render.update(dt, (state.mode ~= "title") and g or nil)
+  Sfx.update((state.mode ~= "title") and g or nil)
 end
 
 function love.draw()
