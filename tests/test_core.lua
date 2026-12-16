@@ -153,7 +153,7 @@ function t.killing_grants_xp_and_first_blood()
   local m = Entities.monster(Entities.byId.giant_rat, p.x + d[1], p.y + d[2], 1)
   m.hp = 1
   g.monsters = { m }
-  p.acc = 50 -- guarantee the hit
+  p.buffs.test = { stat = "accuracy", amount = 50, turns = 99 } -- guarantee the hit
   assert(g:playerAction({ type = "move", dx = d[1], dy = d[2] }))
   eq(#g.monsters, 0, "rat removed")
   eq(g.stats.kills, 1)
@@ -545,7 +545,7 @@ function t.sealed_hatch_blocks_descending_and_opens_on_boss_kill()
   eq(g:playerAction({ type = "interact" }), false, "sealed interact costs no turn")
   eq(g.depth, 3, "still on floor 3")
   b.hp = 1
-  g.player.acc = 50
+  g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
   g:attack(g.player, b)
   eq(b.hp <= 0, true)
   eq(g.stairsSealed, false, "hatch open")
@@ -684,7 +684,7 @@ function t.archer_shoots_from_range_then_reloads()
   local m = Entities.monster(Entities.byId.skeleton_archer, 6, 3, 5)
   m.awake = true
   g.monsters = { m }
-  g.player.eva = -50            -- make sure the shots land
+  g.player.buffs.test = { stat = "evasion", amount = -50, turns = 99 }   -- make sure the shots land
   local hp = g.player.hp
   g:monsterAct(m)
   assert(g.player.hp < hp, "first arrow hits from three tiles")
