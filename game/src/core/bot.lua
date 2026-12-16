@@ -12,6 +12,7 @@
 -- Both are the yardstick for balance (see CLAUDE.md). Pure Lua, no LOVE.
 
 local Map = require("src.core.map")
+local Items = require("src.core.items")
 local T = Map.T
 local DIRS = Map.DIRS
 
@@ -36,7 +37,7 @@ end
 
 local function weaponScore(it)
   if not it then return 0 end
-  return it.def.dmg[1] + it.def.dmg[2] + (it.def.acc or 0)
+  return it.def.dmg[1] + it.def.dmg[2] + (Items.statsOf(it).accuracy or 0)
 end
 
 -- Breadth-first search from the player. pred(x, y) marks a goal.
@@ -116,10 +117,10 @@ end
 
 function Bot.equipUpgrade(game)
   local p, inv = game.player, game.player.inventory
-  local i = findItem(inv, function(it) return it.def.kind == "weapon" and weaponScore(it) > weaponScore(p.weapon) end)
+  local i = findItem(inv, function(it) return it.def.slot == "weapon" and weaponScore(it) > weaponScore(p.weapon) end)
   if i then return i end
-  local cur = p.armor and p.armor.def.armor or 0
-  return findItem(inv, function(it) return it.def.kind == "armor" and it.def.armor > cur end)
+  local cur = Items.statsOf(p.armor).defence or 0
+  return findItem(inv, function(it) return it.def.slot == "armor" and (Items.statsOf(it).defence or 0) > cur end)
 end
 
 ---------------------------------------------------------------------------
@@ -176,15 +177,11 @@ end
 -- clever bot
 ---------------------------------------------------------------------------
 
-local function hitChance(acc, eva)
-  return math.max(0.35, math.min(0.97, 0.85 + 0.05 * (acc - eva)))
-end
-
 -- Expected damage per player attack against m.
 local function playerDpa(game, m)
   local lo, hi = game:damageRange(game.player)
-  local avg = (lo + hi) / 2 * 1.08 - (m.armor or 0) / 2
-  return math.max(1, avg) * hitChance(game:accuracyOf(game.player), m.eva or 0)
+  local avg = (lo + hi) / 2 * ((100 + game:stat("crit")) / 100) - game:armorOf(m) / 2
+  return math.max(1, avg) * game:hitChance(game.player, m)
 end
 
 -- Expected damage m deals to the player per player turn.
@@ -201,7 +198,7 @@ local function monsterDpt(game, m)
     local ravg = (m.rangedDmg[1] + m.rangedDmg[2]) / 2 * 1.05 - armor
     dpt = math.max(dpt, math.max(1, ravg) * actions / r.reload)
   end
-  return dpt * hitChance(m.acc or 0, p.eva or 0)
+  return dpt * game:hitChance(m, p)
 end
 
 -- A visible shooter that can hit us from where it stands (it won't walk up to be hit).

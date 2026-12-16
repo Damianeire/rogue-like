@@ -348,11 +348,92 @@ function Game:occupancy()
   return occ
 end
 
+---------------------------------------------------------------------------
+-- hero stats
+---------------------------------------------------------------------------
+
+-- Equipment slots, in the order the pack lists them.
+Game.SLOTS = { "weapon", "armor" }
+Game.SLOT_LABELS = { weapon = "Weapon", armor = "Armour" }
+
+-- The hero's stat line. Attack adds to weapon damage, Defence soaks 0..N of each hit, Accuracy and
+-- Evasion each move hit chance 5% a point, Crit is a percentage, Max HP is Max HP.
+Game.STATS = { "attack", "defence", "accuracy", "evasion", "crit", "maxHp" }
+Game.STAT_LABELS = {
+  attack = "Attack", defence = "Defence", accuracy = "Accuracy", evasion = "Evasion",
+  crit = "Crit", maxHp = "Max HP",
+}
+Game.HERO_BASE = { attack = 0, defence = 0, accuracy = 0, evasion = 0, crit = 8, maxHp = 20 }
+Game.MONSTER_CRIT = 5
+
+-- What levelling adds: +1 Attack every second level, +5 Max HP a level.
+local function levelBonus(name, level)
+  if name == "attack" then return math.floor((level - 1) / 2) end
+  if name == "maxHp" then return 5 * (level - 1) end
+  return 0
+end
+
+-- One stat for e (the player by default): base + level + every equipped item + buffs.
+-- Monsters carry theirs as plain fields.
+function Game:stat(name, e)
+  e = e or self.player
+  if e.kind ~= "player" then
+    if name == "attack" then return e.bonusDmg or 0 end
+    if name == "defence" then return e.armor or 0 end
+    if name == "accuracy" then return e.acc or 0 end
+    if name == "evasion" then return e.eva or 0 end
+    if name == "crit" then return Game.MONSTER_CRIT end
+    if name == "maxHp" then return e.maxHp end
+    return 0
+  end
+  local v = (e.base or Game.HERO_BASE)[name] or 0
+  v = v + levelBonus(name, e.level)
+  for _, slot in ipairs(Game.SLOTS) do
+    local it = e[slot]
+    if it then v = v + (Items.statsOf(it)[name] or 0) end
+  end
+  for key, b in pairs(e.buffs) do
+    -- saves from before v0.10 have a courage buff without a stat name
+    if (b.stat or (key == "courage" and "attack")) == name then v = v + b.amount end
+  end
+  return v
+end
+
+-- Re-derive the cached p.maxHp after gear, level or buffs change. With gainHp a higher maximum
+-- also raises current HP by the same amount (putting on gear); HP never ends above the maximum.
+function Game:refreshStats(gainHp)
+  local p = self.player
+  local new = self:stat("maxHp")
+  if gainHp and new > p.maxHp then p.hp = p.hp + (new - p.maxHp) end
+  p.maxHp = new
+  if p.hp > new then p.hp = new end
+end
+
+-- Every stat plus the damage range, in out (or a new table). For the character sheet.
+function Game:statSheet(out)
+  out = out or {}
+  for _, name in ipairs(Game.STATS) do out[name] = self:stat(name) end
+  out.dmgLo, out.dmgHi = self:damageRange(self.player)
+  return out
+end
+
+-- The sheet as it would be with item equipped in place of whatever is in its slot, or nil if the
+-- item isn't gear. Nothing changes.
+function Game:previewEquip(item, out)
+  local slot = item and item.def.slot
+  if not slot then return nil end
+  local p = self.player
+  local worn = p[slot]
+  p[slot] = item
+  out = self:statSheet(out)
+  p[slot] = worn
+  return out
+end
+
 function Game:damageRange(e)
   if e.kind == "player" then
     local w = e.weapon and e.weapon.def.dmg or { 1, 2 }
-    local bonus = math.floor((e.level - 1) / 2)
-    if e.buffs.courage then bonus = bonus + e.buffs.courage.amount end
+    local bonus = self:stat("attack", e)
     return w[1] + bonus, w[2] + bonus
   end
   local b = e.bonusDmg or 0
@@ -360,14 +441,14 @@ function Game:damageRange(e)
   return dmg[1] + b, dmg[2] + b
 end
 
-function Game:armorOf(e)
-  if e.kind == "player" then return e.armor and e.armor.def.armor or 0 end
-  return e.armor or 0
-end
+function Game:armorOf(e) return self:stat("defence", e) end
+function Game:accuracyOf(e) return self:stat("accuracy", e) end
+function Game:evasionOf(e) return self:stat("evasion", e) end
 
-function Game:accuracyOf(e)
-  if e.kind == "player" then return e.acc + (e.weapon and e.weapon.def.acc or 0) end
-  return e.acc or 0
+-- Chance that a hits d, 35% to 97%.
+function Game:hitChance(a, d)
+  local c = 0.85 + 0.05 * (self:stat("accuracy", a) - self:stat("evasion", d))
+  return math.max(0.35, math.min(0.97, c))
 end
 
 function Game:turnsLeftOnFloor()
@@ -521,11 +602,12 @@ function Game:useItem(index)
   if not entry then return false end
   local d = entry.def
 
-  if d.kind == "weapon" or d.kind == "armor" then
-    local slot = d.kind == "weapon" and "weapon" or "armor"
+  if d.slot then
+    local slot = d.slot
     local it = self:takeFromInventory(index)
     if p[slot] then self:addToInventory(p[slot]) end
     p[slot] = it
+    self:refreshStats(true)
     self:message((slot == "weapon" and "You wield the " or "You put on the ") .. it.name .. ".", "good")
     self:emit("equip", { item = it })
     return true
@@ -545,7 +627,7 @@ function Game:useItem(index)
     self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
     self:message(("You drink the %s. +%d HP."):format(it.name, p.hp - before), "good")
   elseif d.effect == "buff_dmg" then
-    p.buffs.courage = { turns = d.turns, amount = d.amount, endText = "Your courage wears off. Back to normal amounts of terror." }
+    p.buffs.courage = { stat = "attack", turns = d.turns, amount = d.amount, endText = "Your courage wears off. Back to normal amounts of terror." }
     self:message("A Draught of Courage! You feel dangerously heroic.", "good")
   elseif d.effect == "teleport" then
     self:teleportPlayer()
@@ -622,6 +704,7 @@ function Game:endPlayerTurn()
     b.turns = b.turns - 1
     if b.turns <= 0 then
       p.buffs[name] = nil
+      self:refreshStats()
       self:message(b.endText or "An effect wears off.", "info")
     end
   end
@@ -930,8 +1013,7 @@ end
 
 function Game:attack(a, d)
   local rng, p = self.rng, self.player
-  local hitChance = 0.85 + 0.05 * (self:accuracyOf(a) - (d.eva or 0))
-  hitChance = math.max(0.35, math.min(0.97, hitChance))
+  local hitChance = self:hitChance(a, d)
   local byPlayer = (a == p)
 
   if not rng:chance(hitChance) then
@@ -946,7 +1028,7 @@ function Game:attack(a, d)
 
   local lo, hi = self:damageRange(a)
   local dmg = rng:int(lo, hi)
-  local crit = rng:chance(byPlayer and 0.08 or 0.05)
+  local crit = rng:chance(self:stat("crit", a) / 100)
   if crit then dmg = dmg * 2 end
   local armor = self:armorOf(d)
   if armor > 0 then dmg = dmg - rng:int(0, armor) end
@@ -1004,7 +1086,7 @@ function Game:gainXp(n)
     p.xp = p.xp - p.xpNext
     p.level = p.level + 1
     p.xpNext = math.floor(p.xpNext * 1.45 + 4)
-    p.maxHp = p.maxHp + 5
+    self:refreshStats()
     p.hp = math.min(p.maxHp, p.hp + math.ceil(p.maxHp * 0.3))
     self:message("You reach level " .. p.level .. "!", "good")
     self:emit("level_up", { level = p.level })

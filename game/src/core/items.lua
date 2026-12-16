@@ -24,34 +24,36 @@ Items.defs = {
 
   -- weapons
   cudgel = {
-    name = "Cudgel", sprite = "club", kind = "weapon", dmg = { 1, 4 }, acc = 0,
+    name = "Cudgel", sprite = "club", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {},
     desc = "A stick with ambitions. Damage 1-4.", weight = 0, minDepth = 99,
   },
   short_sword = {
-    name = "Short Sword", sprite = "sword", kind = "weapon", dmg = { 2, 6 }, acc = 0,
+    name = "Short Sword", sprite = "sword", kind = "weapon", slot = "weapon", dmg = { 2, 6 }, stats = {},
     desc = "Pointy end goes in the monster. Damage 2-6.", weight = 4, minDepth = 1,
   },
   flanged_mace = {
-    name = "Flanged Mace", sprite = "mace", kind = "weapon", dmg = { 3, 7 }, acc = 1,
-    desc = "For when subtlety has failed. Damage 3-7.", weight = 3, minDepth = 3,
+    name = "Flanged Mace", sprite = "mace", kind = "weapon", slot = "weapon", dmg = { 3, 7 },
+    stats = { accuracy = 1 },
+    desc = "For when subtlety has failed. Damage 3-7, Accuracy +1.", weight = 3, minDepth = 3,
   },
   battle_axe = {
-    name = "Battle Axe", sprite = "axe", kind = "weapon", dmg = { 4, 10 }, acc = -1,
-    desc = "Heavy, honest, final. Damage 4-10.", weight = 2, minDepth = 5,
+    name = "Battle Axe", sprite = "axe", kind = "weapon", slot = "weapon", dmg = { 4, 10 },
+    stats = { accuracy = -1 },
+    desc = "Heavy, honest, final. Damage 4-10, Accuracy -1.", weight = 2, minDepth = 5,
   },
 
   -- armour
   jerkin = {
-    name = "Padded Jerkin", sprite = "jerkin", kind = "armor", armor = 1,
-    desc = "Quilted optimism. Armour 1.", weight = 4, minDepth = 1,
+    name = "Padded Jerkin", sprite = "jerkin", kind = "armor", slot = "armor", stats = { defence = 1 },
+    desc = "Quilted optimism. Defence +1.", weight = 4, minDepth = 1,
   },
   leather = {
-    name = "Leather Armour", sprite = "leather", kind = "armor", armor = 2,
-    desc = "Smells of cow. Stops a goblin. Armour 2.", weight = 3, minDepth = 2,
+    name = "Leather Armour", sprite = "leather", kind = "armor", slot = "armor", stats = { defence = 2 },
+    desc = "Smells of cow. Stops a goblin. Defence +2.", weight = 3, minDepth = 2,
   },
   chainmail = {
-    name = "Chain Mail", sprite = "chainmail", kind = "armor", armor = 4,
-    desc = "Thirty thousand tiny rings of confidence. Armour 4.", weight = 1, minDepth = 5,
+    name = "Chain Mail", sprite = "chainmail", kind = "armor", slot = "armor", stats = { defence = 4 },
+    desc = "Thirty thousand tiny rings of confidence. Defence +4.", weight = 1, minDepth = 5,
   },
 
   -- treasure chests (rewarded for feats, occasionally found)
@@ -68,6 +70,16 @@ Items.defs = {
     desc = "Someone important likes you. Three items, including better gear.", weight = 0, minDepth = 99,
   },
 }
+
+-- Equipment: `slot` says where it is worn and `stats` what it adds to the hero's stat line
+-- (keys from Game.STATS: attack, defence, accuracy, evasion, crit, maxHp). A weapon's `dmg` is its
+-- base damage range, before the hero's Attack is added.
+local NO_STATS = {}
+
+-- What an item adds to the hero's stats (an empty table for anything that isn't gear).
+function Items.statsOf(item)
+  return item and item.def.stats or NO_STATS
+end
 
 Items.tierName = { bronze = "Wooden", silver = "Iron", gold = "Gilded" }
 
@@ -90,7 +102,7 @@ function Items.random(rng, depth, category)
   local pool = {}
   for _, id in ipairs(Items.ids) do
     local d = Items.defs[id]
-    local isEquip = d.kind == "weapon" or d.kind == "armor"
+    local isEquip = d.slot ~= nil
     local ok = d.weight > 0 and d.minDepth <= depth
     if category == "equipment" then ok = ok and isEquip end
     if category == "consumable" then ok = ok and not isEquip end

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Render one frame of the game headlessly and save it as a PNG.
-# Usage: tools/screenshot.sh OUT.png [MODE] [AUTOPLAY_TURNS] [SEED] [extra game args, e.g. --reveal]
+# Usage: tools/screenshot.sh OUT.png [MODE] [AUTOPLAY_TURNS] [SEED] [extra game args, e.g. --reveal, --sel N]
 #   MODE: title | play | inventory | pause | help | log | gameover   (default play)
 # Needs: love (11.x) and xvfb-run.  apt-get install -y love xvfb
 set -e

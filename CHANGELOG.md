@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.10.0 (2026-12-16)
+- The hero has a proper stat line: Attack, Defence, Accuracy, Evasion, Crit and Max HP.
+- The pack screen shows it under the item details. Pick any weapon or armour and the sheet shows
+  what equipping it would change: green for better, red for worse, and the new damage range.
+- Gear now lists its stats by name (Chain Mail is "Defence +4", the Mace "Accuracy +1"), in the pack
+  and in examine mode. Groundwork for helmets, shields, rings and amulets next.
+- Try it: open the pack (X) and scroll over a weapon you aren't holding.
+Sim: unchanged, the numbers behind every fight are the same as before (seeds 1 to 200: clever 77%, dumb 1%).
+
 ## v0.9.0 (2026-12-15)
 - Examine mode: press L1 to look at the nearest monster or item in view. L1 or the D-pad cycles
   through everything you can see, B goes back. No turn passes while you look.

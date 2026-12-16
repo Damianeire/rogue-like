@@ -7,6 +7,7 @@ local Map = require("src.core.map")
 local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
+local Game = require("src.core.game")
 
 local T = Map.T
 local R = {}
@@ -643,13 +644,87 @@ end
 -- overlays
 ---------------------------------------------------------------------------
 
+local STAT_SHORT = { attack = "Atk", defence = "Def", accuracy = "Acc", evasion = "Eva", crit = "Crit", maxHp = "HP" }
+
+-- An item's stats as "Def +2, Acc +1" (long: "Defence +2, Accuracy +1"), or "" if it has none.
+local function statBits(d, long)
+  local parts = {}
+  for _, name in ipairs(Game.STATS) do
+    local v = d.stats and d.stats[name]
+    if v and v ~= 0 then
+      local label = long and Game.STAT_LABELS[name] or STAT_SHORT[name]
+      parts[#parts + 1] = ("%s %+d%s"):format(label, v, name == "crit" and "%" or "")
+    end
+  end
+  return table.concat(parts, ", ")
+end
+R.statBits = statBits
+
 local function itemLine(it)
   local d = it.def
   local name = it.name
-  if d.kind == "weapon" then name = ("%s  (%d-%d)"):format(name, d.dmg[1], d.dmg[2])
-  elseif d.kind == "armor" then name = ("%s  (armour %d)"):format(name, d.armor) end
+  local bits = statBits(d)
+  if d.dmg then bits = ("%d-%d"):format(d.dmg[1], d.dmg[2]) .. (bits ~= "" and (", " .. bits) or "") end
+  if bits ~= "" then name = ("%s  (%s)"):format(name, bits) end
   if (it.count or 1) > 1 then name = name .. "   x" .. it.count end
   return name
+end
+
+-- The character sheet: every stat, and when `it` is gear, what equipping it would change
+-- (green for better, red for worse). Tables reused so the pack screen allocates little per frame.
+local sheetNow, sheetNew = {}, {}
+local SHEET_ROWS = { { "attack", "defence" }, { "accuracy", "evasion" }, { "crit", "maxHp" } }
+
+local function statValue(name, v)
+  if name == "crit" then return v .. "%" end
+  return tostring(v)
+end
+
+local function deltaText(d, suffix)
+  if d == 0 then return nil end
+  return ("%+d%s"):format(d, suffix or ""), d > 0 and "l" or "R"
+end
+
+function R.drawCharacterSheet(game, it, x, y, w)
+  local p = game.player
+  local now = game:statSheet(sheetNow)
+  local new = it and game:previewEquip(it, sheetNew)
+  love.graphics.setColor(col("g"))
+  love.graphics.rectangle("fill", x, y, w, 2)
+  shadowText(("HERO   Level %d   %d/%d xp"):format(p.level, p.xp, p.xpNext), R.font.body, x, y + 12, w, "left", "y")
+  local font = R.font.body
+  love.graphics.setFont(font)
+  local rowH = 30
+  local ry = y + 48
+  -- damage across the whole row, with the new range if it changes
+  love.graphics.setColor(col("G"))
+  love.graphics.print("Damage", x, ry)
+  love.graphics.setColor(col("w"))
+  local dmg = ("%d-%d"):format(now.dmgLo, now.dmgHi)
+  love.graphics.printf(dmg, x, ry, 150, "right")
+  if new and (new.dmgLo ~= now.dmgLo or new.dmgHi ~= now.dmgHi) then
+    local better = (new.dmgLo + new.dmgHi) - (now.dmgLo + now.dmgHi)
+    love.graphics.setColor(col(better >= 0 and "l" or "R"))
+    love.graphics.print(("> %d-%d"):format(new.dmgLo, new.dmgHi), x + 160, ry)
+  end
+  for _, pair in ipairs(SHEET_ROWS) do
+    ry = ry + rowH
+    for c, name in ipairs(pair) do
+      local cx = x + (c - 1) * (w / 2 + 6)
+      love.graphics.setColor(col("G"))
+      love.graphics.print(Game.STAT_LABELS[name], cx, ry)
+      love.graphics.setColor(col("w"))
+      love.graphics.printf(statValue(name, now[name]), cx, ry, 150, "right")
+      if new then
+        local text, c2 = deltaText(new[name] - now[name], name == "crit" and "%" or nil)
+        if text then
+          love.graphics.setColor(col(c2))
+          love.graphics.print(text, cx + 160, ry)
+        end
+      end
+    end
+  end
+  return ry + rowH
 end
 
 R.INV_ROWS = 10
@@ -718,13 +793,11 @@ function R.drawInventory(game, sel, labels)
     love.graphics.printf(desc, dx, listY + 100, 400, "left")
   end
 
-  -- stats box
-  local lo, hi = game:damageRange(p)
-  love.graphics.setFont(R.font.small)
+  -- character sheet, with what the selected item would change
+  local after = R.drawCharacterSheet(game, it, dx, y + 300, 410)
+  love.graphics.setFont(R.font.body)
   love.graphics.setColor(col("g"))
-  local sy = y + h - 150
-  love.graphics.print(("Damage %d-%d    Armour %d    Level %d (%d/%d xp)"):format(lo, hi, game:armorOf(p), p.level, p.xp, p.xpNext), dx, sy)
-  love.graphics.print(("Kills %d    Turn %d    Feats %d/%d"):format(game.stats.kills, game.turn, #game.achievements.order, #Achievements.defs), dx, sy + 24)
+  love.graphics.print(("Kills %d   Turn %d   Feats %d/%d"):format(game.stats.kills, game.turn, #game.achievements.order, #Achievements.defs), dx, after + 6)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
@@ -928,8 +1001,11 @@ function R.drawExamine(game, target, labels, count)
     add(e.def.desc or "", "C", nil, 10)
   else
     local d = e.def
-    if d.kind == "weapon" then add(("Weapon: damage %d-%d"):format(d.dmg[1], d.dmg[2]), "y")
-    elseif d.kind == "armor" then add(("Armour: soaks up to %d damage a hit"):format(d.armor), "y")
+    local bits = statBits(d, true)
+    if d.slot == "weapon" then
+      add(("Weapon: damage %d-%d"):format(d.dmg[1], d.dmg[2]) .. (bits ~= "" and (", " .. bits) or ""), "y")
+    elseif d.slot then
+      add((Game.SLOT_LABELS[d.slot] or "Gear") .. ": " .. (bits ~= "" and bits or "no stats"), "y")
     else add("Walk over it to pick it up.", "G", R.font.small) end
     add(d.desc or "", "C", nil, 10)
   end

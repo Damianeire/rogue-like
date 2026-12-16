@@ -15,13 +15,12 @@ Examine.LEVELS = {
 }
 
 local function hitChance(game, a, d)
-  local c = 0.85 + 0.05 * (game:accuracyOf(a) - (d.eva or 0))
-  return math.max(0.35, math.min(0.97, c))
+  return game:hitChance(a, d)
 end
 
 -- Expected damage of one attack from a on d (crits double 5-8% of hits; armour soaks 0..armor).
 local function perAttack(game, a, d, lo, hi)
-  local crit = (a.kind == "player") and 0.08 or 0.05
+  local crit = game:stat("crit", a) / 100
   local avg = (lo + hi) / 2 * (1 + crit) - game:armorOf(d) / 2
   return hitChance(game, a, d) * math.max(1, avg)
 end

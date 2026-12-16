@@ -8,6 +8,7 @@
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
 --   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
 --   --saved           with --mode title: pretend the autoplayed run is saved (shows Continue)
+--   --sel N           with --mode inventory: select pack row N
 --   (mode "examine" opens examine mode on the nearest thing in view)
 
 local Game = require("src.core.game")
@@ -97,6 +98,7 @@ local function parseArgs(args)
     elseif a == "--reveal" then opts.reveal = true
     elseif a == "--floor" then opts.floor = tonumber(args[i + 1]); i = i + 1
     elseif a == "--saved" then opts.saved = true
+    elseif a == "--sel" then opts.sel = tonumber(args[i + 1]); i = i + 1
     end
     i = i + 1
   end
@@ -139,6 +141,7 @@ function love.load(args)
     g.popups = {}
     state.mode = g.dead and "gameover" or opts.mode
     if state.mode == "help" then state.helpReturn = "play" end
+    if opts.sel then state.invSel = math.max(1, math.min(opts.sel, #g.player.inventory)) end
     if state.mode == "examine" then
       state.mode = "play"
       startExamine(g)

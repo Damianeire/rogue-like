@@ -214,7 +214,6 @@ function Entities.player()
     x = 1, y = 1,
     hp = 20, maxHp = 20,
     level = 1, xp = 0, xpNext = 10,
-    acc = 0, eva = 0,
     inventory = {},
     weapon = nil,
     armor = nil,

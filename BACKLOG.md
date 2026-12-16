@@ -9,7 +9,11 @@ Do these first, in this order, ahead of everything else. Each one makes the hero
 the floors longer, so each night ends with both bots re-measured (200+ seeds) and re-tuned
 through the monsters if needed (clever ~80%, dumb under 10%). Never by cutting healing or the torch.
 
-- [ ] **Hero stats.** Give the hero a proper stat line that gear and levels can raise:
+- [x] **Hero stats.** (v0.10.0: `Game:stat(name, e)` in game.lua, items carry `slot` and `stats`;
+  `Game.SLOTS` lists the slots so new ones only need adding there. Max HP is cached in `p.maxHp` and
+  re-derived by `Game:refreshStats`; gear that raises it also raises current HP. Sheet sits under the
+  item details on the pack screen. Sim bit-identical to v0.9.0. The "Wielding/Wearing" lines at the
+  top of the pack are still 16px: replace them with a slot list in the next item.) Give the hero a proper stat line that gear and levels can raise:
   Attack (damage bonus), Defence (armour), Accuracy, Evasion, Crit chance (%) and Max HP.
   Core: one `Game:stat(name)` that sums base + level + every equipped item + buffs, used by
   combat everywhere (replace the scattered `damageRange` / `armorOf` / `accuracyOf` maths;
