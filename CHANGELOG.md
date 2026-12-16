@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.11.0 (2026-12-16)
+- Four new gear slots: Helmet, Shield, Ring and Amulet, with three things to find for each
+  (Leather Cap, Iron Helm, Horned Helm; Buckler, Kite Shield, Tower Shield; Rings of Precision and
+  Spite, Eel-skin Ring; Amulet of Vigour, Wolf-tooth Charm, Heartwood Amulet). Each has its own sprite.
+- The pack screen shows what you're wearing in all six slots across the top. Empty slots are dim;
+  the slot the selected item would go in lights up, with "Replaces your ..." underneath.
+- Most floors now have one extra piece of gear lying about. Tonics are exactly as common as before.
+- Monsters were re-tuned to match a better-dressed hero: they grow tougher faster as you go deeper.
+- Try it: pick up anything shaped like a hat or a ring, open the pack, watch the stat sheet change.
+Sim: clever bot reaches floor 10 in 80.7% (seeds 1 to 600: 75%, 86%, 82% per 200), dumb bot 0%
+with 60% of its deaths on floors 3 to 6. Clever deaths before floor 10 now bunch on floor 9 (queued).
+
 ## v0.10.0 (2026-12-16)
 - The hero has a proper stat line: Attack, Defence, Accuracy, Evasion, Crit and Max HP.
 - The pack screen shows it under the item details. Pick any weapon or armour and the sheet shows

@@ -35,11 +35,6 @@ local function isEffect(effect)
   return function(it) return it.def.effect == effect end
 end
 
-local function weaponScore(it)
-  if not it then return 0 end
-  return it.def.dmg[1] + it.def.dmg[2] + (Items.statsOf(it).accuracy or 0)
-end
-
 -- Breadth-first search from the player. pred(x, y) marks a goal.
 -- Walks only on tiles the player has seen unless omniscient is true.
 -- Tiles in occ (idx -> true) are goals-only, never walked through.
@@ -115,12 +110,27 @@ local function stepTo(step)
   return { type = "move", dx = step[1], dy = step[2] }
 end
 
+-- How good a character sheet is, as one number. Damage counts per point of its range (so +1
+-- Attack is worth 2), Accuracy 1, Defence and Evasion 2 (each roughly halves a point of every
+-- hit), Crit and Max HP a little. Only used to compare gear for the same slot.
+function Bot.sheetValue(s)
+  return s.dmgLo + s.dmgHi + s.accuracy + 2 * s.defence + 2 * s.evasion + 0.3 * s.crit + 0.3 * s.maxHp
+end
+
+local sheetNow, sheetTry = {}, {}
+
+-- Inventory index of the best gear upgrade over what is worn, or nil.
 function Bot.equipUpgrade(game)
-  local p, inv = game.player, game.player.inventory
-  local i = findItem(inv, function(it) return it.def.slot == "weapon" and weaponScore(it) > weaponScore(p.weapon) end)
-  if i then return i end
-  local cur = Items.statsOf(p.armor).defence or 0
-  return findItem(inv, function(it) return it.def.slot == "armor" and (Items.statsOf(it).defence or 0) > cur end)
+  local inv = game.player.inventory
+  local base = Bot.sheetValue(game:statSheet(sheetNow))
+  local best, bestGain = nil, 0.01
+  for i, entry in ipairs(inv) do
+    if entry.def.slot then
+      local gain = Bot.sheetValue(game:previewEquip(entry, sheetTry)) - base
+      if gain > bestGain then best, bestGain = i, gain end
+    end
+  end
+  return best
 end
 
 ---------------------------------------------------------------------------

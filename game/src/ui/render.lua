@@ -737,6 +737,33 @@ function R.inventoryScroll(sel, n)
   return math.min(first, n - rows + 1)
 end
 
+-- What each slot shows when nothing is worn there, as a dim outline.
+local SLOT_GHOST = {
+  weapon = "sword", armor = "jerkin", helmet = "cap", shield = "buckler", ring = "ring_blue", amulet = "amulet_red",
+}
+
+-- One box per equipment slot with what is worn there; the slot `hot` (the selected item's) is lit.
+function R.drawSlots(game, x, y, hot)
+  local p = game.player
+  for i, slot in ipairs(Game.SLOTS) do
+    local bx = x + (i - 1) * 68
+    love.graphics.setColor(col("b", 0.6))
+    love.graphics.rectangle("fill", bx, y, 56, 56, 4, 4)
+    love.graphics.setLineWidth(slot == hot and 3 or 1)
+    love.graphics.setColor(col(slot == hot and "y" or "g"))
+    love.graphics.rectangle("line", bx, y, 56, 56, 4, 4)
+    love.graphics.setLineWidth(1)
+    local worn = p[slot]
+    if worn then
+      love.graphics.setColor(1, 1, 1)
+      sprite(worn.sprite, bx + 4, y + 4, 3)
+    else
+      love.graphics.setColor(0.25, 0.3, 0.45, 0.5)
+      sprite(SLOT_GHOST[slot], bx + 4, y + 4, 3)
+    end
+  end
+end
+
 function R.drawInventory(game, sel, labels)
   local p = game.player
   local inv = p.inventory
@@ -745,10 +772,8 @@ function R.drawInventory(game, sel, labels)
   local total = game:inventoryCount()
   shadowText(("PACK   %d item%s"):format(total, total == 1 and "" or "s"), R.font.med, x + 24, y + 16, 500, "left", "w")
 
-  love.graphics.setFont(R.font.small)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("Wielding: " .. (p.weapon and itemLine(p.weapon) or "your fists"), x + 560, y + 20)
-  love.graphics.print("Wearing: " .. (p.armor and itemLine(p.armor) or "nothing protective"), x + 560, y + 42)
+  local cur = inv[sel]
+  R.drawSlots(game, x + 570, y + 14, cur and cur.def.slot)
 
   local listY = y + 76
   if #inv == 0 then
@@ -784,13 +809,26 @@ function R.drawInventory(game, sel, labels)
   if it then
     love.graphics.setColor(1, 1, 1)
     sprite(it.sprite, dx, listY, 5)
+    if (it.count or 1) > 1 then
+      shadowText("x" .. it.count, R.font.body, dx, listY + 62, 80, "right", "w")
+    end
     love.graphics.setFont(R.font.med)
     love.graphics.printf(it.name, dx + 96, listY + 22, 330, "left")
     love.graphics.setFont(R.font.body)
+    local descY = listY + 100
+    local slot = it.def.slot
+    if slot then
+      local worn = p[slot]
+      love.graphics.setColor(col("y"))
+      local note
+      if not worn then note = "Goes in your empty " .. Game.SLOT_LABELS[slot]:lower() .. " slot."
+      elseif worn.def == it.def then note = "The same as the one you have on."
+      else note = "Replaces your " .. worn.name .. "." end
+      love.graphics.print(note, dx, descY)
+      descY = descY + 32
+    end
     love.graphics.setColor(col("G"))
-    local desc = it.def.desc
-    if (it.count or 1) > 1 then desc = desc .. "\n\nYou have " .. it.count .. "." end
-    love.graphics.printf(desc, dx, listY + 100, 400, "left")
+    love.graphics.printf(it.def.desc, dx, descY, 400, "left")
   end
 
   -- character sheet, with what the selected item would change

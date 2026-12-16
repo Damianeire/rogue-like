@@ -20,11 +20,22 @@ through the monsters if needed (clever ~80%, dumb under 10%). Never by cutting h
   same numbers as today when nothing new is equipped, so balance doesn't move). Character
   sheet on the pack screen's right-hand panel (or its own tab with L1/R1) listing every stat,
   with green/red "+1"/"-1" next to an item's stats when it would change them. Unit tests.
-- [ ] **More gear, part 1: new slots.** Add Helmet, Shield, Ring and Amulet slots alongside
+- [x] **More gear, part 1: new slots.** (v0.11.0: 12 items, 3 per slot. A mixed item roll keeps the
+  v0.9 gear share (`Items.GEAR_SHARE`) so tonics are as common as ever; instead each floor has a 60%
+  chance of one extra piece of gear (`Game.EXTRA_GEAR`). Bots score gear with `Bot.sheetValue`.
+  Measured: the slots alone took clever from 77% to 97% (helmet+shield +14, ring+amulet +11, extra
+  weapons/armour +4); the clever bot fills about 5 of 6 slots by floor 4. Re-tuned hpGrowth 0.06 -> 0.13,
+  dmgEvery 5 -> 2: clever 80.7% over seeds 1-600 (75 / 86 / 82 per 200), dumb 0%, 60% of its deaths
+  on floors 3 to 6. `tests/sim.lua --noslot a,b --extragear N` for gear experiments.) Add Helmet, Shield, Ring and Amulet slots alongside
   weapon and armour. Two or three items per slot with different stat mixes (e.g. Iron Helm
   +1 Defence; Buckler +1 Defence +1 Evasion; Ring of Precision +2 Accuracy; Amulet of
   Vigour +8 Max HP). 16x16 sprites for each. Pack shows what's worn in every slot; equipping
   swaps per slot. Both bots equip upgrades sensibly (score by stat totals). Re-tune.
+- [ ] **Spread the clever bot's death curve again.** Since v0.11 its deaths before floor 10 bunch on
+  floor 9 (about 62%, floor 8 30%; v0.5.1 had floor 9 at 42%). Steeper per-floor growth (hpGrowth 0.13,
+  dmgEvery 2) makes each floor harder than the last. Try flatter growth with tougher monsters on their
+  first floors (base stats of trolls, wisps, golems), keeping clever ~80% and dumb under 10%. Can be
+  done alongside part 2, which will move the numbers again anyway.
 - [ ] **More gear, part 2: more and better items.** Widen each weapon/armour line (e.g. Dagger
   fast-but-light, Spear, Warhammer, Longsword; Scale Mail, Plate) gated by depth, plus
   quality tiers ("Rusty", plain, "Fine", "Masterwork") that shift stats by -1/0/+1/+2 and show

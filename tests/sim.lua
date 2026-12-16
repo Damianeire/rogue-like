@@ -5,6 +5,8 @@
 --   luajit tests/sim.lua [games=100] [maxTurns=8000] [firstSeed=1] [--bot dumb|clever|both]
 --                        [--depth 15] [--quiet] [--tune key=value,key=value]
 -- --tune overrides Entities.TUNING for balance experiments, e.g. --tune hpGrowth=0.1,packChance=0.2
+-- --noslot helmet,ring  takes the gear for those slots out of the game (for measuring gear power)
+-- --extragear 0.3       overrides Game.EXTRA_GEAR (chance of a bonus piece of gear per floor)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -41,6 +43,15 @@ if type(flags.tune) == "string" then
     Entities.TUNING[k] = tonumber(v)
   end
 end
+if type(flags.noslot) == "string" then
+  local Items = require("src.core.items")
+  for slot in flags.noslot:gmatch("[%w_]+") do
+    for _, id in ipairs(Items.ids) do
+      if Items.defs[id].slot == slot then Items.defs[id].weight = 0 end
+    end
+  end
+end
+if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
   assert(b == "dumb" or b == "clever", "unknown bot '" .. tostring(b) .. "' (dumb | clever | both)")

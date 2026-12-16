@@ -3,6 +3,8 @@
 local Game = require("src.core.game")
 local Entities = require("src.core.entities")
 local Items = require("src.core.items")
+local RNG = require("src.core.rng")
+local Bot = require("src.core.bot")
 
 local t = {}
 
@@ -157,7 +159,7 @@ function t.every_gear_item_has_a_slot_and_known_stats()
   for _, name in ipairs(Game.STATS) do known[name] = true end
   for _, id in ipairs(Items.ids) do
     local d = Items.defs[id]
-    if d.kind == "weapon" or d.kind == "armor" then
+    if d.kind ~= "consumable" then
       assert(d.slot, id .. " has no slot")
       assert(d.stats, id .. " has no stats table")
     end
@@ -167,11 +169,105 @@ function t.every_gear_item_has_a_slot_and_known_stats()
   for _, slot in ipairs(Game.SLOTS) do assert(type(slot) == "string") end
 end
 
+function t.every_slot_has_gear_and_it_stacks_up()
+  local g = fresh()
+  local p = g.player
+  local have = {}
+  for _, id in ipairs(Items.ids) do
+    local d = Items.defs[id]
+    if d.slot and d.weight > 0 then have[d.slot] = (have[d.slot] or 0) + 1 end
+  end
+  for _, slot in ipairs(Game.SLOTS) do
+    assert((have[slot] or 0) >= 2, "at least two findable items for the " .. slot .. " slot")
+    assert(Game.SLOT_LABELS[slot], "a label for " .. slot)
+  end
+  p.armor = Items.create("chainmail")
+  p.helmet = Items.create("iron_helm")
+  p.shield = Items.create("buckler")
+  p.ring = Items.create("ring_precision")
+  p.amulet = Items.create("amulet_vigour")
+  eq(g:stat("defence"), 4 + 2 + 1, "chain mail + iron helm + buckler")
+  eq(g:stat("evasion"), -1 + 1, "iron helm and buckler cancel out")
+  eq(g:stat("accuracy"), 2, "ring of precision")
+  eq(g:stat("maxHp"), 28, "amulet of vigour")
+end
+
+function t.rings_go_on_and_come_off_by_slot()
+  local g = fresh()
+  local p = g.player
+  p.inventory = {}
+  g:giveItem(Items.create("ring_spite"), true)
+  g:useItem(1)
+  eq(p.ring.id, "ring_spite", "ring worn")
+  eq(p.weapon.id, "cudgel", "weapon untouched")
+  eq(g:stat("crit"), 13, "crit +5%")
+  g:giveItem(Items.create("eelskin_ring"), true)
+  g:useItem(1)
+  eq(p.ring.id, "eelskin_ring", "ring swapped")
+  eq(p.inventory[1].def.id, "ring_spite", "the old ring is back in the pack")
+  eq(g:stat("crit"), 8, "crit back to normal")
+  eq(g:stat("evasion"), 2, "evasion from the eel-skin ring")
+end
+
+function t.amulet_of_vigour_heals_what_it_adds()
+  local g = fresh()
+  local p = g.player
+  p.inventory, p.hp = {}, 12
+  g:giveItem(Items.create("amulet_vigour"), true)
+  g:useItem(1)
+  eq(p.maxHp, 28, "max HP")
+  eq(p.hp, 20, "current HP up by 8 too")
+end
+
+function t.gear_never_thins_out_the_tonics()
+  -- a mixed roll is gear with the frozen v0.9 share, whatever gear exists
+  local rng = RNG.new(5)
+  local n, potions, gear = 20000, 0, 0
+  for _ = 1, n do
+    local it = Items.random(rng, 6)
+    if it.id == "potion" then potions = potions + 1 end
+    if it.def.slot then gear = gear + 1 end
+  end
+  local consumables = 0
+  for _, id in ipairs(Items.ids) do
+    local d = Items.defs[id]
+    if not d.slot and d.weight > 0 and d.minDepth <= 6 then consumables = consumables + d.weight end
+  end
+  local total = consumables + Items.GEAR_SHARE[5]
+  local expectPotion = Items.defs.potion.weight / total
+  assert(math.abs(potions / n - expectPotion) < 0.015,
+    ("potions %.3f of finds, expected %.3f"):format(potions / n, expectPotion))
+  assert(math.abs(gear / n - Items.GEAR_SHARE[5] / total) < 0.015, "gear share as frozen")
+end
+
+function t.bots_equip_by_stat_totals()
+  local g = fresh()
+  local p = g.player
+  p.inventory = {}
+  g:giveItem(Items.create("leather_cap"), true)
+  eq(p.inventory[1].def.id, "leather_cap", "cap in the pack")
+  eq(Bot.equipUpgrade(g), 1, "an empty helmet slot is worth filling")
+  g:useItem(1)
+  -- the iron helm (Def +2, Eva -1) scores the same as the cap (Def +1): no swap for nothing
+  g:giveItem(Items.create("iron_helm"), true)
+  assert(Bot.equipUpgrade(g) == nil, "no sideways swaps")
+  g:giveItem(Items.create("horned_helm"), true)
+  local i = Bot.equipUpgrade(g)
+  assert(i and p.inventory[i].def.id == "horned_helm", "the horned helm (Def +1, Atk +1) is an upgrade")
+  -- a worse weapon is never picked
+  p.weapon = Items.create("battle_axe")
+  p.inventory = {}
+  g:giveItem(Items.create("short_sword"), true)
+  assert(Bot.equipUpgrade(g) == nil, "keeps the axe")
+end
+
 function t.stats_survive_save_and_continue()
   local g = fresh()
   local p = g.player
   p.weapon = Items.create("flanged_mace")
   p.armor = Items.create("leather")
+  p.ring = Items.create("ring_spite")
+  p.amulet = Items.create("wolf_tooth")
   p.buffs.courage = { stat = "attack", turns = 9, amount = 3 }
   local before = g:statSheet()
   local h = assert(Game.deserialize(g:serialize()))

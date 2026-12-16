@@ -398,7 +398,8 @@ function t.more_monsters_on_deeper_floors()
     end
     return total / 20
   end
-  assert(avgCount(6) > avgCount(2) + 3, "floor 6 should be busier than floor 2")
+  -- floor 7, not 6: boss floors carry fewer regular monsters (bossFloorCount)
+  assert(avgCount(7) > avgCount(2) + 3, "floor 7 should be busier than floor 2")
   for seed = 1, 20 do
     local g = Game.new(seed)
     g:newFloor(12)
@@ -715,19 +716,26 @@ function t.archer_needs_line_of_sight_and_closes_in_otherwise()
 end
 
 function t.archers_never_come_in_packs()
-  for seed = 1, 30 do
+  -- two lone archers can still land side by side by chance (about 1 floor in 200); packs would
+  -- put them together on about half of all floors
+  local together = 0
+  for seed = 1, 100 do
     local g = Game.new(seed)
     g:newFloor(7)
+    local found = false
     for _, m in ipairs(g.monsters) do
       if m.def.id == "skeleton_archer" then
         for _, o in ipairs(g.monsters) do
-          if o ~= m and o.def.id == "skeleton_archer" then
-            assert(math.abs(o.x - m.x) + math.abs(o.y - m.y) > 1, "two archers side by side (seed " .. seed .. ")")
+          if o ~= m and o.def.id == "skeleton_archer" and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= 1 then
+            found = true
           end
         end
       end
     end
+    if found then together = together + 1 end
   end
+  assert(Entities.byId.skeleton_archer.solo, "archers are marked solo")
+  assert(together <= 3, ("archers side by side on %d floors of 100"):format(together))
 end
 
 function t.ranged_damage_grows_with_depth()

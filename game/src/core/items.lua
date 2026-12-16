@@ -56,6 +56,68 @@ Items.defs = {
     desc = "Thirty thousand tiny rings of confidence. Defence +4.", weight = 1, minDepth = 5,
   },
 
+  -- helmets
+  leather_cap = {
+    name = "Leather Cap", sprite = "cap", kind = "helmet", slot = "helmet", stats = { defence = 1 },
+    desc = "Keeps the drips off. Defence +1.", weight = 3, minDepth = 1,
+  },
+  iron_helm = {
+    name = "Iron Helm", sprite = "helm", kind = "helmet", slot = "helmet",
+    stats = { defence = 2, evasion = -1 },
+    desc = "Rings like a bell when struck. Defence +2, Evasion -1.", weight = 2, minDepth = 3,
+  },
+  horned_helm = {
+    name = "Horned Helm", sprite = "horned_helm", kind = "helmet", slot = "helmet",
+    stats = { defence = 1, attack = 1 },
+    desc = "Historically dubious, personally motivating. Defence +1, Attack +1.", weight = 1, minDepth = 5,
+  },
+
+  -- shields
+  buckler = {
+    name = "Buckler", sprite = "buckler", kind = "shield", slot = "shield",
+    stats = { defence = 1, evasion = 1 },
+    desc = "Small, round and slightly smug. Defence +1, Evasion +1.", weight = 3, minDepth = 1,
+  },
+  kite_shield = {
+    name = "Kite Shield", sprite = "kite_shield", kind = "shield", slot = "shield", stats = { defence = 2 },
+    desc = "Shaped like a kite. Does not fly. Defence +2.", weight = 2, minDepth = 3,
+  },
+  tower_shield = {
+    name = "Tower Shield", sprite = "tower_shield", kind = "shield", slot = "shield",
+    stats = { defence = 3, evasion = -1 },
+    desc = "Less a shield than a door you carry. Defence +3, Evasion -1.", weight = 1, minDepth = 6,
+  },
+
+  -- rings
+  ring_precision = {
+    name = "Ring of Precision", sprite = "ring_blue", kind = "ring", slot = "ring", stats = { accuracy = 2 },
+    desc = "Steadies the hand, if not the nerves. Accuracy +2.", weight = 2, minDepth = 2,
+  },
+  ring_spite = {
+    name = "Ring of Spite", sprite = "ring_red", kind = "ring", slot = "ring", stats = { crit = 5 },
+    desc = "Finds the soft bits for you. Crit +5%.", weight = 2, minDepth = 3,
+  },
+  eelskin_ring = {
+    name = "Eel-skin Ring", sprite = "ring_green", kind = "ring", slot = "ring", stats = { evasion = 2 },
+    desc = "Slippery. So are you, now. Evasion +2.", weight = 1, minDepth = 5,
+  },
+
+  -- amulets
+  amulet_vigour = {
+    name = "Amulet of Vigour", sprite = "amulet_red", kind = "amulet", slot = "amulet", stats = { maxHp = 8 },
+    desc = "Warm to the touch, like a good stew. Max HP +8.", weight = 2, minDepth = 2,
+  },
+  wolf_tooth = {
+    name = "Wolf-tooth Charm", sprite = "wolf_tooth", kind = "amulet", slot = "amulet",
+    stats = { attack = 1, crit = 3 },
+    desc = "The wolf wanted it back. Attack +1, Crit +3%.", weight = 2, minDepth = 4,
+  },
+  heartwood = {
+    name = "Heartwood Amulet", sprite = "amulet_green", kind = "amulet", slot = "amulet",
+    stats = { defence = 1, maxHp = 5 },
+    desc = "Carved from a very patient oak. Defence +1, Max HP +5.", weight = 1, minDepth = 6,
+  },
+
   -- treasure chests (rewarded for feats, occasionally found)
   chest_bronze = {
     name = "Wooden Chest", sprite = "chest_wood", kind = "consumable", effect = "box", tier = "bronze",
@@ -97,19 +159,31 @@ function Items.create(id)
   return { def = def, id = id, name = def.name, sprite = def.sprite }
 end
 
--- category: nil (anything), "equipment" (weapons and armour), "consumable"
-function Items.random(rng, depth, category)
+-- How much of a mixed item roll (category nil) is gear, by depth (index min(depth, 5)) against
+-- the consumables' own weights. These are the weapon and armour weights of v0.9 frozen in place,
+-- so adding gear never thins out the tonics.
+Items.GEAR_SHARE = { 8, 11, 14, 14, 17 }
+
+local function pick(rng, depth, gear)
   local pool = {}
   for _, id in ipairs(Items.ids) do
     local d = Items.defs[id]
-    local isEquip = d.slot ~= nil
-    local ok = d.weight > 0 and d.minDepth <= depth
-    if category == "equipment" then ok = ok and isEquip end
-    if category == "consumable" then ok = ok and not isEquip end
-    if ok then pool[#pool + 1] = d end
+    if d.weight > 0 and d.minDepth <= depth and (d.slot ~= nil) == gear then pool[#pool + 1] = d end
   end
-  local d = rng:weighted(pool)
-  return Items.create(d.id)
+  return Items.create(rng:weighted(pool).id)
+end
+
+-- category: nil (anything), "equipment" (gear for any slot), "consumable"
+function Items.random(rng, depth, category)
+  if category == "equipment" then return pick(rng, depth, true) end
+  if category == "consumable" then return pick(rng, depth, false) end
+  local consumables = 0
+  for _, id in ipairs(Items.ids) do
+    local d = Items.defs[id]
+    if d.weight > 0 and d.minDepth <= depth and not d.slot then consumables = consumables + d.weight end
+  end
+  local gear = Items.GEAR_SHARE[math.max(1, math.min(depth, #Items.GEAR_SHARE))]
+  return pick(rng, depth, rng:float() * (gear + consumables) < gear)
 end
 
 return Items

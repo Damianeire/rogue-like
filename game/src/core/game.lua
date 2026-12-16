@@ -21,6 +21,7 @@ Game.VIEW_RADIUS = 8
 Game.MAP_W = 60
 Game.MAP_H = 36
 Game.MAX_LOG = 120
+Game.EXTRA_GEAR = 0.6    -- chance of one extra piece of gear on each floor
 Game.MAX_EVENTS = 200
 Game.Items = Items
 
@@ -197,6 +198,11 @@ function Game:newFloor(depth)
     k = k + 1
     self:placeItem(Items.random(self.rng, depth), pos[1], pos[2])
   end
+  -- and often one extra piece of gear, on top of the usual finds
+  if self.rng:chance(Game.EXTRA_GEAR) and any[k] then
+    self:placeItem(Items.random(self.rng, depth, "equipment"), any[k][1], any[k][2])
+    k = k + 1
+  end
   if self.rng:chance(0.3) and any[k] then
     local tier = (depth >= 4 and self.rng:chance(0.35)) and "chest_silver" or "chest_bronze"
     self:placeItem(Items.create(tier), any[k][1], any[k][2])
@@ -353,8 +359,10 @@ end
 ---------------------------------------------------------------------------
 
 -- Equipment slots, in the order the pack lists them.
-Game.SLOTS = { "weapon", "armor" }
-Game.SLOT_LABELS = { weapon = "Weapon", armor = "Armour" }
+Game.SLOTS = { "weapon", "armor", "helmet", "shield", "ring", "amulet" }
+Game.SLOT_LABELS = {
+  weapon = "Weapon", armor = "Armour", helmet = "Helmet", shield = "Shield", ring = "Ring", amulet = "Amulet",
+}
 
 -- The hero's stat line. Attack adds to weapon damage, Defence soaks 0..N of each hit, Accuracy and
 -- Evasion each move hit chance 5% a point, Crit is a percentage, Max HP is Max HP.
@@ -608,7 +616,9 @@ function Game:useItem(index)
     if p[slot] then self:addToInventory(p[slot]) end
     p[slot] = it
     self:refreshStats(true)
-    self:message((slot == "weapon" and "You wield the " or "You put on the ") .. it.name .. ".", "good")
+    local verb = (slot == "weapon" and "You wield the ") or (slot == "shield" and "You take up the ")
+      or (slot == "ring" and "You slip on the ") or "You put on the "
+    self:message(verb .. it.name .. ".", "good")
     self:emit("equip", { item = it })
     return true
   end

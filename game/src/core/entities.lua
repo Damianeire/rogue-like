@@ -79,8 +79,10 @@ Entities.defs = {
 -- Difficulty knobs (monster side only: healing, tonics and the floor timer are not touched).
 -- Tuned against the benchmark bots in tests/sim.lua; see CLAUDE.md for the targets.
 Entities.TUNING = {
-  hpGrowth = 0.06,      -- extra max HP per floor below the monster's first floor (fraction of base)
-  dmgEvery = 5,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
+  -- v0.11 (helmets, shields, rings, amulets): hpGrowth 0.06 -> 0.13 and dmgEvery 5 -> 2 to match the
+  -- stronger hero. Clever bot 80.5% to floor 10 over seeds 1-400, dumb bot 0%.
+  hpGrowth = 0.13,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  dmgEvery = 2,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 4,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
   countPerFloor = 1.5,
