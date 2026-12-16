@@ -31,12 +31,18 @@ through the monsters if needed (clever ~80%, dumb under 10%). Never by cutting h
   +1 Defence; Buckler +1 Defence +1 Evasion; Ring of Precision +2 Accuracy; Amulet of
   Vigour +8 Max HP). 16x16 sprites for each. Pack shows what's worn in every slot; equipping
   swaps per slot. Both bots equip upgrades sensibly (score by stat totals). Re-tune.
-- [ ] **Spread the clever bot's death curve again.** Since v0.11 its deaths before floor 10 bunch on
+- [x] **Spread the clever bot's death curve again.** (v0.12.0, with part 2: floor 3+ monsters got
+  about a third more base HP and +1 damage, growth eased to hpGrowth 0.10, dmgEvery 3. Clever deaths
+  before floor 10 over seeds 1-600: floor 8 41%, floor 9 34%, floor 7 13%.) Since v0.11 its deaths before floor 10 bunch on
   floor 9 (about 62%, floor 8 30%; v0.5.1 had floor 9 at 42%). Steeper per-floor growth (hpGrowth 0.13,
   dmgEvery 2) makes each floor harder than the last. Try flatter growth with tougher monsters on their
   first floors (base stats of trolls, wisps, golems), keeping clever ~80% and dumb under 10%. Can be
   done alongside part 2, which will move the numbers again anyway.
-- [ ] **More gear, part 2: more and better items.** Widen each weapon/armour line (e.g. Dagger
+- [x] **More gear, part 2: more and better items.** (v0.12.0: Dagger, Spear, Longsword, Warhammer,
+  Scale Mail, Plate. Quality -1..2 rolled per item by depth (`Items.qualityOdds`; chests roll at depth
+  + bonus), baked into `item.dmg` / `item.stats` at creation; "Rusty" / "Worn" / "Tarnished" by
+  `material`. Gear descriptions are flavour only; the pack shows the real stats. Took clever from 80.7%
+  to 94%; re-tuned to 81.3% over seeds 1-600 (85 / 79 / 81), dumb 0%.) Widen each weapon/armour line (e.g. Dagger
   fast-but-light, Spear, Warhammer, Longsword; Scale Mail, Plate) gated by depth, plus
   quality tiers ("Rusty", plain, "Fine", "Masterwork") that shift stats by -1/0/+1/+2 and show
   in the name and colour. Deeper floors and better chests roll better tiers. Re-tune.

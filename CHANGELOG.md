@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.12.0 (2026-12-16)
+- New weapons: Dagger (quick, precise, crits), Spear, Longsword and the Warhammer (floor 7 down).
+  New armour: Scale Mail and Plate Armour (floor 8 down).
+- Gear now comes in qualities: Rusty (or Worn, or Tarnished), plain, Fine and Masterwork, shown in
+  grey, blue and gold. Deeper floors and better chests turn up better ones.
+- The pack shows each item's real stats under its name, so a Masterwork ring says what it truly does.
+- Rows too long for the pack list drop their stat summary rather than run off the edge.
+- Monsters from floor 3 down are tougher from the start but grow more gently, so floors 7, 8 and 9
+  share the danger instead of floor 9 doing all the killing.
+- Try it: look for blue and gold names in your pack from floor 4 or so.
+Sim: clever bot reaches floor 10 in 81.3% (seeds 1 to 600: 85%, 79%, 81% per 200), dumb bot 0% with
+62% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 8 41%, floor 9 34%, floor 7 13%.
+
 ## v0.11.0 (2026-12-16)
 - Four new gear slots: Helmet, Shield, Ring and Amulet, with three things to find for each
   (Leather Cap, Iron Helm, Horned Helm; Buckler, Kite Shield, Tower Shield; Rings of Precision and

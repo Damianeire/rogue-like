@@ -261,12 +261,83 @@ function t.bots_equip_by_stat_totals()
   assert(Bot.equipUpgrade(g) == nil, "keeps the axe")
 end
 
+function t.quality_shifts_damage_and_names_by_material()
+  local fine = Items.create("short_sword", 1)
+  eq(fine.name, "Fine Short Sword", "fine name")
+  eq(Items.dmgOf(fine)[1], 3, "fine low") ; eq(Items.dmgOf(fine)[2], 7, "fine high")
+  local rusty = Items.create("dagger", -1)
+  eq(rusty.name, "Rusty Dagger", "metal goes rusty")
+  eq(Items.dmgOf(rusty)[1], 1, "damage never below 1")
+  eq(Items.dmgOf(rusty)[2], 3, "rusty high")
+  eq(Items.create("leather", -1).name, "Worn Leather Armour", "leather wears")
+  eq(Items.create("ring_precision", -1).name, "Tarnished Ring of Precision", "rings tarnish")
+  eq(Items.create("plate", 2).name, "Masterwork Plate Armour", "masterwork")
+  eq(Items.create("potion", 2).name, "Healing Potion", "consumables have no quality")
+  assert(Items.create("potion", 2).quality == nil, "no quality on a potion")
+  eq(Items.defs.short_sword.dmg[1], 2, "the definition is untouched")
+end
+
+function t.quality_moves_the_main_stat()
+  eq(Items.statsOf(Items.create("chainmail", 2)).defence, 6, "masterwork chain mail")
+  eq(Items.statsOf(Items.create("plate", -1)).evasion, -1, "other stats kept")
+  eq(Items.statsOf(Items.create("ring_spite", 1)).crit, 7, "crit moves in steps of 2")
+  eq(Items.statsOf(Items.create("amulet_vigour", 2)).maxHp, 14, "max HP moves in steps of 3")
+  eq(Items.statsOf(Items.create("wolf_tooth", 1)).attack, 1, "wolf tooth keeps its attack")
+  -- too flimsy to get worse: a worn leather cap would be Defence 0, so it stays a plain cap
+  local cap = Items.create("leather_cap", -1)
+  eq(cap.name, "Leather Cap", "plain after all")
+  eq(Items.statsOf(cap).defence, 1, "still Defence +1")
+  assert(cap.quality == nil, "no quality recorded")
+  eq(Items.defs.chainmail.stats.defence, 4, "the definition is untouched")
+end
+
+function t.quality_feeds_the_stat_sheet()
+  local g = fresh()
+  local p = g.player
+  p.weapon = Items.create("longsword", 2)
+  p.armor = Items.create("scale_mail", 1)
+  local lo, hi = g:damageRange(p)
+  eq(lo, 5, "masterwork longsword low") ; eq(hi, 11, "masterwork longsword high")
+  eq(g:stat("defence"), 4, "fine scale mail")
+  local s = g:previewEquip(Items.create("longsword", -1))
+  eq(s.dmgLo, 2, "a rusty one in preview")
+end
+
+function t.different_qualities_stack_apart()
+  local g = fresh()
+  local p = g.player
+  p.inventory = {}
+  g:giveItem(Items.create("spear", 1), true)
+  g:giveItem(Items.create("spear"), true)
+  g:giveItem(Items.create("spear", 1), true)
+  eq(#p.inventory, 2, "two stacks")
+  eq(p.inventory[1].count, 2, "the fine spears stack")
+  local one = g:takeFromInventory(1)
+  eq(one.name, "Fine Spear", "taking one keeps its quality")
+  eq(Items.dmgOf(one)[2], 8, "and its damage")
+end
+
+function t.deeper_floors_roll_better_gear()
+  local function avg(depth)
+    local rng, total = RNG.new(9), 0
+    for _ = 1, 4000 do total = total + Items.rollQuality(rng, depth) end
+    return total / 4000
+  end
+  local a1, a5, a10 = avg(1), avg(5), avg(10)
+  assert(a1 < a5 and a5 < a10, ("quality rises with depth (%.2f, %.2f, %.2f)"):format(a1, a5, a10))
+  local r1, f1, m1 = Items.qualityOdds(1)
+  eq(m1, 0, "no masterwork on floor 1")
+  assert(r1 > 0.2, "floor 1 has plenty of rust")
+  local r12, f12, m12 = Items.qualityOdds(12)
+  assert(r12 + f12 + m12 < 1, "odds leave room for plain gear")
+end
+
 function t.stats_survive_save_and_continue()
   local g = fresh()
   local p = g.player
-  p.weapon = Items.create("flanged_mace")
-  p.armor = Items.create("leather")
-  p.ring = Items.create("ring_spite")
+  p.weapon = Items.create("flanged_mace", 2)
+  p.armor = Items.create("leather", -1)
+  p.ring = Items.create("ring_spite", 1)
   p.amulet = Items.create("wolf_tooth")
   p.buffs.courage = { stat = "attack", turns = 9, amount = 3 }
   local before = g:statSheet()

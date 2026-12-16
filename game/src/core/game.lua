@@ -438,9 +438,11 @@ function Game:previewEquip(item, out)
   return out
 end
 
+local FISTS = { 1, 2 }
+
 function Game:damageRange(e)
   if e.kind == "player" then
-    local w = e.weapon and e.weapon.def.dmg or { 1, 2 }
+    local w = e.weapon and Items.dmgOf(e.weapon) or FISTS
     local bonus = self:stat("attack", e)
     return w[1] + bonus, w[2] + bonus
   end
@@ -554,7 +556,7 @@ function Game:sealedText()
 end
 
 ---------------------------------------------------------------------------
--- inventory: unlimited, identical items stack (entry.count)
+-- inventory: unlimited, identical items (same kind and quality) stack (entry.count)
 ---------------------------------------------------------------------------
 
 -- Adds an item, merging it into an existing stack with the same id. Returns the stack.
@@ -562,7 +564,7 @@ function Game:addToInventory(item)
   local inv = self.player.inventory
   item.x, item.y = nil, nil
   for _, entry in ipairs(inv) do
-    if entry.id == item.id then
+    if entry.id == item.id and (entry.quality or 0) == (item.quality or 0) then
       entry.count = entry.count + (item.count or 1)
       return entry
     end
@@ -579,7 +581,7 @@ function Game:takeFromInventory(index)
   if not entry then return nil end
   if entry.count > 1 then
     entry.count = entry.count - 1
-    local one = Items.create(entry.id)
+    local one = Items.create(entry.id, entry.quality)
     one.count = 1
     return one
   end

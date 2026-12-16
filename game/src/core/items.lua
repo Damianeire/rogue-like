@@ -24,98 +24,146 @@ Items.defs = {
 
   -- weapons
   cudgel = {
+    material = "soft",
     name = "Cudgel", sprite = "club", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {},
-    desc = "A stick with ambitions. Damage 1-4.", weight = 0, minDepth = 99,
+    desc = "A stick with ambitions.", weight = 0, minDepth = 99,
+  },
+  dagger = {
+    name = "Dagger", sprite = "dagger", kind = "weapon", slot = "weapon", dmg = { 1, 4 },
+    stats = { accuracy = 2, crit = 5 },
+    desc = "Quick, quiet and rude.", weight = 3, minDepth = 1,
   },
   short_sword = {
     name = "Short Sword", sprite = "sword", kind = "weapon", slot = "weapon", dmg = { 2, 6 }, stats = {},
-    desc = "Pointy end goes in the monster. Damage 2-6.", weight = 4, minDepth = 1,
+    desc = "Pointy end goes in the monster.", weight = 4, minDepth = 1,
+  },
+  spear = {
+    name = "Spear", sprite = "spear", kind = "weapon", slot = "weapon", dmg = { 2, 7 },
+    stats = { accuracy = 1 },
+    desc = "Keeps the problem at arm's length, plus a bit.", weight = 3, minDepth = 2,
   },
   flanged_mace = {
     name = "Flanged Mace", sprite = "mace", kind = "weapon", slot = "weapon", dmg = { 3, 7 },
     stats = { accuracy = 1 },
-    desc = "For when subtlety has failed. Damage 3-7, Accuracy +1.", weight = 3, minDepth = 3,
+    desc = "For when subtlety has failed.", weight = 3, minDepth = 3,
+  },
+  longsword = {
+    name = "Longsword", sprite = "longsword", kind = "weapon", slot = "weapon", dmg = { 3, 9 }, stats = {},
+    desc = "A proper sword, for proper heroes.", weight = 2, minDepth = 4,
   },
   battle_axe = {
     name = "Battle Axe", sprite = "axe", kind = "weapon", slot = "weapon", dmg = { 4, 10 },
     stats = { accuracy = -1 },
-    desc = "Heavy, honest, final. Damage 4-10, Accuracy -1.", weight = 2, minDepth = 5,
+    desc = "Heavy, honest, final.", weight = 2, minDepth = 5,
+  },
+
+  warhammer = {
+    name = "Warhammer", sprite = "warhammer", kind = "weapon", slot = "weapon", dmg = { 5, 11 },
+    stats = { accuracy = -1, crit = 3 },
+    desc = "Solves most problems once.", weight = 1, minDepth = 7,
   },
 
   -- armour
   jerkin = {
+    material = "soft",
     name = "Padded Jerkin", sprite = "jerkin", kind = "armor", slot = "armor", stats = { defence = 1 },
-    desc = "Quilted optimism. Defence +1.", weight = 4, minDepth = 1,
+    desc = "Quilted optimism.", weight = 4, minDepth = 1,
   },
   leather = {
+    material = "soft",
     name = "Leather Armour", sprite = "leather", kind = "armor", slot = "armor", stats = { defence = 2 },
-    desc = "Smells of cow. Stops a goblin. Defence +2.", weight = 3, minDepth = 2,
+    desc = "Smells of cow. Stops a goblin.", weight = 3, minDepth = 2,
+  },
+  scale_mail = {
+    name = "Scale Mail", sprite = "scale_mail", kind = "armor", slot = "armor", stats = { defence = 3 },
+    desc = "Something's scales. Best not to ask.", weight = 2, minDepth = 3,
   },
   chainmail = {
     name = "Chain Mail", sprite = "chainmail", kind = "armor", slot = "armor", stats = { defence = 4 },
-    desc = "Thirty thousand tiny rings of confidence. Defence +4.", weight = 1, minDepth = 5,
+    desc = "Thirty thousand tiny rings of confidence.", weight = 1, minDepth = 5,
+  },
+
+  plate = {
+    name = "Plate Armour", sprite = "plate", kind = "armor", slot = "armor", stats = { defence = 5, evasion = -1 },
+    desc = "You clank. Everything knows you're coming. It doesn't help them.",
+    weight = 1, minDepth = 8,
   },
 
   -- helmets
   leather_cap = {
+    material = "soft",
     name = "Leather Cap", sprite = "cap", kind = "helmet", slot = "helmet", stats = { defence = 1 },
-    desc = "Keeps the drips off. Defence +1.", weight = 3, minDepth = 1,
+    desc = "Keeps the drips off.", weight = 3, minDepth = 1,
   },
   iron_helm = {
     name = "Iron Helm", sprite = "helm", kind = "helmet", slot = "helmet",
     stats = { defence = 2, evasion = -1 },
-    desc = "Rings like a bell when struck. Defence +2, Evasion -1.", weight = 2, minDepth = 3,
+    desc = "Rings like a bell when struck.", weight = 2, minDepth = 3,
   },
   horned_helm = {
     name = "Horned Helm", sprite = "horned_helm", kind = "helmet", slot = "helmet",
     stats = { defence = 1, attack = 1 },
-    desc = "Historically dubious, personally motivating. Defence +1, Attack +1.", weight = 1, minDepth = 5,
+    desc = "Historically dubious, personally motivating.", weight = 1, minDepth = 5,
   },
 
   -- shields
   buckler = {
+    material = "soft",
     name = "Buckler", sprite = "buckler", kind = "shield", slot = "shield",
     stats = { defence = 1, evasion = 1 },
-    desc = "Small, round and slightly smug. Defence +1, Evasion +1.", weight = 3, minDepth = 1,
+    desc = "Small, round and slightly smug.", weight = 3, minDepth = 1,
   },
   kite_shield = {
     name = "Kite Shield", sprite = "kite_shield", kind = "shield", slot = "shield", stats = { defence = 2 },
-    desc = "Shaped like a kite. Does not fly. Defence +2.", weight = 2, minDepth = 3,
+    desc = "Shaped like a kite. Does not fly.", weight = 2, minDepth = 3,
   },
   tower_shield = {
+    material = "soft",
     name = "Tower Shield", sprite = "tower_shield", kind = "shield", slot = "shield",
     stats = { defence = 3, evasion = -1 },
-    desc = "Less a shield than a door you carry. Defence +3, Evasion -1.", weight = 1, minDepth = 6,
+    desc = "Less a shield than a door you carry.", weight = 1, minDepth = 6,
   },
 
   -- rings
   ring_precision = {
+    qstat = "accuracy",
+    material = "jewel",
     name = "Ring of Precision", sprite = "ring_blue", kind = "ring", slot = "ring", stats = { accuracy = 2 },
-    desc = "Steadies the hand, if not the nerves. Accuracy +2.", weight = 2, minDepth = 2,
+    desc = "Steadies the hand, if not the nerves.", weight = 2, minDepth = 2,
   },
   ring_spite = {
+    qstat = "crit", qstep = 2,
+    material = "jewel",
     name = "Ring of Spite", sprite = "ring_red", kind = "ring", slot = "ring", stats = { crit = 5 },
-    desc = "Finds the soft bits for you. Crit +5%.", weight = 2, minDepth = 3,
+    desc = "Finds the soft bits for you.", weight = 2, minDepth = 3,
   },
   eelskin_ring = {
+    qstat = "evasion",
+    material = "jewel",
     name = "Eel-skin Ring", sprite = "ring_green", kind = "ring", slot = "ring", stats = { evasion = 2 },
-    desc = "Slippery. So are you, now. Evasion +2.", weight = 1, minDepth = 5,
+    desc = "Slippery. So are you, now.", weight = 1, minDepth = 5,
   },
 
   -- amulets
   amulet_vigour = {
+    qstat = "maxHp", qstep = 3,
+    material = "jewel",
     name = "Amulet of Vigour", sprite = "amulet_red", kind = "amulet", slot = "amulet", stats = { maxHp = 8 },
-    desc = "Warm to the touch, like a good stew. Max HP +8.", weight = 2, minDepth = 2,
+    desc = "Warm to the touch, like a good stew.", weight = 2, minDepth = 2,
   },
   wolf_tooth = {
+    qstat = "crit", qstep = 2,
+    material = "soft",
     name = "Wolf-tooth Charm", sprite = "wolf_tooth", kind = "amulet", slot = "amulet",
     stats = { attack = 1, crit = 3 },
-    desc = "The wolf wanted it back. Attack +1, Crit +3%.", weight = 2, minDepth = 4,
+    desc = "The wolf wanted it back.", weight = 2, minDepth = 4,
   },
   heartwood = {
+    qstat = "maxHp", qstep = 3,
+    material = "soft",
     name = "Heartwood Amulet", sprite = "amulet_green", kind = "amulet", slot = "amulet",
     stats = { defence = 1, maxHp = 5 },
-    desc = "Carved from a very patient oak. Defence +1, Max HP +5.", weight = 1, minDepth = 6,
+    desc = "Carved from a very patient oak.", weight = 1, minDepth = 6,
   },
 
   -- treasure chests (rewarded for feats, occasionally found)
@@ -140,9 +188,46 @@ local NO_STATS = {}
 
 -- What an item adds to the hero's stats (an empty table for anything that isn't gear).
 function Items.statsOf(item)
-  return item and item.def.stats or NO_STATS
+  return item and (item.stats or item.def.stats) or NO_STATS
 end
 
+-- A weapon's damage range, after its quality.
+function Items.dmgOf(item)
+  return item.dmg or item.def.dmg
+end
+
+-- Quality tiers for gear. A weapon's damage moves by the tier, other gear's main stat (`qstat`,
+-- defence unless the item says otherwise) by tier x `qstep`. The worst tier's name depends on what
+-- the thing is made of. Rolled when the item is made: deeper floors and better chests roll better.
+Items.QUALITY = {
+  [-1] = { prefix = { metal = "Rusty", soft = "Worn", jewel = "Tarnished" }, colour = "g" },
+  [0] = { colour = "G" },
+  [1] = { prefix = "Fine", colour = "c" },
+  [2] = { prefix = "Masterwork", colour = "y" },
+}
+
+function Items.qualityColour(item)
+  return Items.QUALITY[item.quality or 0].colour
+end
+
+-- Chances of each tier at a given depth (chests pass their bonus in as extra depth).
+function Items.qualityOdds(depth)
+  local rusty = math.max(0.03, 0.30 - 0.03 * depth)
+  local master = math.max(0, math.min(0.2, 0.015 * (depth - 3)))
+  local fine = math.min(0.4, 0.08 + 0.03 * depth)
+  return rusty, fine, master
+end
+
+function Items.rollQuality(rng, depth)
+  local rusty, fine, master = Items.qualityOdds(depth)
+  local r = rng:float()
+  if r < rusty then return -1 end
+  r = r - rusty
+  if r < master then return 2 end
+  r = r - master
+  if r < fine then return 1 end
+  return 0
+end
 Items.tierName = { bronze = "Wooden", silver = "Iron", gold = "Gilded" }
 
 -- stable ordered id list (pairs() order is not deterministic across Lua versions)
@@ -153,10 +238,28 @@ for id, def in pairs(Items.defs) do
 end
 table.sort(Items.ids)
 
-function Items.create(id)
+-- quality: -1 to 2 for gear (see Items.QUALITY), ignored for anything else.
+function Items.create(id, quality)
   local def = Items.defs[id]
   assert(def, "unknown item " .. tostring(id))
-  return { def = def, id = id, name = def.name, sprite = def.sprite }
+  local item = { def = def, id = id, name = def.name, sprite = def.sprite }
+  local q = def.slot and (quality or 0) or 0
+  if q == 0 then return item end
+  if def.dmg then
+    item.dmg = { math.max(1, def.dmg[1] + q), math.max(1, def.dmg[2] + q) }
+  else
+    local key, step = def.qstat or "defence", def.qstep or 1
+    local base = def.stats[key] or 0
+    if base + q * step < 1 then return item end   -- too flimsy to get any worse: plain after all
+    item.stats = {}
+    for k, v in pairs(def.stats) do item.stats[k] = v end
+    item.stats[key] = base + q * step
+  end
+  local tier = Items.QUALITY[q]
+  local prefix = type(tier.prefix) == "table" and tier.prefix[def.material or "metal"] or tier.prefix
+  item.name = prefix .. " " .. def.name
+  item.quality = q
+  return item
 end
 
 -- How much of a mixed item roll (category nil) is gear, by depth (index min(depth, 5)) against
@@ -170,7 +273,8 @@ local function pick(rng, depth, gear)
     local d = Items.defs[id]
     if d.weight > 0 and d.minDepth <= depth and (d.slot ~= nil) == gear then pool[#pool + 1] = d end
   end
-  return Items.create(rng:weighted(pool).id)
+  local d = rng:weighted(pool)
+  return Items.create(d.id, gear and Items.rollQuality(rng, depth) or nil)
 end
 
 -- category: nil (anything), "equipment" (gear for any slot), "consumable"

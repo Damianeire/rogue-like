@@ -647,10 +647,11 @@ end
 local STAT_SHORT = { attack = "Atk", defence = "Def", accuracy = "Acc", evasion = "Eva", crit = "Crit", maxHp = "HP" }
 
 -- An item's stats as "Def +2, Acc +1" (long: "Defence +2, Accuracy +1"), or "" if it has none.
-local function statBits(d, long)
+local function statBits(it, long)
+  local stats = Items.statsOf(it)
   local parts = {}
   for _, name in ipairs(Game.STATS) do
-    local v = d.stats and d.stats[name]
+    local v = stats[name]
     if v and v ~= 0 then
       local label = long and Game.STAT_LABELS[name] or STAT_SHORT[name]
       parts[#parts + 1] = ("%s %+d%s"):format(label, v, name == "crit" and "%" or "")
@@ -660,11 +661,14 @@ local function statBits(d, long)
 end
 R.statBits = statBits
 
-local function itemLine(it)
+local function itemLine(it, short)
   local d = it.def
   local name = it.name
-  local bits = statBits(d)
-  if d.dmg then bits = ("%d-%d"):format(d.dmg[1], d.dmg[2]) .. (bits ~= "" and (", " .. bits) or "") end
+  local bits = short and "" or statBits(it)
+  if d.dmg and not short then
+    local dmg = Items.dmgOf(it)
+    bits = ("%d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or "")
+  end
   if bits ~= "" then name = ("%s  (%s)"):format(name, bits) end
   if (it.count or 1) > 1 then name = name .. "   x" .. it.count end
   return name
@@ -795,8 +799,12 @@ function R.drawInventory(game, sel, labels)
     love.graphics.setColor(1, 1, 1)
     sprite(it.sprite, x + 24, ry + 5, 2)
     love.graphics.setFont(R.font.body)
-    love.graphics.setColor(i == sel and { 1, 1, 1 } or { col("G") })
-    love.graphics.print(itemLine(it), x + 68, ry + 9)
+    local q = it.quality or 0
+    if q ~= 0 then love.graphics.setColor(col(Items.qualityColour(it)))
+    else love.graphics.setColor(i == sel and { 1, 1, 1 } or { col("G") }) end
+    local line = itemLine(it)
+    if R.font.body:getWidth(line) > 460 then line = itemLine(it, true) end   -- the panel has the stats
+    love.graphics.print(line, x + 68, ry + 9)
   end
   -- scroll hints
   love.graphics.setFont(R.font.small)
@@ -813,11 +821,22 @@ function R.drawInventory(game, sel, labels)
       shadowText("x" .. it.count, R.font.body, dx, listY + 62, 80, "right", "w")
     end
     love.graphics.setFont(R.font.med)
+    if (it.quality or 0) ~= 0 then love.graphics.setColor(col(Items.qualityColour(it))) end
     love.graphics.printf(it.name, dx + 96, listY + 22, 330, "left")
     love.graphics.setFont(R.font.body)
     local descY = listY + 100
     local slot = it.def.slot
     if slot then
+      -- what this one actually does (quality included), then what it would replace
+      local bits = statBits(it, true)
+      if it.def.dmg then
+        local dmg = Items.dmgOf(it)
+        bits = ("Damage %d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or "")
+      end
+      love.graphics.setColor(col("w"))
+      local _, wrapped = R.font.body:getWrap(bits, 400)
+      love.graphics.printf(bits, dx, descY, 400, "left")
+      descY = descY + #wrapped * R.font.body:getHeight() + 6
       local worn = p[slot]
       love.graphics.setColor(col("y"))
       local note
@@ -825,7 +844,7 @@ function R.drawInventory(game, sel, labels)
       elseif worn.def == it.def then note = "The same as the one you have on."
       else note = "Replaces your " .. worn.name .. "." end
       love.graphics.print(note, dx, descY)
-      descY = descY + 32
+      descY = descY + 30
     end
     love.graphics.setColor(col("G"))
     love.graphics.printf(it.def.desc, dx, descY, 400, "left")
@@ -1039,9 +1058,10 @@ function R.drawExamine(game, target, labels, count)
     add(e.def.desc or "", "C", nil, 10)
   else
     local d = e.def
-    local bits = statBits(d, true)
+    local bits = statBits(e, true)
     if d.slot == "weapon" then
-      add(("Weapon: damage %d-%d"):format(d.dmg[1], d.dmg[2]) .. (bits ~= "" and (", " .. bits) or ""), "y")
+      local dmg = Items.dmgOf(e)
+      add(("Weapon: damage %d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or ""), "y")
     elseif d.slot then
       add((Game.SLOT_LABELS[d.slot] or "Gear") .. ": " .. (bits ~= "" and bits or "no stats"), "y")
     else add("Walk over it to pick it up.", "G", R.font.small) end
@@ -1063,6 +1083,7 @@ function R.drawExamine(game, target, labels, count)
   love.graphics.setColor(1, 1, 1)
   sprite(e.sprite, x + 20, y + 20, e.boss and 3 or 4)
   love.graphics.setFont(R.font.med)
+  if (e.quality or 0) ~= 0 then love.graphics.setColor(col(Items.qualityColour(e))) end
   love.graphics.printf(e.name, x + 96, y + 18, w - 112, "left")
   love.graphics.setFont(R.font.body)
   if lvl then

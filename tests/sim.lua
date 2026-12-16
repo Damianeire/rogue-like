@@ -7,6 +7,7 @@
 -- --tune overrides Entities.TUNING for balance experiments, e.g. --tune hpGrowth=0.1,packChance=0.2
 -- --noslot helmet,ring  takes the gear for those slots out of the game (for measuring gear power)
 -- --extragear 0.3       overrides Game.EXTRA_GEAR (chance of a bonus piece of gear per floor)
+-- --pre FILE.lua        runs FILE first (balance experiments that change monster or item definitions)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -51,6 +52,7 @@ if type(flags.noslot) == "string" then
     end
   end
 end
+if type(flags.pre) == "string" then dofile(flags.pre) end
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
@@ -66,8 +68,9 @@ local function checkInvariants(g)
   local ids = {}
   for _, e in ipairs(p.inventory) do
     assert(e.count and e.count >= 1, "inventory stack with bad count")
-    assert(not ids[e.id], "two stacks of " .. e.id)
-    ids[e.id] = true
+    local key = e.id .. ":" .. (e.quality or 0)
+    assert(not ids[key], "two stacks of " .. key)
+    ids[key] = true
   end
   local occ = {}
   for _, m in ipairs(g.monsters) do

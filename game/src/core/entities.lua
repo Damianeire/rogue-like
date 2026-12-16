@@ -7,6 +7,8 @@ local Entities = {}
 -- maxDepth retires the early fodder (rats, bats, goblins, oozes) by floor 7, so the middle
 -- floors are full of real threats rather than diluted by easy kills (v0.5.1 tuning).
 -- erratic = chance per action to stumble randomly instead of chasing
+-- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
+-- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
 Entities.defs = {
   {
     id = "giant_rat", name = "Giant Rat", sprite = "rat",
@@ -34,13 +36,13 @@ Entities.defs = {
   },
   {
     id = "imp", name = "Imp", sprite = "imp",
-    hp = 10, dmg = { 2, 5 }, acc = 1, eva = 3, armor = 0, speed = 100, xp = 6,
+    hp = 14, dmg = { 3, 6 }, acc = 1, eva = 3, armor = 0, speed = 100, xp = 6,
     minDepth = 3, maxDepth = 10, weight = 7,
     desc = "Mischief on legs. Very sharp legs.",
   },
   {
     id = "mud_golem", name = "Mud Golem", sprite = "golem",
-    hp = 24, dmg = { 3, 6 }, acc = 0, eva = -3, armor = 2, speed = 50, xp = 9,
+    hp = 32, dmg = { 4, 7 }, acc = 0, eva = -3, armor = 2, speed = 50, xp = 9,
     minDepth = 4, maxDepth = 12, weight = 5,
     desc = "Somebody's pottery project, animated by spite.",
   },
@@ -48,7 +50,7 @@ Entities.defs = {
     -- keeps its distance: looses an arrow from up to `range` tiles when it has line of sight,
     -- then needs `reload` of its own actions before the next one. Weak up close.
     id = "skeleton_archer", name = "Skeleton Archer", sprite = "archer",
-    hp = 8, dmg = { 1, 3 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
+    hp = 11, dmg = { 2, 4 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
     ranged = { range = 4, dmg = { 2, 5 }, reload = 2, verb = "shoots" },
     solo = true,          -- never comes in packs (three of them is a firing squad)
     minDepth = 4, maxDepth = 11, weight = 6,
@@ -57,20 +59,20 @@ Entities.defs = {
   {
     -- when another monster blocks its way to you, it runs round another tunnel to reach you
     id = "kobold_skulker", name = "Kobold Skulker", sprite = "kobold",
-    hp = 11, dmg = { 2, 5 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
+    hp = 15, dmg = { 3, 6 }, acc = 1, eva = 2, armor = 0, speed = 100, xp = 7,
     flanks = 16,          -- longest detour (in steps) it will take to get at you
     minDepth = 5, maxDepth = 10, weight = 6,
     desc = "Knows every back tunnel in the dungeon. Uses all of them.",
   },
   {
     id = "will_o_wisp", name = "Will-o'-Wisp", sprite = "wisp",
-    hp = 12, dmg = { 3, 6 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
+    hp = 16, dmg = { 4, 7 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,
     desc = "A pretty light that wants you dead. Burns a bit.",
   },
   {
     id = "cave_troll", name = "Cave Troll", sprite = "troll",
-    hp = 30, dmg = { 4, 8 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 14,
+    hp = 41, dmg = { 5, 9 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 14,
     minDepth = 6, maxDepth = 99, weight = 5,
     desc = "Big, green, and not interested in your riddles.",
   },
@@ -79,10 +81,10 @@ Entities.defs = {
 -- Difficulty knobs (monster side only: healing, tonics and the floor timer are not touched).
 -- Tuned against the benchmark bots in tests/sim.lua; see CLAUDE.md for the targets.
 Entities.TUNING = {
-  -- v0.11 (helmets, shields, rings, amulets): hpGrowth 0.06 -> 0.13 and dmgEvery 5 -> 2 to match the
-  -- stronger hero. Clever bot 80.5% to floor 10 over seeds 1-400, dumb bot 0%.
-  hpGrowth = 0.13,      -- extra max HP per floor below the monster's first floor (fraction of base)
-  dmgEvery = 2,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
+  -- v0.11 (new gear slots): hpGrowth 0.06 -> 0.13, dmgEvery 5 -> 2. v0.12 (more weapons, quality
+  -- tiers): tougher base stats from floor 3 instead, and gentler growth: 0.10 and 3.
+  hpGrowth = 0.10,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 4,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
   countPerFloor = 1.5,
