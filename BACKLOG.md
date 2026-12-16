@@ -193,6 +193,9 @@ Do these first, in this order, before Phase 1.
   - Together they're too strong: clever 95% with its best picks, 93.5% picking blindly (target 80%).
     Monster levers barely move it: hpGrowth 0.08 -> 95%, 0.10 -> 93%; dmgEvery 4 -> 92%, 3 -> 92.5%
     (Anvil's armour soaks the extra damage); countPerFloor 1.8 -> 95%.
+  - Note (16 Dec): the numbers above are from v0.9. Since then stats, six gear slots, quality tiers and
+    bigger floors (v0.10-v0.13) changed both the hero and the monsters, so rebase `wip/patrons` onto main
+    (blessings should feed `Game:stat` as buffs with a `stat` field) and re-measure each blessing first.
   - Next: cut blessing power rather than overhaul monsters. Try two shrines (floors 4 and 8, or 3
     and 7) and/or smaller boons (anvil +1 armour, ember +1 damage, hungry heals 1), aiming for about
     +4 points in aggregate, then a small monster nudge. Keep the death curve from v0.5.1.
