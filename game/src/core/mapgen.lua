@@ -47,17 +47,21 @@ local function overlaps(rooms, rx, ry, rw, rh)
   return false
 end
 
--- Returns map, rooms, start {x,y}, stairs {x,y}
-function MapGen.generate(rng, w, h)
+MapGen.BIG_ROOM = 0.2   -- chance a room is a big hall (9-14 x 6-9) rather than 4-10 x 4-7
+
+-- Returns map, rooms, start {x,y}, stairs {x,y}. Aims for minRooms..maxRooms rooms (default 9-13).
+function MapGen.generate(rng, w, h, minRooms, maxRooms)
   w, h = w or 60, h or 36
   for _ = 1, 20 do
     local map = Map.new(w, h)
     local rooms = {}
-    local target = rng:int(9, 13)
+    local target = rng:int(minRooms or 9, maxRooms or 13)
     local attempts = 0
-    while #rooms < target and attempts < 400 do
+    while #rooms < target and attempts < 600 do
       attempts = attempts + 1
-      local rw, rh = rng:int(4, 10), rng:int(4, 7)
+      local rw, rh
+      if rng:chance(MapGen.BIG_ROOM) then rw, rh = rng:int(9, 14), rng:int(6, 9)
+      else rw, rh = rng:int(4, 10), rng:int(4, 7) end
       local rx, ry = rng:int(2, w - rw), rng:int(2, h - rh)
       if not overlaps(rooms, rx, ry, rw, rh) then
         local room = { x = rx, y = ry, w = rw, h = rh }
@@ -66,7 +70,7 @@ function MapGen.generate(rng, w, h)
       end
     end
 
-    if #rooms >= 4 then
+    if #rooms >= math.min(4, target) then
       table.sort(rooms, function(a, b) return a.x + a.w / 2 < b.x + b.w / 2 end)
       for i = 2, #rooms do connect(map, rng, rooms[i - 1], rooms[i]) end
       for _ = 1, rng:int(1, 3) do

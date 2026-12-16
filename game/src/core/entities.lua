@@ -86,9 +86,9 @@ Entities.TUNING = {
   hpGrowth = 0.10,      -- extra max HP per floor below the monster's first floor (fraction of base)
   dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
-  countBase = 4,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
-  countPerFloor = 1.5,
-  countCap = 18,
+  countBase = 8,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
+  countPerFloor = 2.6,  -- (v0.13: 4, 1.5 and 18 before floors grew from 60x36 to 80x48)
+  countCap = 30,
   packFrom = 3,         -- first floor where monsters can come in packs
   packChance = 0.5,     -- chance a placed monster brings 1-2 friends of the same kind
   alertRadius = 8,      -- a monster that spots you wakes sleeping monsters this close to it

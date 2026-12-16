@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.13.0 (2026-12-16)
+- Bigger floors: 80 by 48 tiles (was 60 by 36), 13 to 18 rooms, and some big halls among them.
+- More to find to match: 5 to 9 items a floor (was 3 to 5) and chests turn up more often.
+- The torch lasts longer on every floor (450 turns plus 30 a floor, was 300 plus 20).
+- More monsters about, in proportion to the space. The map screen and minimap fit the new size.
+- Try it: press R1 on floor 1 and look at how much more dungeon there is.
+Sim: clever bot reaches floor 10 in 82.5% (seeds 1 to 600: 78%, 82%, 89% per 200), dumb bot 0% with
+60% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 43%, floor 8 37%, floor 7 16%.
+
 ## v0.12.0 (2026-12-16)
 - New weapons: Dagger (quick, precise, crits), Spear, Longsword and the Warhammer (floor 7 down).
   New armour: Scale Mail and Plate Armour (floor 8 down).

@@ -18,8 +18,11 @@ Game.__index = Game
 
 Game.VERSION = Version
 Game.VIEW_RADIUS = 8
-Game.MAP_W = 60
-Game.MAP_H = 36
+-- Floors were 60x36 with 9-13 rooms until v0.13; items, torch time and monster counts scale with
+-- the area (about 1.8 times as big).
+Game.MAP_W = 80
+Game.MAP_H = 48
+Game.ROOMS = { 13, 18 }
 Game.MAX_LOG = 120
 Game.EXTRA_GEAR = 0.6    -- chance of one extra piece of gear on each floor
 Game.MAX_EVENTS = 200
@@ -130,7 +133,7 @@ end
 
 function Game:newFloor(depth)
   self.depth = depth
-  local map, rooms, start, stairs = MapGen.generate(self.rng, self.MAP_W, self.MAP_H)
+  local map, rooms, start, stairs = MapGen.generate(self.rng, self.MAP_W, self.MAP_H, Game.ROOMS[1], Game.ROOMS[2])
   self.map, self.rooms, self.stairs = map, rooms, stairs
   self.monsters, self.items = {}, {}
   local p = self.player
@@ -190,7 +193,7 @@ function Game:newFloor(depth)
     end
   end
 
-  local nItems = 3 + self.rng:int(0, 2)
+  local nItems = 5 + self.rng:int(0, 4)
   local k = 1
   for _ = 1, nItems do
     local pos = any[k]
@@ -203,12 +206,12 @@ function Game:newFloor(depth)
     self:placeItem(Items.random(self.rng, depth, "equipment"), any[k][1], any[k][2])
     k = k + 1
   end
-  if self.rng:chance(0.3) and any[k] then
+  if self.rng:chance(0.45) and any[k] then
     local tier = (depth >= 4 and self.rng:chance(0.35)) and "chest_silver" or "chest_bronze"
     self:placeItem(Items.create(tier), any[k][1], any[k][2])
   end
 
-  self.floorTimer = 300 + depth * 20 + (self.boss and 50 or 0)
+  self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0)
   self.overtime = false
   self.stats.floorKills = 0
   self.stats.floorTonics = 0

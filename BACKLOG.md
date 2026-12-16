@@ -46,7 +46,10 @@ through the monsters if needed (clever ~80%, dumb under 10%). Never by cutting h
   fast-but-light, Spear, Warhammer, Longsword; Scale Mail, Plate) gated by depth, plus
   quality tiers ("Rusty", plain, "Fine", "Masterwork") that shift stats by -1/0/+1/+2 and show
   in the name and colour. Deeper floors and better chests roll better tiers. Re-tune.
-- [ ] **Larger levels.** Bigger floors: about 80x48 tiles (from 60x36) with 13 to 18 rooms and
+- [x] **Larger levels.** (v0.13.0: 80x48, 13-18 rooms (`Game.ROOMS`), 20% of rooms are big halls
+  (`MapGen.BIG_ROOM`). Finds 5-9 a floor (was 3-5), chest chance 45% (was 30%), torch 450 + 30/floor
+  (was 300 + 20). Monsters countBase 8, countPerFloor 2.6, cap 30. Per-turn cost unchanged (bounded
+  BFS and FOV). Clever 82.5% over seeds 1-600 (78 / 82 / 89 per 200). Dumb 0%, 60% of deaths on floors 3-6.) Bigger floors: about 80x48 tiles (from 60x36) with 13 to 18 rooms and
   some larger rooms, so exploring takes longer and there's more to find. Scale with the area:
   more items per floor, the torch timer (longer, never shorter) and monster count (via
   `Entities.TUNING`, re-tuned with both bots). Check the minimap and map screen still fit and

@@ -50,6 +50,36 @@ function t.mapgen_stairs_reachable_for_many_seeds()
   end
 end
 
+function t.big_floors_have_more_rooms_and_some_halls()
+  local total, halls, lo = 0, 0, math.huge
+  for seed = 1, 200 do
+    local rng = RNG.new(seed)
+    local map, rooms, start, stairs = MapGen.generate(rng, Game.MAP_W, Game.MAP_H, Game.ROOMS[1], Game.ROOMS[2])
+    eq(map.w, 80, "width") ; eq(map.h, 48, "height")
+    local dist = map:distances(start.x, start.y)
+    assert(dist[map:idx(stairs.x, stairs.y)], "stairs unreachable for seed " .. seed)
+    total = total + #rooms
+    lo = math.min(lo, #rooms)
+    for _, r in ipairs(rooms) do if r.w >= 11 or r.h >= 8 then halls = halls + 1 end end
+  end
+  assert(lo >= 10, "every big floor has plenty of rooms (fewest " .. lo .. ")")
+  assert(total / 200 >= 14, ("about 13-18 rooms a floor (average %.1f)"):format(total / 200))
+  assert(halls >= 100, "big halls turn up regularly (" .. halls .. " in 200 floors)")
+end
+
+function t.big_floors_scale_items_torch_and_monsters()
+  local items, mons = 0, 0
+  for seed = 1, 40 do
+    local g = Game.new(seed)
+    g:newFloor(4)
+    items = items + #g.items
+    mons = mons + #g.monsters
+    eq(g.floorTimer, 450 + 4 * 30, "torch on floor 4")
+  end
+  assert(items / 40 >= 6, ("about 7 finds a floor (average %.1f)"):format(items / 40))
+  assert(mons / 40 >= 15, ("busier floors (average %.1f monsters on floor 4)"):format(mons / 40))
+end
+
 function t.fov_sees_open_room_and_is_blocked_by_walls()
   local map = Map.new(20, 20)
   for y = 2, 19 do for x = 2, 19 do map:set(x, y, T.FLOOR) end end

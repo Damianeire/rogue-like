@@ -123,6 +123,12 @@ harder by cutting healing: tonic frequency and strength, natural regen and the f
 are deliberately generous. The owner prefers careful, well-tested balance over fast changes;
 taking several nights over a balance item is fine.
 
+Since v0.13 (80x48 floors) the clever bot takes about 11 minutes per 200 seeds. Run seed batches
+in parallel in the background (`nohup luajit tests/sim.lua 200 8000 201 --bot clever > out.txt &`)
+and poll the output; a foreground command over 10 minutes gets killed. Seed batches of 200 can
+differ by 5 to 8 points, so judge balance on 400+ seeds. `--tune`, `--pre FILE.lua`, `--noslot`
+and `--extragear` are there for experiments (see the top of tests/sim.lua).
+
 If a change moves either bot outside its target, re-tune in the same night or revert, and
 record both bots' numbers in the changelog.
 
