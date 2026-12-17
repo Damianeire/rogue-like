@@ -9,7 +9,9 @@ BUILD="$DIST/build"
 rm -rf "$BUILD" "$DIST/dungeonprimetime.zip" "$DIST/dungeonprimetime.love"
 mkdir -p "$BUILD/dungeonprimetime"
 
-(cd game && zip -9 -q -r -X "$DIST/dungeonprimetime.love" . -x '*.DS_Store')
+# src/dev/ (the F1 dev chat) is development-only and never ships
+(cd game && zip -9 -q -r -X "$DIST/dungeonprimetime.love" . -x '*.DS_Store' -x 'src/dev/*')
+"$ROOT/tools/check_release.sh" "$DIST/dungeonprimetime.love"
 cp "$DIST/dungeonprimetime.love" "$BUILD/dungeonprimetime/"
 cp port/DungeonPrimetime.sh "$BUILD/"
 chmod +x "$BUILD/DungeonPrimetime.sh"

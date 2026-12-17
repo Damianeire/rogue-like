@@ -45,6 +45,7 @@ game/                LOVE game folder (main.lua, conf.lua)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
                      pixelfont (the game's bitmap font as text glyphs, like the sprites)
+  src/dev/           development only, never shipped: devchat (F1 note window), devnotes, selftest
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
@@ -100,6 +101,24 @@ isn't solid stays out of main (keep it on a branch, e.g. `wip/<item>`, and pick 
 9. Commit with a clear message and push to `main`. CI rebuilds the `latest` release
    (dist zip) on every push.
 10. Repeat from step 3 while you have time.
+
+## Dev notes (F1, development only)
+
+Running the game from the source folder (`love game`) on a desktop enables a developer chat:
+F1 grabs the current frame, opens a small note window (Enter or Send saves, Esc closes), and
+saves `.devnotes/<stamp>.png` plus `<stamp>.json` (the note, screen, floor, seed, turn, player,
+monsters in view, recent log and print output). A crash also leaves a note with its traceback.
+While it is open the game takes no input. Code: `game/src/dev/` (devchat.lua is the window,
+devnotes.lua the plain-Lua half with tests in tests/test_devnotes.lua, selftest.lua an
+end-to-end check: `DP_DEVCHAT_SELFTEST="note" DP_DEVCHAT_SELFTEST_SHOT=/tmp/x.png love game --mode play`).
+`src/dev/` is excluded from every build and `tools/check_release.sh` fails any build that has it;
+it is also inert in a .love, a fused app, the handheld and the browser. `DP_NODEVCHAT=1` turns it off.
+`.devnotes/` is gitignored.
+
+Process notes with `/process-devnotes` (`.claude/commands/process-devnotes.md`): one note at a
+time, a fix and a commit per note with the note in the message, status written back to the JSON.
+Headless: `claude -p "/process-devnotes" --permission-mode acceptEdits` (it also needs Bash for
+tests and git). The nightly cloud run can't see `.devnotes/`: it lives on the developer's machine.
 
 ## Controls on the device
 

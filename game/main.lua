@@ -20,6 +20,19 @@ local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
 local Sfx = require("src.ui.sfx")
 
+-- Developer chat (F1): a note and a screenshot for Claude, saved to .devnotes/. Only when running
+-- from the source folder; src/dev/ is left out of every build (tools/check_release.sh).
+local DevChat
+do
+  local ok, mod = pcall(require, "src.dev.devchat")
+  if ok and mod.available() then
+    DevChat = mod
+    DevChat.captureOutput()
+  elseif not ok and not tostring(mod):find("not found", 1, true) then
+    print("dev chat failed to load: " .. tostring(mod))
+  end
+end
+
 local state = {
   mode = "title",     -- title, play, inventory, pause, help, log, map, gameover
   game = nil,
@@ -106,6 +119,32 @@ local function parseArgs(args)
   end
 end
 
+-- What a dev note records about the moment F1 was pressed (see src/dev/).
+local function devContext()
+  local g = state.game
+  local c = { screen = state.mode, version = Game.VERSION }
+  if state.mode == "title" or not g then return c end
+  local p = g.player
+  c.floor, c.seed, c.turn = g.depth, g.seed, g.turn
+  c.player = { x = p.x, y = p.y, hp = p.hp, maxHp = p.maxHp, level = p.level,
+    weapon = p.weapon and p.weapon.name, armour = p.armor and p.armor.name }
+  c.dead = g.dead or nil
+  c.omen = g.omen and g.omen.id or nil
+  c.shrineWaiting = g.shrine and true or nil
+  c.stairsSealed = g.stairsSealed or nil
+  if state.mode == "inventory" then
+    local it = p.inventory[state.invSel]
+    c.packSelection = it and it.name or nil
+  end
+  local seen = {}
+  for _, m in ipairs(g:visibleMonsters()) do
+    seen[#seen + 1] = ("%s at %d,%d (%d/%d HP)"):format(m.name, m.x, m.y, m.hp, m.maxHp)
+  end
+  c.monstersInView = seen
+  c.recentLog = require("src.dev.devnotes").logTail(g.log)
+  return c
+end
+
 function love.load(args)
   parseArgs(args)
   Render.load()
@@ -162,6 +201,16 @@ function love.load(args)
     Render.update(0, g)
   elseif not opts.screenshot then
     state.saved = SaveFile.read()
+  end
+  if DevChat and not opts.screenshot then
+    DevChat.init({
+      context = function() return devContext() end,
+      canvas = function() return Render.canvas end,
+      view = Render.view,
+      fonts = Render.fonts.smooth,
+      onOpen = function() Input.releaseAll() end,
+      onClose = function() Input.releaseAll() end,
+    })
   end
 end
 
@@ -413,12 +462,15 @@ end
 ---------------------------------------------------------------------------
 
 function love.update(dt)
-  Input.update(dt)
-  local b = Input.pop()
-  while b do
-    local h = handlers[state.mode]
-    if h then h(b) end
-    b = Input.pop()
+  if DevChat then DevChat.update(dt) end
+  if not (DevChat and DevChat.isOpen()) then   -- while the dev chat is open the game takes no input
+    Input.update(dt)
+    local b = Input.pop()
+    while b do
+      local h = handlers[state.mode]
+      if h then h(b) end
+      b = Input.pop()
+    end
   end
 
   local g = state.game
@@ -475,6 +527,7 @@ function love.draw()
   end
   if state.mode == "help" then Render.drawHelp(L) end
   Render.endFrame()
+  if DevChat then DevChat.draw() end   -- on top of the canvas, so it is never in a screenshot
 
   if opts.screenshot then
     screenshotFrames = screenshotFrames + 1
@@ -490,7 +543,12 @@ function love.draw()
   end
 end
 
-function love.keypressed(key) Input.keypressed(key) end
+function love.keypressed(key)
+  if DevChat and DevChat.keypressed(key) then return end
+  Input.keypressed(key)
+end
+function love.textinput(t) if DevChat then DevChat.textinput(t) end end
+function love.mousepressed(x, y, button) if DevChat then DevChat.mousepressed(x, y, button) end end
 function love.focus(f)
   if not f then
     Input.releaseAll()
@@ -504,16 +562,19 @@ function love.quit()
   return false
 end
 function love.keyreleased(key) Input.keyreleased(key) end
-function love.gamepadpressed(_, button) Input.gamepadpressed(button) end
+local function devChatOpen() return DevChat and DevChat.isOpen() end
+function love.gamepadpressed(_, button) if not devChatOpen() then Input.gamepadpressed(button) end end
 function love.gamepadreleased(_, button) Input.gamepadreleased(button) end
-function love.gamepadaxis(_, axis, value) Input.gamepadaxis(axis, value) end
+function love.gamepadaxis(_, axis, value) if not devChatOpen() then Input.gamepadaxis(axis, value) end end
 
 -- raw joystick fallback (pads SDL doesn't know as gamepads)
-function love.joystickpressed(js, button) if not js:isGamepad() then Input.rawpressed(button) end end
+function love.joystickpressed(js, button)
+  if not js:isGamepad() and not devChatOpen() then Input.rawpressed(button) end
+end
 function love.joystickreleased(js, button) if not js:isGamepad() then Input.rawreleased(button) end end
-function love.joystickhat(js, _, direction) if not js:isGamepad() then Input.hat(direction) end end
+function love.joystickhat(js, _, direction) if not js:isGamepad() and not devChatOpen() then Input.hat(direction) end end
 function love.joystickaxis(js, axis, value)
-  if js:isGamepad() then return end
+  if js:isGamepad() or devChatOpen() then return end
   if axis == 1 then Input.gamepadaxis("leftx", value) elseif axis == 2 then Input.gamepadaxis("lefty", value) end
 end
 function love.joystickadded(js)

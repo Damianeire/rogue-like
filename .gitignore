@@ -3,3 +3,4 @@ dist/
 !trimui/icon.png
 !docs/*.png
 log.txt
+.devnotes/

@@ -9,7 +9,9 @@ DIST="$ROOT/dist"
 APP="$DIST/trimui-build/DungeonPrimetime"
 rm -rf "$DIST/trimui-build" "$DIST/DungeonPrimetime-TrimUI.zip"
 mkdir -p "$APP"
-(cd game && zip -9 -q -r -X "$APP/dungeonprimetime.love" . -x '*.DS_Store')
+# src/dev/ (the F1 dev chat) is development-only and never ships
+(cd game && zip -9 -q -r -X "$APP/dungeonprimetime.love" . -x '*.DS_Store' -x 'src/dev/*')
+"$ROOT/tools/check_release.sh" "$APP/dungeonprimetime.love"
 cp trimui/launch.sh trimui/config.json trimui/icon.png "$APP/"
 cp -r trimui/runtime "$APP/runtime"
 chmod +x "$APP/launch.sh" "$APP/runtime/love"
