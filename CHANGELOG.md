@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.15.0 (2026-12-17)
+- Omens: from floor 2, every 150 turns or so Pell spots an omen and the floor changes for 50 turns.
+  Six of them: The Guttering (you see half as far), Magpie Moon (the slain drop loot far more often),
+  Feast of Teeth (hungry monsters come hunting, each carrying loot), Weeping Stones (everyone misses
+  more), Blood Moon (every blow lands harder, yours too, and kills give double XP), Falling Star
+  (+10% crit). Taking the stairs leaves an omen behind.
+- Each omen gets a pop-up as it begins and a line under the HP bar with the turns left.
+- Examine mode's threat rating counts the Blood Moon.
+- Monsters grow a touch more gently with depth again, as the omens make up the difference.
+- Try it: play floor 2 for a while; the first omen arrives around turn 150.
+Sim: clever bot reaches floor 10 in 81.2% (seeds 1 to 600: 83%, 80%, 81% per 200), dumb bot 0% with
+55% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 42%, floor 8 40%, floor 7 12%.
+
 ## v0.14.0 (2026-12-17)
 - Wayside shrines: arriving on floors 2, 4, 6 and 8, three old gods each offer a blessing, and
   each blessing has a price. Take one, or walk on by. Eight to find, no repeats in a run.

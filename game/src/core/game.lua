@@ -212,12 +212,13 @@ function Game:spawnFeast()
   end
   table.sort(spots, function(a, b) return a[2] * 1000 + a[1] < b[2] * 1000 + b[1] end)
   self.rng:shuffle(spots)
-  local n = 1 + math.floor(self.depth / 4)
+  local n = 1 + math.floor(self.depth / 5)
   for k = 1, math.min(n, #spots) do
     local m = Entities.monster(Entities.pick(self.rng, self.depth), spots[k][1], spots[k][2], self.depth)
     self:applyCatches(m)
     m.awake = true
     m.lost = 0
+    m.carrying = true
     self.monsters[#self.monsters + 1] = m
   end
 end
@@ -539,7 +540,9 @@ function Game:stat(name, e)
     if it then v = v + (Items.statsOf(it)[name] or 0) end
   end
   v = v + Blessings.stat(self.blessings, name)
-  if name == "accuracy" then v = v + self:omenMod("acc") end
+  if name == "accuracy" then v = v + self:omenMod("acc")
+  elseif name == "attack" then v = v + self:omenMod("heroDmg")
+  elseif name == "crit" then v = v + self:omenMod("crit") end
   for key, b in pairs(e.buffs) do
     -- saves from before v0.10 have a courage buff without a stat name
     if (b.stat or (key == "courage" and "attack")) == name then v = v + b.amount end
@@ -1239,7 +1242,7 @@ function Game:killMonster(m)
     self:placeItem(Items.create(tier), m.x, m.y)
     self:message("The iron bars grind open. Something shiny drops.", "good")
     self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
-  elseif self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
+  elseif m.carrying or self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
   end
 end

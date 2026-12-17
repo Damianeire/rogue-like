@@ -193,7 +193,17 @@ Do these first, in this order, before Phase 1.
   53% of deaths on floors 3-6. The clever bot takes anvil, hungry, ember, hound and miser almost
   always, pilgrim rarely, moth and bell never: see the new item below.) On arriving at floors 2, 4, 6, 8: pick one of three shrine blessings
   (a boon with a catch, e.g. "+25% damage, monsters drop no loot"). Blessing shown in HUD.
-- [ ] **Omens.** Every ~150 turns Pell notices an omen and a random floor modifier applies for
+- [x] **Omens.** (v0.15.0: `src/core/omens.lua`, six omens, one every 150 turns give or take 20 from
+  floor 2, lasting 50 turns or until you take the stairs, never the same twice running. The Guttering
+  (sight 8 -> 4), Magpie Moon (3x kill drops), Feast of Teeth (1 + depth/5 awake hunters out of sight,
+  each carrying a guaranteed drop), Weeping Stones (-2 accuracy for everyone), Blood Moon (+1 damage
+  both ways, double XP), Falling Star (+10% crit). Pop-up, HUD line with turns left, Pell lines,
+  examine and threat include Blood Moon. Sim `--omens id,id|none`. Measured on seeds 201-400, each
+  omen as the only one: guttering -1, feast (2 + depth/4 awake, no loot) -32, blood (monsters only) -10;
+  all six as first built took clever from 84% to 72%. After the changes above: 77.25% over 1-400,
+  then hpGrowth 0.12 -> 0.11: clever 81.2% over seeds 1-600 (83 / 80 / 81), deaths before floor 10:
+  floor 9 42%, 8 40%, 7 12%. Dumb 0%, 55% of deaths on floors 3-6. Torch, tonics and natural healing
+  untouched.) Every ~150 turns Pell notices an omen and a random floor modifier applies for
   50 turns (torchless dark, double loot, monster feast, slick floors).
 - [ ] **Chest opening animation.** Opening a chest plays a short reveal (shake, burst, items
   fly out) instead of just log lines.

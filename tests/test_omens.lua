@@ -101,6 +101,10 @@ function t.blood_moon_hits_harder_and_teaches_more()
   g:beginOmen("blood")
   local lo2, hi2 = g:damageRange(m)
   assert(lo2 == lo + 1 and hi2 == hi + 1)
+  local plo = g:damageRange(g.player)
+  g:endOmen()
+  assert(g:damageRange(g.player) == plo - 1, "yours land harder too")
+  g:beginOmen("blood")
   local p = g.player
   local xp = p.xp
   m.xp = 1
@@ -134,6 +138,22 @@ function t.feast_of_teeth_brings_hunters_out_of_sight()
     assert(not g.map:isVisible(m.x, m.y), "out of sight when they arrive")
     assert(g.map:isWalkable(m.x, m.y))
   end
+end
+
+function t.feast_monsters_carry_their_lunch()
+  local g = quietGame()
+  g:beginOmen("feast")
+  local m = g.monsters[1]
+  local items = #g.items
+  g:killMonster(m)
+  assert(#g.items == items + 1, "a feast monster always drops something")
+end
+
+function t.falling_star_is_lucky()
+  local g = quietGame()
+  local c = g:stat("crit")
+  g:beginOmen("star")
+  assert(g:stat("crit") == c + 10)
 end
 
 function t.omens_survive_save_and_load()
