@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.14.0 (2026-12-17)
+- Wayside shrines: arriving on floors 2, 4, 6 and 8, three old gods each offer a blessing, and
+  each blessing has a price. Take one, or walk on by. Eight to find, no repeats in a run.
+- The shrine screen shows the gift, the price, and exactly what it does to your stats.
+- Blessings you hold are listed under the minimap. Start still pauses while you decide.
+- Three new feats: Small Print, Agnostic and Devout.
+- Monsters grow a little tougher as you go deeper, to pay for the blessings.
+- Try it: take the stairs on floor 1; the shrine appears as you arrive on floor 2.
+Sim: clever bot reaches floor 10 in 82.3% (seeds 1 to 600: 80%, 84%, 83% per 200), dumb bot 0% with
+53% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 8 40%, floor 9 38%, floor 7 15%.
+
 ## v0.13.0 (2026-12-16)
 - Bigger floors: 80 by 48 tiles (was 60 by 36), 13 to 18 rooms, and some big halls among them.
 - More to find to match: 5 to 9 items a floor (was 3 to 5) and chests turn up more often.

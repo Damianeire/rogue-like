@@ -180,25 +180,19 @@ Do these first, in this order, before Phase 1.
 
 ## Phase 2: The tale
 
-- [ ] **Patrons.** On arriving at floors 2, 4, 6, 8: pick one of three shrine blessings
+- [x] **Patrons.** (v0.14.0, rebuilt on v0.13 from `wip/patrons`: `src/core/blessings.lua`, 8 blessings
+  from invented gods. Stat boons go through `Game:stat` like gear (`stats` table, `Blessings.stat`);
+  catches are stat penalties, monster HP, extra monsters, everything awake or half renown. Boons cut to
+  about half the v0.9 sizes (+1 Defence, +1 Attack, +8% Crit, +12 Max HP, heal 1 per kill). Shrine
+  screen with Gift / Price and the stat change in numbers, HUD list under the minimap, Start pauses at a
+  shrine, A ignored for 0.4 s so a double-tap can't take one blind. Three feats with no chest (Small
+  Print, Agnostic, Devout). Sim flags `--shrines`, `--only`, `--force`, and "blessings taken" in the
+  report. Measured: blessings alone took clever from 80% to 85.25% over seeds 1-400; monster hpGrowth
+  0.10 -> 0.12 (countPerFloor 2.9 did the same on 1-200 but bunched deaths on floor 9) brings it to
+  82.3% over seeds 1-600 (80 / 84 / 83), deaths before floor 10: floor 8 40%, 9 38%, 7 15%. Dumb 0%,
+  53% of deaths on floors 3-6. The clever bot takes anvil, hungry, ember, hound and miser almost
+  always, pilgrim rarely, moth and bell never: see the new item below.) On arriving at floors 2, 4, 6, 8: pick one of three shrine blessings
   (a boon with a catch, e.g. "+25% damage, monsters drop no loot"). Blessing shown in HUD.
-  Progress (15 Dec, branch `wip/patrons`, NOT merged): built and tested. `src/core/blessings.lua`
-  (8 blessings from invented gods), hooks in game.lua via `Game:bless(key)`, shrine offered by
-  `descend()`, choice screen (`Render.drawShrine`), HUD list under the minimap, Pell lines, bots
-  choose (dumb: first offered; clever: `Bot.BLESSING_ORDER`), saves, 9 unit tests. Blocked on balance:
-  - Each blessing alone (seeds 1-200, take only it, vs never = 166/200): anvil +7.5, hungry +5.5,
-    ember +3.5, hound +3, miser +3, moth +1.5, pilgrim ~0, bell -1. Traps found and fixed on the way:
-    "+1 damage taken per hit" cost -20; seeing further cost -12 (natural healing needs no monster in
-    view); "+15% monster HP" alone costs -22 (monster HP is the strongest lever there is).
-  - Together they're too strong: clever 95% with its best picks, 93.5% picking blindly (target 80%).
-    Monster levers barely move it: hpGrowth 0.08 -> 95%, 0.10 -> 93%; dmgEvery 4 -> 92%, 3 -> 92.5%
-    (Anvil's armour soaks the extra damage); countPerFloor 1.8 -> 95%.
-  - Note (16 Dec): the numbers above are from v0.9. Since then stats, six gear slots, quality tiers and
-    bigger floors (v0.10-v0.13) changed both the hero and the monsters, so rebase `wip/patrons` onto main
-    (blessings should feed `Game:stat` as buffs with a `stat` field) and re-measure each blessing first.
-  - Next: cut blessing power rather than overhaul monsters. Try two shrines (floors 4 and 8, or 3
-    and 7) and/or smaller boons (anvil +1 armour, ember +1 damage, hungry heals 1), aiming for about
-    +4 points in aggregate, then a small monster nudge. Keep the death curve from v0.5.1.
 - [ ] **Omens.** Every ~150 turns Pell notices an omen and a random floor modifier applies for
   50 turns (torchless dark, double loot, monster feast, slick floors).
 - [ ] **Chest opening animation.** Opening a chest plays a short reveal (shake, burst, items
@@ -245,3 +239,6 @@ Do these first, in this order, before Phase 1.
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail.
 - [ ] Write five new feats.
 - [ ] Profile on a large map and fix any frame time spikes.
+- [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
+  `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
+  If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.

@@ -82,8 +82,9 @@ Entities.defs = {
 -- Tuned against the benchmark bots in tests/sim.lua; see CLAUDE.md for the targets.
 Entities.TUNING = {
   -- v0.11 (new gear slots): hpGrowth 0.06 -> 0.13, dmgEvery 5 -> 2. v0.12 (more weapons, quality
-  -- tiers): tougher base stats from floor 3 instead, and gentler growth: 0.10 and 3.
-  hpGrowth = 0.10,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  -- tiers): tougher base stats from floor 3 instead, and gentler growth: 0.10 and 3. v0.14 (shrine
+  -- blessings, about +5 points for the clever bot): hpGrowth 0.12.
+  hpGrowth = 0.12,      -- extra max HP per floor below the monster's first floor (fraction of base)
   dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 8,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2

@@ -7,6 +7,7 @@ local Map = require("src.core.map")
 local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
+local Blessings = require("src.core.blessings")
 local Game = require("src.core.game")
 
 local T = Map.T
@@ -555,7 +556,100 @@ function R.drawHUD(game)
     shadowText("STUNNED", R.font.body, 16, by, 300, "left", "R")
   end
 
+  R.drawBlessings(game)
   R.drawBossBar(game)
+end
+
+-- Shrine blessings taken, top-right under the minimap (or in its place when it's hidden).
+function R.drawBlessings(game)
+  local bl = game.blessings
+  if not bl or #bl == 0 then return end
+  local ry = R.TOP + (R.showMinimap and (R.MINIMAP_H + 36) or 14)
+  for _, id in ipairs(bl) do
+    local d = Blessings.byId[id]
+    if d then
+      love.graphics.setColor(1, 1, 1)
+      sprite("shrine", R.W - 42, ry - 4, 1.75)
+      shadowText(d.name, R.font.body, R.W - 420, ry, 368, "right", "C")
+      ry = ry + 30
+    end
+  end
+end
+
+-- The stat changes a blessing would make, as { label, from, to } rows.
+local function blessingPreview(game, d)
+  local out = {}
+  if d.stats then
+    for _, name in ipairs(Game.STATS) do
+      local delta = d.stats[name]
+      if delta then
+        local now = game:stat(name)
+        out[#out + 1] = { Game.STAT_LABELS[name], now, now + delta, delta > 0 }
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a[4] and not b[4] end)   -- the gift before the price
+  return out
+end
+
+-- The shrine: three blessings as cards, plus walking on by. sel: 1-3 a card, n + 1 walk past.
+function R.drawShrine(game, sel, labels)
+  local sh = game.shrine
+  if not sh then return end
+  love.graphics.setColor(0, 0, 0, 0.78)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  love.graphics.setColor(1, 1, 1)
+  sprite("shrine", R.W / 2 - 32, 62, 4)
+  shadowText("A WAYSIDE SHRINE", R.font.big, 0, 134, R.W, "center", "y")
+  shadowText("Three old gods want a word. Every gift has a price.", R.font.body, 0, 190, R.W, "center", "G")
+  local n = #sh.offer
+  local cw, ch, gap = 372, 290, 26
+  local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
+  local y = 232
+  for i, id in ipairs(sh.offer) do
+    local d = Blessings.byId[id]
+    local x = x0 + (i - 1) * (cw + gap)
+    local on = (sel == i)
+    panel(x, y, cw, ch, on and "y" or "K")
+    if on then
+      love.graphics.setColor(col("y", 0.10))
+      love.graphics.rectangle("fill", x + 3, y + 3, cw - 6, ch - 6)
+    end
+    love.graphics.setFont(R.font.small)
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("from " .. d.god, x + 16, y + 16, cw - 32, "center")
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(on and { 1, 1, 1 } or { col("w", 0.85) })
+    love.graphics.printf(d.name, x + 12, y + 42, cw - 24, "center")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("G"))
+    love.graphics.print("Gift", x + 20, y + 94)
+    love.graphics.print("Price", x + 20, y + 152)
+    love.graphics.setColor(col("l"))
+    love.graphics.printf(d.boon, x + 92, y + 94, cw - 112, "left")
+    love.graphics.setColor(col("R"))
+    love.graphics.printf(d.catch, x + 92, y + 152, cw - 112, "left")
+    -- what it does to the stat sheet, in numbers
+    local py = y + 214
+    for _, row in ipairs(blessingPreview(game, d)) do
+      local fmt = (row[1] == "Crit") and "%s  %d%% > %d%%" or "%s  %d > %d"
+      love.graphics.setColor(col(row[4] and "l" or "R"))
+      love.graphics.printf(fmt:format(row[1], row[2], row[3]), x + 20, py, cw - 40, "center")
+      py = py + 28
+    end
+  end
+  -- walk on by
+  local wy = y + ch + 26
+  local ww = 320
+  local wx = (R.W - ww) / 2
+  if sel == n + 1 then
+    love.graphics.setColor(col("b"))
+    love.graphics.rectangle("fill", wx, wy - 6, ww, 44, 4, 4)
+  end
+  love.graphics.setFont(R.font.med)
+  love.graphics.setColor(sel == n + 1 and { 1, 1, 1 } or { col("G") })
+  love.graphics.printf("Walk on by", wx, wy, ww, "center")
+  shadowText(labels.move .. ": choose      " .. labels.a .. ": accept", R.font.body, 0, wy + 58, R.W, "center", "y")
 end
 
 -- Big HP bar across the top of the play view while the floor boss is in view.
@@ -900,8 +994,8 @@ function R.drawHelp(labels)
     "Find the stairs on each floor before your torch burns out.",
     "When it does, extra monsters come crawling out of the dark.",
     "Every third floor a boss guards the stairs. The bars lift when it falls.",
-    "Daring deeds grow your renown: kills, crits and close calls.",
-    "Feats earn treasure chests. Pell the bard writes it all down.",
+    "Daring deeds grow your renown. Feats earn treasure chests.",
+    "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do

@@ -1,0 +1,103 @@
+-- Shrine blessings: on arriving at certain floors (Blessings.FLOORS) the hero finds a wayside
+-- shrine and may take one of three blessings, or walk on by. Each is a boon with a catch.
+-- The gods are this game's own inventions.
+--
+-- A blessing may carry:
+--   stats     hero stat changes, summed into Game:stat like gear (attack, defence, accuracy,
+--             evasion, crit, maxHp; negative numbers are catches)
+--   killHeal  HP back on every kill
+--   items     extra finds on every floor
+--   monsters  extra monsters on every floor
+--   monsterHp fraction more health for every monster made from now on (and those on the floor)
+--   renown    fraction added to every renown gain (negative for a catch)
+--   noAlert   monsters never shout for backup
+--   awake     monsters start awake
+-- Catches never touch tonics, natural healing or the torch (see CLAUDE.md).
+
+local Blessings = {}
+
+Blessings.FLOORS = { [2] = true, [4] = true, [6] = true, [8] = true }
+
+Blessings.defs = {
+  {
+    id = "anvil", god = "the Anvil Saint", name = "Anvil Skin",
+    boon = "+1 Defence", catch = "-1 Accuracy",
+    stats = { defence = 1, accuracy = -1 },
+  },
+  {
+    id = "ember", god = "the Ember Widow", name = "Ember's Kiss",
+    boon = "+1 Attack", catch = "Monsters have 10% more health",
+    stats = { attack = 1 }, monsterHp = 0.10,
+  },
+  {
+    id = "hound", god = "the Laughing Hound", name = "Hound's Grin",
+    boon = "+8% Crit", catch = "One extra monster on every floor",
+    stats = { crit = 8 }, monsters = 1,
+  },
+  {
+    id = "hungry", god = "the Hungry Saint", name = "Saint's Appetite",
+    boon = "Every kill heals you 1", catch = "Every monster starts awake",
+    killHeal = 1, awake = true,
+  },
+  {
+    id = "miser", god = "the Old Miser", name = "Miser's Purse",
+    boon = "Two extra finds on every floor", catch = "Two extra monsters on every floor",
+    items = 2, monsters = 2,
+  },
+  {
+    id = "pilgrim", god = "the Grey Pilgrim", name = "Pilgrim's Stamina",
+    boon = "+12 Max HP", catch = "-1 Evasion",
+    stats = { maxHp = 12, evasion = -1 },
+  },
+  {
+    id = "moth", god = "the Moth Queen", name = "Moth Wings",
+    boon = "+1 Evasion", catch = "One extra monster on every floor",
+    stats = { evasion = 1 }, monsters = 1,
+  },
+  {
+    id = "bell", god = "the Drowned Bell", name = "Bell's Hush",
+    boon = "Monsters never shout for backup", catch = "Pell writes you half the renown",
+    noAlert = true, renown = -0.5,
+  },
+}
+
+Blessings.byId = {}
+for _, d in ipairs(Blessings.defs) do Blessings.byId[d.id] = d end
+
+-- Three different blessings the hero hasn't taken yet, chosen with the game's RNG.
+function Blessings.offer(rng, taken)
+  local have = {}
+  for _, id in ipairs(taken or {}) do have[id] = true end
+  local pool = {}
+  for _, d in ipairs(Blessings.defs) do
+    if not have[d.id] then pool[#pool + 1] = d.id end
+  end
+  rng:shuffle(pool)
+  local out = {}
+  for i = 1, math.min(3, #pool) do out[i] = pool[i] end
+  return out
+end
+
+-- Sum of a numeric modifier (or whether any blessing sets a flag) over the taken blessings.
+function Blessings.total(taken, key)
+  local sum, flag = 0, false
+  for _, id in ipairs(taken or {}) do
+    local v = Blessings.byId[id] and Blessings.byId[id][key]
+    if type(v) == "number" then sum = sum + v elseif v == true then flag = true end
+  end
+  if flag then return true end
+  return sum
+end
+
+-- Sum of one hero stat over the taken blessings.
+function Blessings.stat(taken, name)
+  local sum = 0
+  for _, id in ipairs(taken or {}) do
+    local d = Blessings.byId[id]
+    local s = d and d.stats
+    if s and s[name] then sum = sum + s[name] end
+  end
+  return sum
+end
+
+return Blessings

@@ -8,6 +8,8 @@
 -- --noslot helmet,ring  takes the gear for those slots out of the game (for measuring gear power)
 -- --extragear 0.3       overrides Game.EXTRA_GEAR (chance of a bonus piece of gear per floor)
 -- --pre FILE.lua        runs FILE first (balance experiments that change monster or item definitions)
+-- --shrines 2,4,6,8      shrine floors (or "none"); --only ember  the clever bot takes only that
+-- blessing (walks past the rest); --force ember  the first shrine offers only that blessing
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -53,6 +55,17 @@ if type(flags.noslot) == "string" then
   end
 end
 if type(flags.pre) == "string" then dofile(flags.pre) end
+if type(flags.shrines) == "string" then
+  local Blessings = require("src.core.blessings")
+  Blessings.FLOORS = {}
+  for f in flags.shrines:gmatch("%d+") do Blessings.FLOORS[tonumber(f)] = true end
+end
+if type(flags.only) == "string" then
+  for _, d in ipairs(require("src.core.blessings").defs) do
+    if d.id ~= flags.only then Bot.WALK_PAST[d.id] = true end
+  end
+end
+local FORCE = type(flags.force) == "string" and flags.force or nil
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
@@ -84,13 +97,14 @@ local function checkInvariants(g)
 end
 
 local function runBot(kind)
-  local crashes, results, killers, achCount = {}, {}, {}, {}
+  local crashes, results, killers, achCount, blessCount = {}, {}, {}, {}, {}
   local t0 = os.clock()
   for seed = FIRST, FIRST + GAMES - 1 do
     local ok, err = xpcall(function()
       local g = Game.new(seed)
       local steps = 0
       while not g.dead and g.depth < MAX_DEPTH and g.turn < MAX_TURNS and steps < MAX_TURNS * 3 do
+        if FORCE and g.shrine and #g.blessings == 0 then g.shrine.offer = { FORCE } end
         Bot.step(g, kind)
         steps = steps + 1
         checkInvariants(g)
@@ -100,11 +114,12 @@ local function runBot(kind)
         tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0 }
       if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
       for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
+      for _, id in ipairs(g.blessings) do blessCount[id] = (blessCount[id] or 0) + 1 end
     end, debug.traceback)
     if not ok then crashes[#crashes + 1] = { seed = seed, err = err } end
   end
   return { kind = kind, crashes = crashes, results = results, killers = killers,
-    achCount = achCount, secs = os.clock() - t0 }
+    achCount = achCount, blessCount = blessCount, secs = os.clock() - t0 }
 end
 
 local function quantile(sorted, q)
@@ -189,6 +204,7 @@ end
 for i, r in ipairs(runs) do
   print(("\n[%s] deaths by floor: %s"):format(r.kind, stats[i].floors ~= "" and stats[i].floors or "-"))
   print(("[%s] killed by: %s"):format(r.kind, topList(r.killers, 6)))
+  print(("[%s] blessings taken: %s"):format(r.kind, topList(r.blessCount)))
   if not flags.quiet then print(("[%s] achievements: %s"):format(r.kind, topList(r.achCount))) end
 end
 

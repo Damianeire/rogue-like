@@ -33,6 +33,7 @@ local state = {
   savedDepth = nil,   -- floor and turn of the last autosave
   savedTurn = 0,
   examine = nil,      -- { list = targets, idx = n } while examining
+  shrineSel = 1,      -- shrine screen: 1-3 a blessing, 4 walk on by
 }
 
 local startExamine   -- defined with the screen handlers below
@@ -146,6 +147,11 @@ function love.load(args)
       state.mode = "play"
       startExamine(g)
     end
+    if state.mode == "shrine" then
+      -- screenshot helper: a shrine on the current floor
+      if not g.shrine then g:offerShrine() end
+      state.shrineSel = opts.sel or 1
+    end
     Render.update(0, g)
   elseif not opts.screenshot then
     state.saved = SaveFile.read()
@@ -219,6 +225,40 @@ startExamine = function(g)
   Render.focus = list[1]
   Input.cancelRepeat()
   Sfx.play("menu")
+end
+
+-- A wayside shrine: left/right picks a blessing, down goes to "Walk on by", A accepts.
+-- B also moves to "Walk on by" (never skips outright, so a stray press can't waste a shrine).
+function handlers.shrine(b)
+  local g = state.game
+  if not g.shrine then state.mode = "play"; return end
+  local n = #g.shrine.offer
+  local sel = state.shrineSel
+  if b == "left" then
+    state.shrineSel = (sel > n) and n or (sel > 1 and sel - 1 or n)
+    Sfx.play("menu")
+  elseif b == "right" then
+    state.shrineSel = (sel > n) and 1 or (sel < n and sel + 1 or 1)
+    Sfx.play("menu")
+  elseif b == "down" or b == "b" then
+    if sel <= n then state.shrineLast = sel end
+    state.shrineSel = n + 1
+    Sfx.play("menu")
+  elseif b == "up" then
+    if sel > n then state.shrineSel = math.min(state.shrineLast or 1, n) end
+    Sfx.play("menu")
+  elseif b == "start" then
+    -- the pause menu returns to play, and play hands straight back to the shrine
+    state.mode = "pause"
+    state.pauseSel = 1
+    Input.cancelRepeat()
+  elseif b == "a" then
+    -- a beat to read the cards first, so a double-tap on the stairs can't take one blind
+    if love.timer.getTime() - (state.shrineOpened or 0) < 0.4 then return end
+    g:playerAction({ type = "bless", index = (sel <= n) and sel or 0 })
+    state.mode = "play"
+    Input.cancelRepeat()
+  end
 end
 
 function handlers.examine(b)
@@ -384,6 +424,13 @@ function love.update(dt)
   elseif g and state.mode ~= "title" then
     if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
   end
+  -- a shrine has appeared (on arriving at a shrine floor, or in a loaded save)
+  if g and g.shrine and state.mode == "play" and not g.dead then
+    state.mode = "shrine"
+    state.shrineSel, state.shrineLast = 1, 1
+    state.shrineOpened = love.timer.getTime()
+    Input.cancelRepeat()
+  end
   if g and g.dead and state.mode == "play" then
     state.deathTimer = state.deathTimer + dt
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
@@ -406,6 +453,7 @@ function love.draw()
     Render.drawTitle(L, Game.VERSION, menu)
   elseif g then
     Render.drawWorld(g)
+    Render.showMinimap = Settings.values.minimap
     Render.drawHUD(g)
     Render.drawLog(g)
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
@@ -414,6 +462,7 @@ function love.draw()
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
+    elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
   end

@@ -74,6 +74,20 @@ Host.lines = {
   boss_seen = {
     "{intro}",
   },
+  shrine = {
+    "A shrine. Choose carefully. Gods keep receipts.",
+    "Free gifts from strangers in a cave. What could possibly go wrong?",
+    "A shrine! I'll wait here. Gods and bards don't mix.",
+  },
+  blessed = {
+    "Blessed! The small print is your problem.",
+    "Divine favour. I'll put it in verse three, near the miracles.",
+    "A blessing. Somewhere a god is writing your name in a ledger.",
+  },
+  shrine_skip = {
+    "Walking past free power. Bold. Unwise, but bold.",
+    "Fine, keep your soul. I'm sure you'll find a use for it.",
+  },
   resume = {
     "Ah, you're back. I'd only got to verse nine.",
     "Where were we? Underground, in mortal danger. Lovely.",
@@ -91,12 +105,12 @@ Host.lines = {
 Host.chance = {
   intro = 1, floor_start = 1, kill = 0.3, crit = 0.6, low_hp = 1, level_up = 1,
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
-  boss_seen = 1, boss_kill = 1, resume = 1,
+  boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
-  boss_seen = true, boss_kill = true, resume = true }
+  boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true }
 
 Host.COOLDOWN = 5
 
