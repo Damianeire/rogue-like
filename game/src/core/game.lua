@@ -9,6 +9,7 @@ local Items = require("src.core.items")
 local Host = require("src.core.host")
 local Achievements = require("src.core.achievements")
 local Blessings = require("src.core.blessings")
+local Omens = require("src.core.omens")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -51,6 +52,8 @@ function Game.new(seed)
   self.achievements = Achievements.newTracker()
   self.blessings = {}     -- ids of shrine blessings taken, in order
   self.shrine = nil       -- { offer = {ids} } while a shrine waits for the hero's choice
+  self.omen = nil         -- { id, turns } while an omen hangs over the floor (src/core/omens.lua)
+  self.omenNext = Omens.EVERY
   local p = Entities.player()
   p.weapon = Items.create("cudgel")
   self.player = p
@@ -147,6 +150,76 @@ function Game:chooseBlessing(index)
   self:message(("%s blesses you: %s. %s."):format(d.god:gsub("^%l", string.upper), d.name, d.boon), "good")
   self:emit("blessed", { id = id })
   return true
+end
+
+---------------------------------------------------------------------------
+-- omens (src/core/omens.lua)
+---------------------------------------------------------------------------
+
+-- A modifier of the omen in force (0 for numbers when there is none, nil for flags).
+function Game:omenMod(key, default)
+  local o = self.omen and Omens.byId[self.omen.id]
+  local v = o and o[key]
+  if v == nil then return default or 0 end
+  return v
+end
+
+function Game:beginOmen(id)
+  local d = Omens.byId[id]
+  self.omen = { id = id, turns = Omens.LENGTH }
+  self.lastOmen = id
+  self:message(("OMEN: %s. %s"):format(d.name, d.text), d.good and "good" or "bad")
+  self.popups[#self.popups + 1] = { title = d.name, text = d.text, omen = true, colour = d.colour }
+  if d.spawn then self:spawnFeast() end
+  if d.sight then self:updateFOV() end
+  self:emit("omen", { id = id })
+end
+
+-- quiet: leaving the floor (no message, the new floor speaks for itself)
+function Game:endOmen(quiet)
+  local d = self.omen and Omens.byId[self.omen.id]
+  self.omen = nil
+  self.omenNext = self.turn + Omens.EVERY + self.rng:int(-Omens.JITTER, Omens.JITTER)
+  if d and not quiet then
+    self:message(("The %s passes."):format(d.name:gsub("^The ", "")), "info")
+    if d.sight then self:updateFOV() end
+    self:emit("omen_end", { id = d.id })
+  end
+end
+
+-- Once a turn: count the omen down, or start the next when it's due.
+function Game:tickOmen()
+  if self.omen then
+    self.omen.turns = self.omen.turns - 1
+    if self.omen.turns <= 0 then self:endOmen() end
+  elseif self.turn >= self.omenNext and self.depth >= Omens.FROM and not self.shrine then
+    self:beginOmen(Omens.pick(self.rng, self.lastOmen))
+  end
+end
+
+-- Feast of Teeth: hungry monsters come up somewhere out of sight, already hunting.
+function Game:spawnFeast()
+  local map, p = self.map, self.player
+  local dist = map:distances(p.x, p.y, 30)
+  local spots = {}
+  for i, d in pairs(dist) do
+    if d >= 12 and d <= 26 then
+      local x, y = map:xy(i)
+      if map.tiles[i] == T.FLOOR and not map:isVisible(x, y) and not self:monsterAt(x, y) then
+        spots[#spots + 1] = { x, y }
+      end
+    end
+  end
+  table.sort(spots, function(a, b) return a[2] * 1000 + a[1] < b[2] * 1000 + b[1] end)
+  self.rng:shuffle(spots)
+  local n = 1 + math.floor(self.depth / 4)
+  for k = 1, math.min(n, #spots) do
+    local m = Entities.monster(Entities.pick(self.rng, self.depth), spots[k][1], spots[k][2], self.depth)
+    self:applyCatches(m)
+    m.awake = true
+    m.lost = 0
+    self.monsters[#self.monsters + 1] = m
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -315,7 +388,7 @@ end
 function Game:updateFOV()
   local map = self.map
   map:clearVisible()
-  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS, function(x, y)
+  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS + self:omenMod("sight"), function(x, y)
     map:markVisible(x, y)
   end)
   -- the player remembers items they have laid eyes on (shown on the map screen)
@@ -453,7 +526,7 @@ function Game:stat(name, e)
   if e.kind ~= "player" then
     if name == "attack" then return e.bonusDmg or 0 end
     if name == "defence" then return e.armor or 0 end
-    if name == "accuracy" then return e.acc or 0 end
+    if name == "accuracy" then return (e.acc or 0) + self:omenMod("acc") end
     if name == "evasion" then return e.eva or 0 end
     if name == "crit" then return Game.MONSTER_CRIT end
     if name == "maxHp" then return e.maxHp end
@@ -466,6 +539,7 @@ function Game:stat(name, e)
     if it then v = v + (Items.statsOf(it)[name] or 0) end
   end
   v = v + Blessings.stat(self.blessings, name)
+  if name == "accuracy" then v = v + self:omenMod("acc") end
   for key, b in pairs(e.buffs) do
     -- saves from before v0.10 have a courage buff without a stat name
     if (b.stat or (key == "courage" and "attack")) == name then v = v + b.amount end
@@ -512,7 +586,7 @@ function Game:damageRange(e)
     local bonus = self:stat("attack", e)
     return w[1] + bonus, w[2] + bonus
   end
-  local b = e.bonusDmg or 0
+  local b = (e.bonusDmg or 0) + self:omenMod("monDmg")
   local dmg = (e.ranging and e.rangedDmg) or e.dmg
   return dmg[1] + b, dmg[2] + b
 end
@@ -771,6 +845,7 @@ function Game:descend()
   self:message("You descend to Floor " .. (self.depth + 1) .. ".", "info")
   self:emit("descend", data)
   self.turn = self.turn + 1
+  if self.omen then self:endOmen(true) end
   self:newFloor(self.depth + 1)
   if Blessings.FLOORS[self.depth] then self:offerShrine() end
 end
@@ -825,6 +900,7 @@ function Game:endPlayerTurn()
   end
 
   self:tickTimer()
+  self:tickOmen()
 end
 
 function Game:tickTimer()
@@ -1155,7 +1231,7 @@ function Game:killMonster(m)
   self:emit("kill", { monster = m, x = m.x, y = m.y })
   local heal, p = self:bless("killHeal"), self.player
   if heal > 0 and p.hp > 0 and p.hp < p.maxHp then p.hp = math.min(p.maxHp, p.hp + heal) end
-  self:gainXp(m.xp)
+  self:gainXp(m.xp * self:omenMod("xpMult", 1))
   if m.boss then
     self.stats.bossKills = self.stats.bossKills + 1
     self.stairsSealed = false
@@ -1163,7 +1239,7 @@ function Game:killMonster(m)
     self:placeItem(Items.create(tier), m.x, m.y)
     self:message("The iron bars grind open. Something shiny drops.", "good")
     self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
-  elseif self.rng:chance(0.12) then
+  elseif self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
   end
 end

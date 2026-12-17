@@ -100,6 +100,7 @@ local function parseArgs(args)
     elseif a == "--floor" then opts.floor = tonumber(args[i + 1]); i = i + 1
     elseif a == "--saved" then opts.saved = true
     elseif a == "--sel" then opts.sel = tonumber(args[i + 1]); i = i + 1
+    elseif a == "--omen" then opts.omen = args[i + 1]; i = i + 1
     end
     i = i + 1
   end
@@ -146,6 +147,12 @@ function love.load(args)
     if state.mode == "examine" then
       state.mode = "play"
       startExamine(g)
+    end
+    if opts.omen then
+      -- screenshot helper: an omen beginning, its pop-up half a second in
+      g:beginOmen(opts.omen)
+      Render.update(0, g)
+      Render.update(0.5, g)
     end
     if state.mode == "shrine" then
       -- screenshot helper: a shrine on the current floor

@@ -10,6 +10,7 @@
 -- --pre FILE.lua        runs FILE first (balance experiments that change monster or item definitions)
 -- --shrines 2,4,6,8      shrine floors (or "none"); --only ember  the clever bot takes only that
 -- blessing (walks past the rest); --force ember  the first shrine offers only that blessing
+-- --omens gutter,feast   only those omens (or "none")
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -64,6 +65,14 @@ if type(flags.only) == "string" then
   for _, d in ipairs(require("src.core.blessings").defs) do
     if d.id ~= flags.only then Bot.WALK_PAST[d.id] = true end
   end
+end
+if type(flags.omens) == "string" then
+  -- only these omens (or "none": no omens at all)
+  local Omens = require("src.core.omens")
+  local keep = {}
+  for id in flags.omens:gmatch("[%w_]+") do keep[id] = true end
+  for _, d in ipairs(Omens.defs) do d.weight = keep[d.id] and 1 or 0 end
+  if flags.omens == "none" then Omens.FROM = 1e9 end
 end
 local FORCE = type(flags.force) == "string" and flags.force or nil
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end

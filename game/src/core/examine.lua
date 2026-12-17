@@ -32,9 +32,10 @@ function Examine.threat(game, m)
   local mine = perAttack(game, p, m, plo, phi)
   local turns = math.ceil(m.hp / mine)
   -- its best attack (a ranged monster's arrows can outdo its bite)
-  local lo, hi = m.dmg[1] + (m.bonusDmg or 0), m.dmg[2] + (m.bonusDmg or 0)
+  local extra = (m.bonusDmg or 0) + game:omenMod("monDmg")
+  local lo, hi = m.dmg[1] + extra, m.dmg[2] + extra
   if m.rangedDmg then
-    lo, hi = math.max(lo, m.rangedDmg[1]), math.max(hi, m.rangedDmg[2])
+    lo, hi = math.max(lo, m.rangedDmg[1] + extra), math.max(hi, m.rangedDmg[2] + extra)
   end
   local theirs = perAttack(game, m, p, lo, hi) * (m.speed or 100) / 100
   -- it swings back on all but the turn it dies

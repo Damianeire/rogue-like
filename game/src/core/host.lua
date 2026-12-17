@@ -88,6 +88,16 @@ Host.lines = {
     "Walking past free power. Bold. Unwise, but bold.",
     "Fine, keep your soul. I'm sure you'll find a use for it.",
   },
+  omen = {
+    "An omen. In my professional opinion, that's bad.",
+    "Did you feel that? Verse twelve just got a minor key.",
+    "Omens. The dungeon's way of saying 'try the stairs'.",
+    "I've seen this before. Not in a good song.",
+  },
+  omen_end = {
+    "And it's gone. I'll tell the crowd you saw it off.",
+    "Omen over. I've written it as a narrow escape.",
+  },
   resume = {
     "Ah, you're back. I'd only got to verse nine.",
     "Where were we? Underground, in mortal danger. Lovely.",
@@ -106,11 +116,13 @@ Host.chance = {
   intro = 1, floor_start = 1, kill = 0.3, crit = 0.6, low_hp = 1, level_up = 1,
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
+  omen = 1, omen_end = 0.6,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
-  boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true }
+  boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
+  omen = true }
 
 Host.COOLDOWN = 5
 

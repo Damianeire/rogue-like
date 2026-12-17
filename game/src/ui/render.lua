@@ -8,6 +8,7 @@ local Items = require("src.core.items")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
+local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 
 local T = Map.T
@@ -305,7 +306,7 @@ function R.update(dt, game)
     R.popup.t = 0
   end
   -- the sparks fly once the pop-up has slid into place
-  if R.popup and not R.popup.burst and R.popup.t >= 0.2 then
+  if R.popup and not R.popup.burst and R.popup.t >= 0.2 and not R.popup.omen then
     R.popup.burst = true
     burst(R.W / 2, R.TOP + 60, 350)
   end
@@ -554,6 +555,12 @@ function R.drawHUD(game)
   end
   if (p.stunned or 0) > 0 then
     shadowText("STUNNED", R.font.body, 16, by, 300, "left", "R")
+    by = by + 26
+  end
+  local omen = game.omen and Omens.byId[game.omen.id]
+  if omen then
+    shadowText(omen.name:upper() .. "  " .. game.omen.turns, R.font.body, 16, by, 600, "left", omen.colour)
+    shadowText(omen.short, R.font.body, 16, by + 24, 600, "left", "G")
   end
 
   R.drawBlessings(game)
@@ -718,10 +725,11 @@ function R.drawPopupPanel(pu)
   local slide = math.min(1, pu.t * 5)
   if pu.t > 2.9 then slide = math.max(0, 1 - (pu.t - 2.9) * 4) end
   local y = R.TOP + 12 - (1 - slide) * (h + 40)
-  panel(x, y, w, h, "y")
+  local accent = pu.colour or "y"
+  panel(x, y, w, h, accent)
   love.graphics.setFont(R.font.small)
-  love.graphics.setColor(col("y"))
-  love.graphics.printf("FEAT", x, y + 10, w, "center")
+  love.graphics.setColor(col(accent))
+  love.graphics.printf(pu.omen and "OMEN" or "FEAT", x, y + 10, w, "center")
   love.graphics.setFont(R.font.med)
   love.graphics.setColor(1, 1, 1)
   love.graphics.printf(pu.title, x, y + 30, w, "center")
@@ -1144,7 +1152,8 @@ function R.drawExamine(game, target, labels, count)
   if target.kind == "monster" then
     local _, l = Examine.threat(game, e)
     lvl = l
-    local lo, hi = e.dmg[1] + (e.bonusDmg or 0), e.dmg[2] + (e.bonusDmg or 0)
+    local extra = (e.bonusDmg or 0) + game:omenMod("monDmg")
+    local lo, hi = e.dmg[1] + extra, e.dmg[2] + extra
     local stats = ("HP %d/%d    Hits %d-%d"):format(e.hp, e.maxHp, lo, hi)
     if e.rangedDmg then stats = stats .. ("    Arrows %d-%d"):format(e.rangedDmg[1], e.rangedDmg[2]) end
     add(stats, "w")
