@@ -3,7 +3,8 @@
 local Map = {}
 Map.__index = Map
 
-local T = { WALL = 1, FLOOR = 2, STAIRS = 3 }
+-- DOOR is a closed door (blocks sight, opens when anyone walks into it); OPEN_DOOR stays open.
+local T = { WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, OPEN_DOOR = 5 }
 Map.T = T
 
 -- 4-directional movement throughout the game (suits a D-pad).
@@ -57,7 +58,16 @@ function Map:isBlocked(x, y)
 end
 
 function Map:blocksSight(x, y)
-  return self:get(x, y) == T.WALL
+  local t = self:get(x, y)
+  return t == T.WALL or t == T.DOOR
+end
+
+-- Opens a closed door at x, y. Returns true if there was one.
+function Map:openDoor(x, y)
+  if self:get(x, y) ~= T.DOOR then return false end
+  self:set(x, y, T.OPEN_DOOR)
+  self.rev = self.rev + 1
+  return true
 end
 
 function Map:isVisible(x, y)

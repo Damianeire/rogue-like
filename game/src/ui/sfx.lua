@@ -16,7 +16,7 @@ local queued, queuedCount = {}, 0
 
 -- Higher wins when a frame has more sounds than MAX_PER_FRAME.
 local PRIORITY = {
-  death = 10, feat = 9, levelup = 8, boss = 8, stairs = 7, dark = 7, chest = 6, rattle = 6, kill = 5,
+  death = 10, feat = 9, levelup = 8, boss = 8, stairs = 7, dark = 7, chest = 6, rattle = 6, kill = 5, door = 3,
   crit = 5, boss_move = 5, hurt = 4, drink = 4, equip = 4, pickup = 3, warn = 3, hit = 2,
   arrow = 2, miss = 1, step = 0, menu = 0,
 }
@@ -101,6 +101,7 @@ local function onEvent(game, name, d)
   elseif name == "timer_warn" then Sfx.play("warn")
   elseif name == "timer_out" then Sfx.play("dark")
   elseif name == "buy" then Sfx.play("chest")
+  elseif name == "door_open" then Sfx.play("door")
   elseif name == "shop_poor" then Sfx.play("warn")
   elseif name == "shop_open" then Sfx.play("pickup")
   end

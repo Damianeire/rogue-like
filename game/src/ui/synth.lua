@@ -146,6 +146,11 @@ Synth.sounds = {
     { wave = "square", f = 110, to = 80, dur = 0.05, vol = 0.18, duty = 0.5, at = 0.31, decay = 5 },
     { wave = "square", f = 110, to = 80, dur = 0.05, vol = 0.18, duty = 0.5, at = 0.51, decay = 5 },
   },
+  -- a heavy door creaking open: a low groan sliding up, and a thud
+  door = {
+    { wave = "saw", f = 70, to = 140, dur = 0.22, vol = 0.18, decay = 1.5 },
+    { wave = "noise", f = 500, to = 200, dur = 0.08, vol = 0.25, at = 0.16, decay = 5 },
+  },
   stairs = {
     { wave = "triangle", f = note(3), dur = 0.09, vol = 0.40, decay = 1 },
     { wave = "triangle", f = note(-2), dur = 0.09, vol = 0.40, decay = 1 },

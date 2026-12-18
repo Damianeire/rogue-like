@@ -48,6 +48,26 @@ local function overlaps(rooms, rx, ry, rw, rh)
 end
 
 MapGen.BIG_ROOM = 0.2   -- chance a room is a big hall (9-14 x 6-9) rather than 4-10 x 4-7
+MapGen.DOOR_ROOMS = 0.4 -- chance a room has doors in its doorways
+
+-- Puts closed doors in a room's doorways: corridor tiles just outside its edge with wall on both
+-- sides along that edge (so a corridor running alongside the room never gets a row of doors).
+local function addDoors(map, r)
+  local function try(x, y, sx, sy)
+    if map:get(x, y) == T.FLOOR and map:get(x + sx, y + sy) == T.WALL and map:get(x - sx, y - sy) == T.WALL then
+      map:set(x, y, T.DOOR)
+    end
+  end
+  for x = r.x, r.x + r.w - 1 do
+    try(x, r.y - 1, 1, 0)
+    try(x, r.y + r.h, 1, 0)
+  end
+  for y = r.y, r.y + r.h - 1 do
+    try(r.x - 1, y, 0, 1)
+    try(r.x + r.w, y, 0, 1)
+  end
+end
+MapGen.addDoors = addDoors
 
 -- Returns map, rooms, start {x,y}, stairs {x,y}. Aims for minRooms..maxRooms rooms (default 9-13).
 function MapGen.generate(rng, w, h, minRooms, maxRooms)
@@ -93,6 +113,9 @@ function MapGen.generate(rng, w, h, minRooms, maxRooms)
         local tx = rng:int(best.x, best.x + best.w - 1)
         local ty = rng:int(best.y, best.y + best.h - 1)
         map:set(tx, ty, T.STAIRS)
+        for _, r in ipairs(rooms) do
+          if rng:chance(MapGen.DOOR_ROOMS) then addDoors(map, r) end
+        end
         return map, rooms, { x = sx, y = sy }, { x = tx, y = ty }
       end
     end

@@ -694,6 +694,43 @@ D.merchant = {
   ".....kk...kk....",
   "................",
 }
+-- doors: shut (blocks sight), and open (the leaf swung back against the frame)
+D.door = {
+  "GGGGGGGGGGGGGGGG",
+  "ggggKkkkkkkkKggg",
+  "gggKkNNnNNnNkKgg",
+  "ggKkNNnNNnNNnkKg",
+  "gKkNNnNNnNNnNNkK",
+  "gKkKKKKKKKKKKKkK",
+  "gKkNNnNNnNNnNNkK",
+  "gKkNNnNNnNNnNNkK",
+  "gKkNNnNNnNyynNkK",
+  "gKkNNnNNnNyynNkK",
+  "gKkNNnNNnNNnNNkK",
+  "gKkKKKKKKKKKKKkK",
+  "gKkNNnNNnNNnNNkK",
+  "gKkNNnNNnNNnNNkK",
+  "gKkNNnNNnNNnNNkK",
+  "kkkkkkkkkkkkkkkk",
+}
+D.door_open = {
+  "GGGGGGGGGGGGGGGG",
+  "ggggKkkkkkkkKggg",
+  "gggKkNkdddddkKgg",
+  "ggKkNNkfffffdkKg",
+  "gKkNNNkffFfffdkK",
+  "gKkKKKkfffffffkK",
+  "gKkNNNkfffffffkK",
+  "gKkNNNkffffFffkK",
+  "gKkNyNkfffffffkK",
+  "gKkNyNkfffffffkK",
+  "gKkNNNkfFffffdkK",
+  "gKkKKKkfffffffkK",
+  "gKkNNNkfffffffkK",
+  "gKkNNkfffffFffkK",
+  "gKkNkdddddddddkK",
+  "kkkkkkkkkkkkkkkk",
+}
 -- a feat medal for the feat gallery (drawn dark while the feat is still to be earned)
 D.medal = {
   "................",
