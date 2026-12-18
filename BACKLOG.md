@@ -227,7 +227,17 @@ Do these first, in this order, before Phase 1.
   Legends") and from the end screen (X), with the run that just ended lit up; the end screen says where
   it landed. The end screen no longer draws the message log under itself. Screenshot:
   `--mode legends --sel N` plays N quick dumb-bot runs first.) Top 10 runs by peak renown saved and shown on the title screen.
-- [ ] **Wandering merchant.** Occasional safe room with a merchant where renown can be spent
+- [x] **Wandering merchant.** (v0.19.0: Mother Gannet, `src/core/merchant.lua`. 35% of floors from 2,
+  never boss floors, in a room with neither the start nor the stairs; her own RNG stream per floor
+  (seed, depth) so she never moves the game's dice. Her tile is `Map:block`ed: seen past, never walked.
+  Stock: two gear (depth+2, depth+1), a Healing Potion, one other consumable; prices in renown 2.5K /
+  2K / 4K x quality (0.75, 1, 1.5, 2), +5% a floor. Walking into her opens the stall (no turns pass);
+  peak renown (the Hall) is untouched by spending. Clever bot visits when it can afford something it
+  wants (upgrades by `Bot.sheetValue`, then potion, then the rest; about 2 items a run); dumb bot never
+  shops. Examine, minimap, map screen, help, Pell lines, feat Name Dropper. Sim `--merchant CHANCE`.
+  Measured: +5 points for the clever bot (86.3% over seeds 1-600); hpGrowth 0.11 -> 0.12 gave 83.2%,
+  0.13 gives 81.5% (82 / 81 per 300), deaths before floor 10: floor 9 44%, 8 41%, 7 13%. Dumb 0%,
+  58% of deaths on floors 3-6.) Occasional safe room with a merchant where renown can be spent
   ("trade on your name") on items. Renown drops when you spend it.
 - [ ] **More Pell.** 3x more bard lines, context aware (low renown, long streak without damage,
   repeated deaths to the same monster type across runs).

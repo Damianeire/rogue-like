@@ -104,6 +104,19 @@ Host.lines = {
     "Welcome back. The monsters kept your seat warm.",
     "Back already? I'd started a ballad about your retirement.",
   },
+  merchant_seen = {
+    "Mother Gannet, the pedlar. She takes payment in renown. Yours, ideally.",
+    "Is that Mother Gannet? She sells to anyone who's anyone. Briefly, that's you.",
+    "A pedlar, this deep? Mother Gannet goes where the desperate are. So, here.",
+  },
+  buy = {
+    "Spent on credit of your name. I'll write you back up in the next verse.",
+    "A fine purchase. Your fame is now slightly smaller and much better armed.",
+    "She'll tell everyone she robbed you. She'll be right.",
+  },
+  shop_poor = {
+    "Turns out your name isn't worth that much yet. Go and do something heroic.",
+  },
   boss_kill = {
     "The {monster} falls! That's the third verse sorted.",
     "The {monster} is done for. I'm rhyming it with 'glorious'. Somehow.",
@@ -116,13 +129,13 @@ Host.chance = {
   intro = 1, floor_start = 1, kill = 0.3, crit = 0.6, low_hp = 1, level_up = 1,
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
-  omen = 1, omen_end = 0.6,
+  omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
-  omen = true }
+  omen = true, merchant_seen = true }
 
 Host.COOLDOWN = 5
 

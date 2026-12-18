@@ -58,6 +58,7 @@ local state = {
   chestSeen = 0,      -- id of the last game event checked for an opened chest
   featSel = 1,        -- feat gallery selection
   featsReturn = "title",
+  shopSel = 1,        -- Mother Gannet's stall: which card
   legendRank = nil,   -- where the run that just ended landed in the Hall of Legends
   legendsReturn = "title",
 }
@@ -134,6 +135,7 @@ local function parseArgs(args)
     elseif a == "--chest" then opts.chest = args[i + 1]; i = i + 1
     elseif a == "--at" then opts.at = tonumber(args[i + 1]); i = i + 1
     elseif a == "--title" then opts.title = true
+    elseif a == "--renown" then opts.renown = tonumber(args[i + 1]); i = i + 1
     end
     i = i + 1
   end
@@ -274,6 +276,21 @@ function love.load(args)
       state.featsReturn = opts.title and "title" or "pause"
       state.featSel = opts.sel or 1
       if opts.title then state.saved, state.game = g, nil end
+    end
+    if state.mode == "shop" then
+      -- screenshot helper: Mother Gannet on this floor (or the next floor she visits), stall open
+      local d = g.depth
+      while not g.merchant and d < 30 do d = d + 1; g:newFloor(d) end
+      if g.merchant then
+        g.merchant.seen = true
+        g.shop = g.merchant
+        g.viewers = opts.renown or 9000
+        Render.openShop(g)
+        state.shopSel = opts.sel or 1
+        if opts.at then g:buy(math.floor(opts.at)); Render.openShop(g) end
+      else
+        state.mode = "play"
+      end
     end
     if state.mode == "legends" then
       -- screenshot helper: the Hall after --sel N (default 5) quick runs by the dumb bot; the last lit
@@ -460,6 +477,22 @@ function handlers.chest(b)
     local wasOpen = rv.popped
     rv:skip()
     if not wasOpen then Sfx.play("chest"); Render.chestBurst() end
+  end
+end
+
+-- Mother Gannet's stall: left/right picks a card, A buys it, B (or Start) leaves. No turns pass.
+function handlers.shop(b)
+  local g = state.game
+  if not g.shop then state.mode = "play"; return end
+  local n = #g.shop.stock
+  if b == "left" then state.shopSel = (state.shopSel - 2) % n + 1; Sfx.play("menu")
+  elseif b == "right" then state.shopSel = state.shopSel % n + 1; Sfx.play("menu")
+  elseif b == "a" then
+    if g:playerAction({ type = "buy", index = state.shopSel }) then Render.openShop(g) end
+  elseif b == "b" or b == "start" then
+    g:playerAction({ type = "leave" })
+    state.mode = "play"
+    Input.cancelRepeat()
   end
 end
 
@@ -657,6 +690,13 @@ function love.update(dt)
     state.shrineOpened = love.timer.getTime()
     Input.cancelRepeat()
   end
+  -- walked into the merchant: open her stall
+  if g and g.shop and state.mode == "play" and not g.dead then
+    state.mode = "shop"
+    state.shopSel = 1
+    Render.openShop(g)
+    Input.cancelRepeat()
+  end
   if g and g.dead and state.mode == "play" then
     state.deathTimer = state.deathTimer + dt
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
@@ -684,13 +724,14 @@ function love.draw()
     -- the log would give the chest away, and the end screen has its own summary
     if state.mode ~= "chest" and state.mode ~= "gameover" and state.mode ~= "legends" then Render.drawLog(g) end
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
-    Render.drawPopup()
+    if state.mode ~= "shop" and state.mode ~= "chest" then Render.drawPopup() end
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
     elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
     elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
+    elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then
       Render.drawGameOver(g, L, state.legendRank)

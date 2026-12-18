@@ -300,11 +300,12 @@ function R.update(dt, game)
     if f.t > (f.life or 0.9) then table.remove(R.floaters, i) end
   end
 
-  if R.popup then
+  if R.popup and not R.chest and not game.shop then   -- a pop-up waits behind the chest or the stall
     R.popup.t = R.popup.t + dt
     if R.popup.t > 3.2 then R.popup = nil end
   end
-  if not R.popup and #game.popups > 0 and not R.chest then   -- a feat waits for the chest reveal
+  -- a feat waits until the chest reveal or the merchant's stall is out of the way
+  if not R.popup and #game.popups > 0 and not R.chest and not game.shop then
     R.popup = table.remove(game.popups, 1)
     R.popup.t = 0
   end
@@ -434,6 +435,20 @@ function R.drawWorld(game)
       local bob = math.floor(math.sin(R.time * 3 + it.x) * 2)
       sprite(it.sprite, (it.x - 1) * TS, (it.y - 1) * TS + bob)
     end
+  end
+
+  -- the merchant stays put, so she's remembered like the walls (dim when out of view)
+  local mc = game.merchant
+  if mc and map:isSeen(mc.x, mc.y) then
+    local vis = map:isVisible(mc.x, mc.y)
+    if vis then
+      love.graphics.setColor(col("m", 0.22 + 0.08 * math.sin(R.time * 2)))
+      love.graphics.ellipse("fill", (mc.x - 0.5) * TS, mc.y * TS - 6, TS * 0.5, TS * 0.18)
+      love.graphics.setColor(1, 1, 1)
+    else
+      love.graphics.setColor(0.36, 0.38, 0.52)
+    end
+    sprite("merchant", (mc.x - 1) * TS, (mc.y - 1) * TS)
   end
 
   -- monsters: bosses first so the neighbours their big sprite spills onto stay readable
@@ -970,6 +985,33 @@ end
 -- the chest reveal (timeline and layout in src/ui/chestreveal.lua)
 ---------------------------------------------------------------------------
 
+-- What a card says about an item: name (quality colour), real stats or description, and for gear
+-- whether it fills an empty slot or beats what's worn. Text is wrapped here for a card `w` wide,
+-- once, so drawing allocates nothing per frame.
+function R.itemCard(game, it, w, name)
+  local c = { name = name or it.name, colour = ((it.quality or 0) ~= 0) and Items.qualityColour(it) or "w" }
+  local slot = it.def.slot
+  if slot then
+    local bits = statBits(it, false)
+    if it.def.dmg then
+      local dmg = Items.dmgOf(it)
+      bits = ("Damage %d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or "")
+    end
+    c.info, c.infoColour = bits, "w"
+    local worn = game.player[slot]
+    local base = Bot.sheetValue(game:statSheet(sheetNow))
+    local gain = Bot.sheetValue(game:previewEquip(it, sheetNew)) - base
+    if not worn then c.tag, c.tagColour = "For your empty " .. Game.SLOT_LABELS[slot]:lower() .. " slot", "y"
+    elseif gain > 0.01 then c.tag, c.tagColour = "Better than your " .. worn.def.name, "l" end
+  else
+    c.info, c.infoColour = it.def.desc, "G"
+  end
+  c.nameLines = select(2, R.font.med:getWrap(c.name, w - 24))
+  c.infoLines = (c.info and c.info ~= "") and select(2, R.font.body:getWrap(c.info, w - 28)) or {}
+  c.tagLines = c.tag and select(2, R.font.body:getWrap(c.tag, w - 20)) or {}
+  return c
+end
+
 -- Starts the reveal for a box_open event's data. Works out each card's words once, here,
 -- so drawing allocates nothing per frame. Returns the reveal (main.lua drives its clock).
 function R.openChest(game, data)
@@ -984,32 +1026,10 @@ function R.openChest(game, data)
     else shown[#shown + 1] = it; counts[#shown] = 1 end
   end
   local rv = Reveal.new(data.tier, shown)
-  local base = Bot.sheetValue(game:statSheet(sheetNow))
   rv.cards = {}
   for i, it in ipairs(rv.items) do
     local name = counts[i] > 1 and (it.name .. " x" .. counts[i]) or it.name
-    local c = { name = name, colour = ((it.quality or 0) ~= 0) and Items.qualityColour(it) or "w" }
-    local slot = it.def.slot
-    if slot then
-      local bits = statBits(it, false)
-      if it.def.dmg then
-        local dmg = Items.dmgOf(it)
-        bits = ("Damage %d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or "")
-      end
-      c.info, c.infoColour = bits, "w"
-      local worn = game.player[slot]
-      local gain = Bot.sheetValue(game:previewEquip(it, sheetNew)) - base
-      if not worn then c.tag, c.tagColour = "For your empty " .. Game.SLOT_LABELS[slot]:lower() .. " slot", "y"
-      elseif gain > 0.01 then c.tag, c.tagColour = "Better than your " .. worn.def.name, "l" end
-    else
-      c.info, c.infoColour = it.def.desc, "G"
-    end
-    -- wrapped once here, so drawing allocates nothing per frame
-    local w = Reveal.CARD_W
-    c.nameLines = select(2, R.font.med:getWrap(c.name, w - 24))
-    c.infoLines = (c.info and c.info ~= "") and select(2, R.font.body:getWrap(c.info, w - 28)) or {}
-    c.tagLines = c.tag and select(2, R.font.body:getWrap(c.tag, w - 20)) or {}
-    rv.cards[i] = c
+    rv.cards[i] = R.itemCard(game, it, Reveal.CARD_W, name)
   end
   R.chest = rv
   return rv
@@ -1017,6 +1037,39 @@ end
 
 function R.closeChest()
   R.chest = nil
+end
+
+-- A card from R.itemCard: panel (border in the item's quality colour, else `accent`), name from
+-- `textTop` down, then whole lines of info, and the tag along the bottom. `a` fades it all.
+local function drawItemCard(c, x, y, w, h, a, accent, textTop)
+  local bodyH = R.font.body:getHeight()
+  love.graphics.setColor(col("k", 0.94 * a))
+  love.graphics.rectangle("fill", x, y, w, h, 6, 6)
+  love.graphics.setLineWidth(3)
+  love.graphics.setColor(col(c.colour == "w" and accent or c.colour, a))
+  love.graphics.rectangle("line", x, y, w, h, 6, 6)
+  love.graphics.setLineWidth(1)
+  love.graphics.setFont(R.font.med)
+  love.graphics.setColor(col(c.colour, a))
+  local ty = y + textTop
+  for k = 1, #c.nameLines do
+    love.graphics.printf(c.nameLines[k], x + 12, ty, w - 24, "center")
+    ty = ty + R.font.med:getHeight()
+  end
+  ty = ty + 4
+  -- the tag sits at the bottom; the info gets whole lines in what is left between
+  local tagY = y + h - 10 - #c.tagLines * bodyH - (c.bottom or 0)
+  love.graphics.setFont(R.font.body)
+  love.graphics.setColor(col(c.infoColour, a))
+  for k = 1, #c.infoLines do
+    if ty + bodyH > tagY - 4 then break end
+    love.graphics.printf(c.infoLines[k], x + 14, ty, w - 28, "center")
+    ty = ty + bodyH
+  end
+  love.graphics.setColor(col(c.tagColour or "y", a))
+  for k = 1, #c.tagLines do
+    love.graphics.printf(c.tagLines[k], x + 10, tagY + (k - 1) * bodyH, w - 20, "center")
+  end
 end
 
 -- Light rays turning slowly behind the open chest.
@@ -1073,39 +1126,10 @@ function R.drawChestReveal(rv, labels)
 
   -- cards fade in as their item arrives
   local n = #rv.items
-  local bodyH = R.font.body:getHeight()
   for i = 1, n do
     local a = rv:cardAlpha(i)
     if a > 0 then
-      local c = rv.cards[i]
-      local x, y, w, h = Reveal.cardX(i, n), Reveal.CARD_Y, Reveal.CARD_W, Reveal.CARD_H
-      love.graphics.setColor(col("k", 0.94 * a))
-      love.graphics.rectangle("fill", x, y, w, h, 6, 6)
-      love.graphics.setLineWidth(3)
-      love.graphics.setColor(col(c.colour == "w" and look.colour or c.colour, a))
-      love.graphics.rectangle("line", x, y, w, h, 6, 6)
-      love.graphics.setLineWidth(1)
-      love.graphics.setFont(R.font.med)
-      love.graphics.setColor(col(c.colour, a))
-      local ty = y + 104
-      for k = 1, #c.nameLines do
-        love.graphics.printf(c.nameLines[k], x + 12, ty, w - 24, "center")
-        ty = ty + R.font.med:getHeight()
-      end
-      ty = ty + 4
-      -- the tag sits at the bottom; the info gets whole lines in what is left between
-      local tagY = y + h - 10 - #c.tagLines * bodyH
-      love.graphics.setFont(R.font.body)
-      love.graphics.setColor(col(c.infoColour, a))
-      for k = 1, #c.infoLines do
-        if ty + bodyH > tagY - 4 then break end
-        love.graphics.printf(c.infoLines[k], x + 14, ty, w - 28, "center")
-        ty = ty + bodyH
-      end
-      love.graphics.setColor(col(c.tagColour or "y", a))
-      for k = 1, #c.tagLines do
-        love.graphics.printf(c.tagLines[k], x + 10, tagY + (k - 1) * bodyH, w - 20, "center")
-      end
+      drawItemCard(rv.cards[i], Reveal.cardX(i, n), Reveal.CARD_Y, Reveal.CARD_W, Reveal.CARD_H, a, look.colour, 104)
     end
   end
 
@@ -1259,6 +1283,71 @@ function R.drawLegends(list, fresh, labels)
   shadowText(labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
 end
 
+---------------------------------------------------------------------------
+-- Mother Gannet's stall (src/core/merchant.lua)
+---------------------------------------------------------------------------
+
+R.SHOP_CARD_W, R.SHOP_CARD_H, R.SHOP_GAP = 286, 312, 18
+
+-- Card text for the stall, made when it opens (main.lua calls this, and again after a purchase).
+function R.openShop(game)
+  local mc = game.shop or game.merchant
+  R.shopCards = {}
+  if not mc then return end
+  for i, e in ipairs(mc.stock) do
+    local c = R.itemCard(game, e.item, R.SHOP_CARD_W)
+    c.bottom = 40          -- room for the price under the tag
+    R.shopCards[i] = c
+  end
+end
+
+function R.drawShop(game, sel, labels)
+  local mc = game.shop
+  if not mc then return end
+  if not R.shopCards or #R.shopCards ~= #mc.stock then R.openShop(game) end
+  love.graphics.setColor(0, 0, 0, 0.82)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  love.graphics.setColor(1, 1, 1)
+  sprite("merchant", R.W / 2 - 40, 26, 5)
+  shadowText(mc.name:upper() .. "'S WARES", R.font.big, 0, 112, R.W, "center", "m")
+  local renown = "Your renown: " .. R.formatViewers(game.viewers)
+  shadowText("She trades on your name. " .. renown, R.font.body, 0, 166, R.W, "center", "G")
+  local n = #mc.stock
+  local cw, ch, gap = R.SHOP_CARD_W, R.SHOP_CARD_H, R.SHOP_GAP
+  local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
+  local y = 212
+  for i, e in ipairs(mc.stock) do
+    local x = x0 + (i - 1) * (cw + gap)
+    local c = R.shopCards[i]
+    local a = e.sold and 0.35 or 1
+    drawItemCard(c, x, y, cw, ch, a, "K", 96)
+    if i == sel then
+      love.graphics.setLineWidth(4)
+      love.graphics.setColor(col("y"))
+      love.graphics.rectangle("line", x - 4, y - 4, cw + 8, ch + 8, 8, 8)
+      love.graphics.setLineWidth(1)
+    end
+    love.graphics.setColor(1, 1, 1, a)
+    sprite(e.item.sprite, x + cw / 2 - 32, y + 18, 4)
+    local afford = game.viewers >= e.price
+    love.graphics.setFont(R.font.med)
+    if e.sold then
+      love.graphics.setColor(col("G"))
+      love.graphics.printf("SOLD", x, y + ch - 42, cw, "center")
+    else
+      love.graphics.setColor(col(afford and "y" or "R"))
+      love.graphics.printf(R.formatViewers(e.price) .. " renown", x, y + ch - 42, cw, "center")
+    end
+  end
+  local e = mc.stock[sel]
+  local note
+  if e and e.sold then note = "Already yours."
+  elseif e and game.viewers < e.price then note = "Your name isn't worth that much. Yet."
+  else note = labels.a .. ": buy      " .. labels.move .. ": choose" end
+  shadowText(note, R.font.body, 0, y + ch + 26, R.W, "center", (e and not e.sold and game.viewers >= e.price) and "y" or "R")
+  shadowText(labels.b .. ": leave her stall", R.font.body, 0, y + ch + 62, R.W, "center", "G")
+end
+
 function R.drawPause(sel, options)
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
@@ -1281,7 +1370,7 @@ end
 function R.drawHelp(labels)
   love.graphics.setColor(0, 0, 0, 0.75)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
-  local x, y, w, h = 190, 60, 900, 600
+  local x, y, w, h = 190, 36, 900, 648
   panel(x, y, w, h, "y")
   shadowText("HOW TO PLAY", R.font.big, x, y + 20, w, "center", "y")
   -- { button, what it does } pairs print in two columns; plain strings span the panel
@@ -1300,10 +1389,11 @@ function R.drawHelp(labels)
     "Every third floor a boss guards the stairs. The bars lift when it falls.",
     "Daring deeds grow your renown. Feats earn treasure chests.",
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
+    "Mother Gannet the pedlar, when you meet her, sells for renown.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 88 + (i - 1) * 34
+    local ly = y + 88 + (i - 1) * 33
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -1414,6 +1504,10 @@ function R.drawMinimap(game)
     love.graphics.setColor(col(info.sealed and "r" or "y", fade))
     love.graphics.rectangle("fill", x + (info.stairs.x - 1) * s - 2, y + (info.stairs.y - 1) * s - 2, s + 4, s + 4)
   end
+  if info.merchant then
+    love.graphics.setColor(col("m", fade))
+    love.graphics.rectangle("fill", x + (info.merchant.x - 1) * s - 2, y + (info.merchant.y - 1) * s - 2, s + 4, s + 4)
+  end
   local px, py = x + (p.x - 1) * s + s / 2, y + (p.y - 1) * s + s / 2
   love.graphics.setColor(col("k", fade))
   love.graphics.rectangle("fill", px - 4, py - 4, 8, 8)
@@ -1455,6 +1549,9 @@ function R.drawExamine(game, target, labels, count)
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
     add(e.def.desc or "", "C", nil, 10)
+  elseif target.kind == "merchant" then
+    add("Walk into her to see her wares. She takes renown, not coin.", "w")
+    add("She has been down here longer than the stairs. Nobody asks how.", "C", nil, 10)
   else
     local d = e.def
     local bits = statBits(e, true)
@@ -1489,8 +1586,8 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
-    love.graphics.setColor(col("G"))
-    love.graphics.printf("Item", x + 96, y + 56, w - 112, "left")
+    love.graphics.setColor(col(target.kind == "merchant" and "m" or "G"))
+    love.graphics.printf(target.kind == "merchant" and "Pedlar" or "Item", x + 96, y + 56, w - 112, "left")
   end
 
   local ly = y + headH
@@ -1523,7 +1620,7 @@ function R.drawMapScreen(game)
   love.graphics.setFont(R.font.body)
   local legendY = 27
   -- legend, right-aligned in the title row
-  local lx = x + w - 590
+  local lx = x + w - (info.merchant and 720 or 590)
   love.graphics.setColor(col("w"))
   love.graphics.rectangle("fill", lx, legendY + 4, 16, 16)
   love.graphics.setColor(col("G"))
@@ -1544,6 +1641,12 @@ function R.drawMapScreen(game)
   love.graphics.rectangle("fill", lx + 470, legendY + 4, 16, 16)
   love.graphics.setColor(col("G"))
   love.graphics.print("Monster", lx + 494, legendY)
+  if info.merchant then
+    love.graphics.setColor(col("m"))
+    love.graphics.rectangle("fill", lx + 600, legendY + 4, 16, 16)
+    love.graphics.setColor(col("G"))
+    love.graphics.print("Pedlar", lx + 624, legendY)
+  end
 
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(img, x, y, 0, s, s)
@@ -1576,6 +1679,13 @@ function R.drawMapScreen(game)
     love.graphics.setLineWidth(3)
     love.graphics.rectangle("line", sx - ring, sy - ring, s + ring * 2, s + ring * 2, 3, 3)
     love.graphics.setLineWidth(1)
+  end
+  if info.merchant then
+    local mx, my = x + (info.merchant.x - 1) * s, y + (info.merchant.y - 1) * s
+    love.graphics.setColor(col("m"))
+    love.graphics.rectangle("fill", mx - 2, my - 2, s + 4, s + 4, 2, 2)
+    love.graphics.setColor(1, 1, 1)
+    sprite("merchant", mx + off, my + off, spr)
   end
   -- the player: a pulsing ring that is always there, and a blinking sprite
   local p = game.player

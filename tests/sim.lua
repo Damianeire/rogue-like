@@ -11,6 +11,7 @@
 -- --shrines 2,4,6,8      shrine floors (or "none"); --only ember  the clever bot takes only that
 -- blessing (walks past the rest); --force ember  the first shrine offers only that blessing
 -- --omens gutter,feast   only those omens (or "none")
+-- --merchant 0.5        chance of Mother Gannet turning up on a floor (0: never)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -75,6 +76,7 @@ if type(flags.omens) == "string" then
   if flags.omens == "none" then Omens.FROM = 1e9 end
 end
 local FORCE = type(flags.force) == "string" and flags.force or nil
+if flags.merchant then require("src.core.merchant").CHANCE = tonumber(flags.merchant) end
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
@@ -120,7 +122,7 @@ local function runBot(kind)
       end
       results[#results + 1] = { seed = seed, depth = g.depth, turns = g.turn, dead = g.dead,
         level = g.player.level, viewers = g.peakViewers, killer = g.deathCause,
-        tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0 }
+        tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0, bought = g.stats.bought or 0 }
       if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
       for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
       for _, id in ipairs(g.blessings) do blessCount[id] = (blessCount[id] or 0) + 1 end
@@ -147,7 +149,7 @@ end
 
 local function summarise(r)
   local n = #r.results
-  local survived, deaths, turns, levels, tonics, bossKills = 0, 0, 0, 0, 0, 0
+  local survived, deaths, turns, levels, tonics, bossKills, bought = 0, 0, 0, 0, 0, 0, 0
   local deathFloors, depths = {}, {}
   local byFloor = {}
   for _, x in ipairs(r.results) do
@@ -162,6 +164,7 @@ local function summarise(r)
     levels = levels + x.level
     tonics = tonics + x.tonics
     bossKills = bossKills + x.bossKills
+    bought = bought + x.bought
   end
   table.sort(deathFloors)
   table.sort(depths)
@@ -180,6 +183,7 @@ local function summarise(r)
     avgTurns = n > 0 and math.floor(turns / n) or 0,
     avgLevel = n > 0 and levels / n or 0,
     avgTonics = n > 0 and tonics / n or 0,
+    avgBought = n > 0 and bought / n or 0,
     bossKills = bossKills,
     floors = table.concat(floors, " "),
   }
@@ -199,6 +203,7 @@ local rows = {
   { "floor reached median", function(_, s) return tostring(s.medDepth) end },
   { "avg level", function(_, s) return ("%.1f"):format(s.avgLevel) end },
   { "avg tonics drunk", function(_, s) return ("%.1f"):format(s.avgTonics) end },
+  { "avg items bought", function(_, s) return ("%.1f"):format(s.avgBought) end },
   { "avg turns", function(_, s) return tostring(s.avgTurns) end },
   { "boss kills", function(_, s) return tostring(s.bossKills) end },
   { "time", function(r) return ("%.1fs"):format(r.secs) end },

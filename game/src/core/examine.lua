@@ -49,8 +49,8 @@ function Examine.threat(game, m)
   return #Examine.LEVELS, Examine.LEVELS[#Examine.LEVELS], cost
 end
 
--- Everything in view worth looking at: monsters first (nearest first), then items (nearest first).
--- Each entry is { kind = "monster"|"item", ref = the table, x = , y = }.
+-- Everything in view worth looking at: monsters first (nearest first), then the merchant, then
+-- items (nearest first). Each entry is { kind = "monster"|"merchant"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -69,6 +69,8 @@ function Examine.targets(game)
   end
   table.sort(mons, byDistance)
   table.sort(items, byDistance)
+  local mc = game.merchant
+  if mc and map:isVisible(mc.x, mc.y) then mons[#mons + 1] = { kind = "merchant", ref = mc, x = mc.x, y = mc.y } end
   for _, it in ipairs(items) do mons[#mons + 1] = it end
   return mons
 end

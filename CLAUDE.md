@@ -40,7 +40,8 @@ is fun, whether it crashes, and whether it looks good.
 ```
 game/                LOVE game folder (main.lua, conf.lua)
   src/core/          pure-Lua game logic: rng, map, mapgen, fov, game, entities, items,
-                     host (Pell's lines), achievements, blessings (shrines), omens, bot (autopilot), save (run <-> string),
+                     host (Pell's lines), achievements, blessings (shrines), omens, merchant (Mother Gannet),
+                     bot (autopilot), save (run <-> string),
                      examine (targets in view, threat estimate), legends (Hall of Legends), version
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),

@@ -484,6 +484,19 @@ function Bot.decideClever(game)
     if stairsStep then return stepTo(stairsStep) end
   end
 
+  -- the merchant: pay her a visit if there's something worth having that we can afford
+  local mc = game.merchant
+  if mc and mc.seen and not M.shopped and not wantLeave and Bot.shopWish(game) then
+    if math.abs(p.x - mc.x) + math.abs(p.y - mc.y) == 1 then
+      M.shopped = true
+      return { type = "move", dx = mc.x - p.x, dy = mc.y - p.y }
+    end
+    local step = Bot.bfs(game, function(x, y) return math.abs(x - mc.x) + math.abs(y - mc.y) == 1 end,
+      false, game:occupancy())
+    if step then return stepTo(step) end
+    M.shopped = true      -- can't reach her: forget it
+  end
+
   -- loot we can see or remember
   local occ = game:occupancy()
   local step = Bot.bfs(game, function(x, y)
@@ -532,11 +545,53 @@ function Bot.chooseBlessing(game, kind)
   return { type = "bless", index = 0 }
 end
 
+-- At the merchant's stall (clever bot): the stock index most worth buying now, or nil.
+-- Gear that beats what's worn (biggest gain first), then a Healing Potion, then anything else.
+function Bot.bestBuy(game)
+  local shop = game.merchant
+  if not shop then return nil end
+  local base = Bot.sheetValue(game:statSheet(sheetNow))
+  local best, bestScore = nil, 0
+  for i, e in ipairs(shop.stock) do
+    if not e.sold and e.price <= game.viewers then
+      local d, score = e.item.def, 0
+      if d.slot then
+        local gain = Bot.sheetValue(game:previewEquip(e.item, sheetTry)) - base
+        if gain > 0.01 then score = 100 + gain end
+      elseif d.effect == "heal" then score = 50
+      elseif d.effect == "teleport" or d.effect == "buff_dmg" then score = 20
+      elseif d.effect == "reveal" then score = 10 end
+      if score > bestScore then best, bestScore = i, score end
+    end
+  end
+  return best
+end
+
+-- Is there anything at the merchant's stall worth walking over for?
+function Bot.shopWish(game)
+  return Bot.bestBuy(game) ~= nil
+end
+
+-- What to do at the stall: the clever bot buys the best thing it can, one at a time, then leaves;
+-- the dumb bot never stops to shop.
+function Bot.chooseShop(game, kind)
+  if (kind or Bot.DEFAULT) ~= "dumb" then
+    local i = Bot.bestBuy(game)
+    if i then return { type = "buy", index = i } end
+  end
+  return { type = "leave" }
+end
+
 -- Plays one turn. Falls back to waiting if the chosen action didn't use a turn.
 function Bot.step(game, kind)
   if game.shrine then
     local action = Bot.chooseBlessing(game, kind)
     game:playerAction(action)
+    return action
+  end
+  if game.shop then
+    local action = Bot.chooseShop(game, kind)
+    if not game:playerAction(action) then game:playerAction({ type = "leave" }) end
     return action
   end
   local action = Bot.decide(game, kind)

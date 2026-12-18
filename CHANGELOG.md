@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.19.0 (2026-12-18)
+- Mother Gannet, a wandering pedlar, sets up on about a third of floors from floor 2 (never a boss floor).
+  Walk into her to see her wares: two pieces of good gear, a Healing Potion and one other oddment.
+- She takes renown, not coin. Spending it lowers your renown, but never your best (the Hall of Legends).
+- Her stall shows each item's real stats, whether it beats what you wear, and the price in renown.
+- She shows on the minimap and floor map in pink, and L1 can examine her. Time stands still at her stall.
+- New feat: Name Dropper. Monsters grow a little faster with depth again, to pay for her wares.
+- Try it: from floor 2, look for a hooded figure with a big pack, or a pink dot on the map (R1).
+Sim: clever bot reaches floor 10 in 81.5% (seeds 1 to 600: 82%, 81% per 300), dumb bot 0% with 58% of
+its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 44%, floor 8 41%, floor 7 13%.
+
 ## v0.18.0 (2026-12-18)
 - The Hall of Legends: your ten best runs by peak renown, with floor, level, kills, what got you
   and the date. On the title menu, and on the end screen with X.
