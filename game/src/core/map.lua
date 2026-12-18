@@ -42,7 +42,18 @@ function Map:set(x, y, t)
 end
 
 function Map:isWalkable(x, y)
+  if self.blocked and self.blocked[(y - 1) * self.w + x] then return false end
   return self:get(x, y) ~= T.WALL
+end
+
+-- A floor tile something stands on for good (the merchant): you can see past it but not walk it.
+function Map:block(x, y)
+  self.blocked = self.blocked or {}
+  self.blocked[(y - 1) * self.w + x] = true
+end
+
+function Map:isBlocked(x, y)
+  return self.blocked ~= nil and self.blocked[(y - 1) * self.w + x] == true
 end
 
 function Map:blocksSight(x, y)

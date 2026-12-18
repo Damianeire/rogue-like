@@ -8,6 +8,7 @@ local Entities = require("src.core.entities")
 local Items = require("src.core.items")
 local Host = require("src.core.host")
 local Achievements = require("src.core.achievements")
+local Merchant = require("src.core.merchant")
 local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
 local Version = require("src.core.version")
@@ -153,6 +154,46 @@ function Game:chooseBlessing(index)
 end
 
 ---------------------------------------------------------------------------
+-- the wandering merchant (src/core/merchant.lua)
+---------------------------------------------------------------------------
+
+-- Walking into her opens her stall. No turn passes while you browse.
+function Game:openShop()
+  local mc = self.merchant
+  if not mc then return false end
+  self.shop = mc
+  mc.visits = mc.visits + 1
+  self:emit("shop_open", { merchant = mc })
+  return false
+end
+
+-- Buys stock entry `index` with renown. Returns true if it was bought.
+function Game:buy(index)
+  local mc = self.shop
+  local entry = mc and mc.stock[index]
+  if not entry or entry.sold then return false end
+  if self.viewers < entry.price then
+    self:message(("%s looks you up and down. \"Come back when you're somebody.\""):format(mc.name), "bad")
+    self:emit("shop_poor", { price = entry.price })
+    return false
+  end
+  self.viewers = self.viewers - entry.price
+  entry.sold = true
+  self.stats.bought = (self.stats.bought or 0) + 1
+  self:giveItem(entry.item, true)
+  self:message(("You trade %d renown for the %s."):format(entry.price, entry.item.name), "loot")
+  self:emit("buy", { item = entry.item, price = entry.price })
+  return true
+end
+
+function Game:leaveShop()
+  if not self.shop then return false end
+  self.shop = nil
+  self:emit("shop_close")
+  return true
+end
+
+---------------------------------------------------------------------------
 -- omens (src/core/omens.lua)
 ---------------------------------------------------------------------------
 
@@ -205,7 +246,7 @@ function Game:spawnFeast()
   for i, d in pairs(dist) do
     if d >= 12 and d <= 26 then
       local x, y = map:xy(i)
-      if map.tiles[i] == T.FLOOR and not map:isVisible(x, y) and not self:monsterAt(x, y) then
+      if map.tiles[i] == T.FLOOR and not map:isBlocked(x, y) and not map:isVisible(x, y) and not self:monsterAt(x, y) then
         spots[#spots + 1] = { x, y }
       end
     end
@@ -347,6 +388,15 @@ function Game:newFloor(depth)
     self:placeItem(Items.create(tier), any[k][1], any[k][2])
   end
 
+  -- the wandering merchant (her own dice: see src/core/merchant.lua)
+  self.merchant, self.shop = nil, nil
+  if not self.boss then
+    self.merchant = Merchant.place(self.seed, depth, rooms, start, stairs, function(x, y)
+      return map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) and not self:hasItemAt(x, y)
+    end)
+    if self.merchant then map:block(self.merchant.x, self.merchant.y) end
+  end
+
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0)
   self.overtime = false
   self.stats.floorKills = 0
@@ -395,6 +445,11 @@ function Game:updateFOV()
   -- the player remembers items they have laid eyes on (shown on the map screen)
   for _, it in ipairs(self.items) do
     if map:isVisible(it.x, it.y) then it.seen = true end
+  end
+  local mc = self.merchant
+  if mc and not mc.seen and map:isVisible(mc.x, mc.y) then
+    mc.seen = true
+    self:emit("merchant_seen", { merchant = mc })
   end
   -- the boss makes an entrance the first time the player lays eyes on it
   local b = self.boss
@@ -450,6 +505,13 @@ function Game:exploredMap(out)
 
   out.player.x, out.player.y = self.player.x, self.player.y
   out.sealed = self.stairsSealed
+  local mc = self.merchant
+  if mc and mc.seen then
+    out.merchant = out.merchant or {}
+    out.merchant.x, out.merchant.y = mc.x, mc.y
+  else
+    out.merchant = nil
+  end
   local s = self.stairs
   if s and map:isSeen(s.x, s.y) then
     out.stairs = out.stairs or {}
@@ -622,6 +684,12 @@ function Game:playerAction(action)
     if action.type == "bless" then return self:chooseBlessing(action.index) end
     return false
   end
+  -- at the merchant's stall: buying and leaving are all there is (no turn passes)
+  if self.shop then
+    if action.type == "buy" then return self:buy(action.index) end
+    if action.type == "leave" then return self:leaveShop() end
+    return false
+  end
   local p = self.player
   local acted = false
   local idle = false
@@ -638,7 +706,10 @@ function Game:playerAction(action)
   if action.type == "move" then
     local nx, ny = p.x + action.dx, p.y + action.dy
     local m = self:monsterAt(nx, ny)
-    if m then
+    local mc = self.merchant
+    if mc and mc.x == nx and mc.y == ny then
+      return self:openShop()
+    elseif m then
       self:attack(p, m)
       acted = true
     elseif self.map:isWalkable(nx, ny) then
@@ -816,7 +887,7 @@ function Game:teleportPlayer()
   local map, p = self.map, self.player
   for _ = 1, 500 do
     local x, y = self.rng:int(2, map.w - 1), self.rng:int(2, map.h - 1)
-    if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y)
+    if map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
         and math.abs(x - p.x) + math.abs(y - p.y) > 10 then
       p.x, p.y = x, y
       self:updateFOV()
@@ -930,7 +1001,7 @@ function Game:spawnWave()
   for i, d in pairs(dist) do
     if d >= 6 and d <= 14 then
       local x, y = map:xy(i)
-      if map.tiles[i] == T.FLOOR and not self:monsterAt(x, y) then spots[#spots + 1] = { x, y } end
+      if map.tiles[i] == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y) then spots[#spots + 1] = { x, y } end
     end
   end
   table.sort(spots, function(a, b) return a[2] * 1000 + a[1] < b[2] * 1000 + b[1] end)
@@ -1125,7 +1196,7 @@ function Game:bossSummon(m)
   for _, d in ipairs(NEIGHBOURS8) do
     if made >= room then break end
     local x, y = m.x + d[1], m.y + d[2]
-    if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) and not (x == p.x and y == p.y) then
+    if map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y) and not (x == p.x and y == p.y) then
       local minion = Entities.monster(Entities.byId[def.minion], x, y, self.depth)
       self:applyCatches(minion)
       minion.awake = true

@@ -675,6 +675,25 @@ local CHEST_OPEN = {
 D.chest_wood_open = recolor(CHEST_OPEN, { X = "N", x = "n", R = "K" })
 D.chest_iron_open = recolor(CHEST_OPEN, { X = "G", x = "g", R = "K" })
 D.chest_gold_open = recolor(CHEST_OPEN, { X = "y", x = "R", R = "r" })
+-- Mother Gannet, the wandering merchant: hood, apron, and a pack as tall as she is
+D.merchant = {
+  "................",
+  "......kkkk..kkk.",
+  ".....kppppk.kNyk",
+  "....kppppppkNNNk",
+  "....kppsssskNnNk",
+  "....kpskssksNNNk",
+  "....kpssssskNnNk",
+  ".....kpsRssknNNk",
+  "....kppkkkpkNNNk",
+  "...kpmmmmmmpknNk",
+  "...ksmmymmmskNNk",
+  "...kkmmmmmmkkkk.",
+  "....kmmmmmmk....",
+  "....kpppppppk...",
+  ".....kk...kk....",
+  "................",
+}
 -- a feat medal for the feat gallery (drawn dark while the feat is still to be earned)
 D.medal = {
   "................",

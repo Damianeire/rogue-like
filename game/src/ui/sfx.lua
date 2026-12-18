@@ -100,6 +100,9 @@ local function onEvent(game, name, d)
   elseif name == "boss_move" then Sfx.play("boss_move")
   elseif name == "timer_warn" then Sfx.play("warn")
   elseif name == "timer_out" then Sfx.play("dark")
+  elseif name == "buy" then Sfx.play("chest")
+  elseif name == "shop_poor" then Sfx.play("warn")
+  elseif name == "shop_open" then Sfx.play("pickup")
   end
 end
 
