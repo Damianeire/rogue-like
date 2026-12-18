@@ -412,6 +412,8 @@ function R.drawWorld(game)
         if t == T.WALL then
           name = (map:get(x, y + 1) == T.WALL) and "wall_top" or "wall"
         elseif t == T.STAIRS then name = game.stairsSealed and "grate" or "stairs"
+        elseif t == T.DOOR then name = "door"
+        elseif t == T.OPEN_DOOR then name = "door_open"
         else name = floorVariant(x, y) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -1439,6 +1441,7 @@ local MAP_COLOURS = {
   [CELL.WALL] = { "g", "G" },
   [CELL.FLOOR] = { "b", "B" },
   [CELL.STAIRS] = { "y", "y" },
+  [CELL.DOOR] = { "n", "N" },
 }
 local mapCache = { data = nil, image = nil, map = nil, rev = -1, info = nil }
 

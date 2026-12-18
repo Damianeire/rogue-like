@@ -479,7 +479,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Cell codes returned by Game:exploredMap.
-Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3 }
+Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4 }
 
 -- What the player knows about this floor, flattened for the renderer.
 -- Returns { w, h, depth, rev, cells, lit, items, player, stairs } where
@@ -498,7 +498,7 @@ function Game:exploredMap(out)
   for i = 1, n do
     if seen[i] then
       local t = tiles[i]
-      cells[i] = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or C.FLOOR
+      cells[i] = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or (t == T.DOOR and C.DOOR) or C.FLOOR
     else
       cells[i] = C.UNKNOWN
     end
@@ -729,6 +729,7 @@ function Game:playerAction(action)
     elseif self.map:isWalkable(nx, ny) then
       p.x, p.y = nx, ny
       acted = true
+      if self.map:openDoor(nx, ny) then self:emit("door_open", { x = nx, y = ny }) end
       self:onPlayerEnter()
     end
   elseif action.type == "wait" then
@@ -962,16 +963,23 @@ function Game:endPlayerTurn()
   self.playerDist = self.map:distances(p.x, p.y, 30)
   local list = {}
   for i, m in ipairs(self.monsters) do list[i] = m end
+  local doorOpened = false
   for _, m in ipairs(list) do
     if m.hp > 0 and not self.dead then
       m.energy = m.energy + m.speed
       while m.energy >= 100 and m.hp > 0 and not self.dead do
         m.energy = m.energy - 100
         self:monsterAct(m)
+        -- monsters open doors by walking into them too
+        if self.map:openDoor(m.x, m.y) then
+          doorOpened = true
+          if self.map:isSeen(m.x, m.y) then self:emit("door_open", { x = m.x, y = m.y, monster = m }) end
+        end
       end
     end
   end
   if self.dead then return end
+  if doorOpened then self:updateFOV() end   -- a door swung open: what's behind it may be in view now
 
   local anyVisible = #self:visibleMonsters() > 0
   if not anyVisible and self.turn % 6 == 0 and p.hp < p.maxHp then

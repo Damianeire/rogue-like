@@ -249,7 +249,13 @@ Do these first, in this order, before Phase 1.
 
 ## Phase 3: Depth
 
-- [ ] **Doors.** Closed doors block sight, open when walked into; some rooms have them.
+- [x] **Doors.** (v0.21.0: `T.DOOR` / `T.OPEN_DOOR`; `MapGen.DOOR_ROOMS` = 40% of rooms get doors in
+  their doorways (corridor tiles just outside the room with wall on both sides along the edge). A
+  closed door blocks sight; anyone who walks into it opens it and steps into the doorway in the same
+  move (monsters too; the hero's view refreshes when a monster opens one). Doors stay open. Sprites,
+  creak sound, brown on the maps. Measured: clever 82.0% over seeds 1-600 (79 / 85 per 300), deaths
+  before floor 10: floor 9 44%, 8 42%, 7 11%; dumb 0%, 53% of deaths on floors 3-6. No re-tune
+  needed.) Closed doors block sight, open when walked into; some rooms have them.
 - [ ] **Throwables.** Throwing daggers and oil flasks: aim with the D-pad, A to throw, damage
   the first monster in line.
 - [ ] **New monsters (batch 1).** Three new floor 6 to 12 monsters with abilities: ranged

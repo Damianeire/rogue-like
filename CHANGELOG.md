@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.21.0 (2026-12-18)
+- Doors: some rooms now have wooden doors in their doorways. A shut door hides what's behind it
+  (and hides you from it). Walk into one to open it; monsters can open them too.
+- Doors creak, and show brown on the minimap and floor map until opened.
+- Try it: on floor 1, look for a wooden door in a room's wall and walk into it.
+Sim: clever bot reaches floor 10 in 82.0% (seeds 1 to 600: 79%, 85% per 300), dumb bot 0% with 53% of
+its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 44%, floor 8 42%, floor 7 11%.
+
 ## v0.20.0 (2026-12-18)
 - Pell has three times as much to say: 221 lines, up from 70, across every situation.
 - He notices more: five kills without a scratch, the crowd drifting off while you stand about,
