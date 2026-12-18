@@ -91,7 +91,9 @@ end
 local function newGame(seed)
   SaveFile.delete()
   state.saved = nil
-  startPlaying(Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000))))
+  local g = Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000)))
+  g.nemeses = LegendFile.nemeses()   -- monsters that keep killing you: Pell remembers
+  startPlaying(g)
 end
 
 local function continueGame()

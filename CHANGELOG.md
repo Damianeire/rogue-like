@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.20.0 (2026-12-18)
+- Pell has three times as much to say: 221 lines, up from 70, across every situation.
+- He notices more: five kills without a scratch, the crowd drifting off while you stand about,
+  and monsters that keep killing you. Die to the same kind twice in five runs and it's a rivalry.
+- Try it: play as usual and read the log (Select). Let a Cave Troll get you twice, then meet another.
+Sim: gameplay unchanged (seeds 1 to 100 identical to v0.19.0: clever 84%, dumb 0%).
+
 ## v0.19.0 (2026-12-18)
 - Mother Gannet, a wandering pedlar, sets up on about a third of floors from floor 2 (never a boss floor).
   Walk into her to see her wares: two pieces of good gear, a Healing Potion and one other oddment.

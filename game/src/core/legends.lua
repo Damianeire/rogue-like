@@ -82,4 +82,41 @@ function L.decode(text)
   return list
 end
 
+---------------------------------------------------------------------------
+-- what killed you lately (for Pell's rivalries): the last few runs' killers, newest first
+---------------------------------------------------------------------------
+
+L.RECENT = 5          -- runs remembered
+L.NEMESIS = 2         -- deaths among them before a kind of monster counts as a rival
+
+function L.pushRecent(list, cause)
+  table.insert(list, 1, tostring(cause or "?"))
+  while #list > L.RECENT do list[#list] = nil end
+  return list
+end
+
+-- name -> deaths, for every killer that got you at least L.NEMESIS times in the recent runs.
+function L.nemeses(list)
+  local counts, out = {}, {}
+  for _, name in ipairs(list or {}) do counts[name] = (counts[name] or 0) + 1 end
+  for name, n in pairs(counts) do
+    if n >= L.NEMESIS and name ~= "?" and name ~= "mysterious causes" then out[name] = n end
+  end
+  return out
+end
+
+function L.encodeRecent(list)
+  local lines = {}
+  for i, name in ipairs(list) do lines[i] = clean(name) end
+  return table.concat(lines, "\n") .. "\n"
+end
+
+function L.decodeRecent(text)
+  local list = {}
+  for line in tostring(text or ""):gmatch("[^\r\n]+") do
+    if #list < L.RECENT then list[#list + 1] = line end
+  end
+  return list
+end
+
 return L

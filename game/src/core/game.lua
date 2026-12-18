@@ -118,6 +118,8 @@ function Game:applyCatches(m)
 end
 
 -- On arriving at a shrine floor (by descending, not by newFloor directly).
+Game.CLEAN_STREAK = 5   -- kills in a row without being hit before Pell remarks on it
+
 function Game:offerShrine()
   local offer = Blessings.offer(self.rng, self.blessings)
   if #offer == 0 then return end
@@ -450,6 +452,18 @@ function Game:updateFOV()
   if mc and not mc.seen and map:isVisible(mc.x, mc.y) then
     mc.seen = true
     self:emit("merchant_seen", { merchant = mc })
+  end
+  -- a kind of monster that has killed you in recent runs (game.nemeses, set from outside):
+  -- Pell remarks on it the first time one comes into view this run
+  local nem = self.nemeses
+  if nem and next(nem) then
+    self.nemesisSeen = self.nemesisSeen or {}
+    for _, m in ipairs(self.monsters) do
+      if nem[m.name] and not self.nemesisSeen[m.name] and map:isVisible(m.x, m.y) then
+        self.nemesisSeen[m.name] = true
+        self:emit("nemesis_seen", { monster = m, deaths = nem[m.name] })
+      end
+    end
   end
   -- the boss makes an entrance the first time the player lays eyes on it
   local b = self.boss
@@ -967,7 +981,13 @@ function Game:endPlayerTurn()
   if self.stats.idleTurns >= 8 and not anyVisible then
     self:addViewers(-self.viewers * 0.01)
     if self.stats.idleTurns == 8 then self:emit("idle") end
+    -- the crowd drifting off while you dawdle: Pell says so once, and again only after it came back
+    if not self.renownLow and self.viewers < self.peakViewers * 0.5 then
+      self.renownLow = true
+      self:emit("renown_low")
+    end
   end
+  if self.renownLow and self.viewers >= self.peakViewers * 0.75 then self.renownLow = false end
 
   if p.hp <= p.maxHp * 0.25 and not p.lowWarned then
     p.lowWarned = true
@@ -1281,6 +1301,7 @@ function Game:attack(a, d)
     self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
   else
     self.stats.damageTaken = self.stats.damageTaken + dmg
+    self.stats.cleanKills = 0
     local verb = crit and "wallops" or "hits"
     if a.ranging then verb = a.def.ranged.verb or "shoots" end
     self:message(("The %s %s you for %d."):format(a.name, verb, dmg), "bad")
@@ -1306,6 +1327,9 @@ function Game:killMonster(m)
   self.stats.floorKills = self.stats.floorKills + 1
   self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
+  -- a run of kills without a scratch (Pell notices at five)
+  self.stats.cleanKills = (self.stats.cleanKills or 0) + 1
+  if self.stats.cleanKills == Game.CLEAN_STREAK then self:emit("untouched", { kills = self.stats.cleanKills }) end
   local heal, p = self:bless("killHeal"), self.player
   if heal > 0 and p.hp > 0 and p.hp < p.maxHp then p.hp = math.min(p.maxHp, p.hp + heal) end
   self:gainXp(m.xp * self:omenMod("xpMult", 1))

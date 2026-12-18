@@ -2,22 +2,40 @@
 
 local Legends = require("src.core.legends")
 
-local LegendFile = { FILE = "legends.txt", list = {}, readOnly = false }
+local LegendFile = { FILE = "legends.txt", RECENT_FILE = "recent.txt", list = {}, recent = {}, readOnly = false }
 
-function LegendFile.load()
+local function readFile(name)
   local ok, data = pcall(function()
-    if not love.filesystem.getInfo(LegendFile.FILE) then return nil end
-    return love.filesystem.read(LegendFile.FILE)
+    if not love.filesystem.getInfo(name) then return nil end
+    return love.filesystem.read(name)
   end)
-  LegendFile.list = Legends.decode(ok and data or nil)
+  return ok and data or nil
 end
 
--- Adds a finished run. Returns its rank in the Hall, or nil if it didn't make the ten.
+local function writeFile(name, text)
+  if LegendFile.readOnly then return end
+  local ok, err = pcall(love.filesystem.write, name, text)
+  if not ok then print(name .. " not saved: " .. tostring(err)) end
+end
+
+function LegendFile.load()
+  LegendFile.list = Legends.decode(readFile(LegendFile.FILE))
+  LegendFile.recent = Legends.decodeRecent(readFile(LegendFile.RECENT_FILE))
+end
+
+-- Kinds of monster that keep killing you (name -> deaths in the last few runs), for Pell.
+function LegendFile.nemeses()
+  return Legends.nemeses(LegendFile.recent)
+end
+
+-- Adds a finished run (and its killer to the recent list). Returns its rank in the Hall, or nil
+-- if it didn't make the ten.
 function LegendFile.record(game)
   local rank = Legends.add(LegendFile.list, Legends.entry(game, os.date("%d %b %Y")))
-  if rank and not LegendFile.readOnly then
-    local ok, err = pcall(love.filesystem.write, LegendFile.FILE, Legends.encode(LegendFile.list))
-    if not ok then print("legends not saved: " .. tostring(err)) end
+  if rank then writeFile(LegendFile.FILE, Legends.encode(LegendFile.list)) end
+  if game.deathCause then
+    Legends.pushRecent(LegendFile.recent, game.deathCause)
+    writeFile(LegendFile.RECENT_FILE, Legends.encodeRecent(LegendFile.recent))
   end
   return rank
 end

@@ -239,7 +239,12 @@ Do these first, in this order, before Phase 1.
   0.13 gives 81.5% (82 / 81 per 300), deaths before floor 10: floor 9 44%, 8 41%, 7 13%. Dumb 0%,
   58% of deaths on floors 3-6.) Occasional safe room with a merchant where renown can be spent
   ("trade on your name") on items. Renown drops when you spend it.
-- [ ] **More Pell.** 3x more bard lines, context aware (low renown, long streak without damage,
+- [x] **More Pell.** (v0.20.0: 70 lines -> 221. New context events: `renown_low` (renown under half
+  its peak while dawdling; again only after it recovers to 75%), `untouched` (`Game.CLEAN_STREAK` = 5
+  kills without being hit), `nemesis_seen` / `death_nemesis` (a monster kind that killed you twice in
+  the last five runs: `recent.txt` via src/ui/legendfile.lua, `Legends.nemeses`, set as
+  `game.nemeses` on a new game). All flavour only: sim bit-identical. Tests in tests/test_pell.lua.)
+  3x more bard lines, context aware (low renown, long streak without damage,
   repeated deaths to the same monster type across runs).
 
 ## Phase 3: Depth
