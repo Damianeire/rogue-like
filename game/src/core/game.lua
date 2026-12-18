@@ -831,12 +831,15 @@ function Game:openBox(tier)
   if tier == "silver" then n, bonus = 2, 1 elseif tier == "gold" then n, bonus = 3, 3 end
   self.stats.boxesOpened = self.stats.boxesOpened + 1
   self:message(("You open the %s Chest..."):format(Items.tierName[tier]), "loot")
+  local got = {}
   for k = 1, n do
     local category = (k == 1 and tier ~= "bronze") and "equipment" or nil
     local item = Items.random(self.rng, self.depth + bonus, category)
+    got[k] = item
     self:giveItem(item)
   end
-  self:emit("box_open", { tier = tier })
+  -- the items ride along so the pack screen can show them flying out (src/ui/chestreveal.lua)
+  self:emit("box_open", { tier = tier, items = got })
 end
 
 function Game:descend()

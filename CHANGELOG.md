@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.16.0 (2026-12-18)
+- Opening a chest is now an occasion: it rattles, the lid flies open in a burst of sparks and light,
+  and each item arcs out onto its own card.
+- Each card shows the item's real stats, and tells you if it fills an empty slot or beats what you wear.
+- Two of the same potion share a card. Any button skips the show; A puts it all in the pack.
+- Feats earned by opening a chest wait politely until you've seen what was inside.
+- Try it: open the pack (X) and use any Wooden, Iron or Gilded Chest; the first feat chest comes early.
+Sim: gameplay unchanged (seeds 1 to 100 identical to v0.15.0: clever 77%, dumb 0%); v0.15.0's 600-seed
+figures stand: clever 81.2%, dumb 0%.
+
 ## v0.15.0 (2026-12-17)
 - Omens: from floor 2, every 150 turns or so Pell spots an omen and the floor changes for 50 turns.
   Six of them: The Guttering (you see half as far), Magpie Moon (the slain drop loot far more often),

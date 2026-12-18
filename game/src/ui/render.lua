@@ -10,6 +10,8 @@ local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
 local Game = require("src.core.game")
+local Bot = require("src.core.bot")
+local Reveal = require("src.ui.chestreveal")
 
 local T = Map.T
 local R = {}
@@ -96,6 +98,7 @@ end
 -- Call whenever a new Game starts.
 function R.attach(game)
   R.focus = nil
+  R.chest = nil
   R.lastEventId = game.eventSeq
   R.floaters = {}
   R.popup = nil
@@ -301,7 +304,7 @@ function R.update(dt, game)
     R.popup.t = R.popup.t + dt
     if R.popup.t > 3.2 then R.popup = nil end
   end
-  if not R.popup and #game.popups > 0 then
+  if not R.popup and #game.popups > 0 and not R.chest then   -- a feat waits for the chest reveal
     R.popup = table.remove(game.popups, 1)
     R.popup.t = 0
   end
@@ -961,6 +964,170 @@ function R.drawInventory(game, sel, labels)
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
   love.graphics.printf(("%s Use / Equip one     %s Drop one     %s Back"):format(labels.a, labels.y, labels.b), x, y + h - 36, w, "center")
+end
+
+---------------------------------------------------------------------------
+-- the chest reveal (timeline and layout in src/ui/chestreveal.lua)
+---------------------------------------------------------------------------
+
+-- Starts the reveal for a box_open event's data. Works out each card's words once, here,
+-- so drawing allocates nothing per frame. Returns the reveal (main.lua drives its clock).
+function R.openChest(game, data)
+  -- two of the same potion share one card ("Healing Potion x2"); gear always gets its own
+  local shown, counts = {}, {}
+  for _, it in ipairs(data.items or {}) do
+    local dup
+    if not it.def.slot then
+      for k, prev in ipairs(shown) do if prev.id == it.id and not prev.def.slot then dup = k end end
+    end
+    if dup then counts[dup] = counts[dup] + 1
+    else shown[#shown + 1] = it; counts[#shown] = 1 end
+  end
+  local rv = Reveal.new(data.tier, shown)
+  local base = Bot.sheetValue(game:statSheet(sheetNow))
+  rv.cards = {}
+  for i, it in ipairs(rv.items) do
+    local name = counts[i] > 1 and (it.name .. " x" .. counts[i]) or it.name
+    local c = { name = name, colour = ((it.quality or 0) ~= 0) and Items.qualityColour(it) or "w" }
+    local slot = it.def.slot
+    if slot then
+      local bits = statBits(it, false)
+      if it.def.dmg then
+        local dmg = Items.dmgOf(it)
+        bits = ("Damage %d-%d"):format(dmg[1], dmg[2]) .. (bits ~= "" and (", " .. bits) or "")
+      end
+      c.info, c.infoColour = bits, "w"
+      local worn = game.player[slot]
+      local gain = Bot.sheetValue(game:previewEquip(it, sheetNew)) - base
+      if not worn then c.tag, c.tagColour = "For your empty " .. Game.SLOT_LABELS[slot]:lower() .. " slot", "y"
+      elseif gain > 0.01 then c.tag, c.tagColour = "Better than your " .. worn.def.name, "l" end
+    else
+      c.info, c.infoColour = it.def.desc, "G"
+    end
+    -- wrapped once here, so drawing allocates nothing per frame
+    local w = Reveal.CARD_W
+    c.nameLines = select(2, R.font.med:getWrap(c.name, w - 24))
+    c.infoLines = (c.info and c.info ~= "") and select(2, R.font.body:getWrap(c.info, w - 28)) or {}
+    c.tagLines = c.tag and select(2, R.font.body:getWrap(c.tag, w - 20)) or {}
+    rv.cards[i] = c
+  end
+  R.chest = rv
+  return rv
+end
+
+function R.closeChest()
+  R.chest = nil
+end
+
+-- Light rays turning slowly behind the open chest.
+local function chestRays(cx, cy, colour, a)
+  love.graphics.setColor(col(colour, a))
+  local n = 10
+  for i = 0, n - 1 do
+    local ang = R.time * 0.6 + i * (2 * math.pi / n)
+    local w = 0.13
+    love.graphics.polygon("fill", cx, cy,
+      cx + math.cos(ang - w) * 300, cy + math.sin(ang - w) * 300,
+      cx + math.cos(ang + w) * 300, cy + math.sin(ang + w) * 300)
+  end
+end
+
+function R.drawChestReveal(rv, labels)
+  if not rv then return end
+  local look = rv.look
+  love.graphics.setColor(0, 0, 0, 0.9)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local cx, cy = Reveal.CHEST_X, Reveal.CHEST_Y
+
+  -- glow and rays once open (the rays stay behind the cards)
+  if rv.popped then
+    local pulse = 0.5 + 0.5 * math.sin(R.time * 3)
+    chestRays(cx, cy - 20, look.colour, 0.07 + 0.03 * pulse)
+    for r = 3, 1, -1 do
+      love.graphics.setColor(col(look.colour, 0.06 + 0.02 * pulse))
+      love.graphics.circle("fill", cx, cy - 10, 40 + r * 26)
+    end
+  end
+
+  local title = (Items.tierName[rv.tier] or "Wooden") .. " Chest"
+  shadowText(title:upper(), R.font.big, 0, 40, R.W, "center", look.colour)
+  local sub = rv.popped and "Finders keepers." or "Something inside is rattling."
+  shadowText(sub, R.font.body, 0, 96, R.W, "center", "G")
+
+  -- the chest: rattling, then thrown open with a little hop
+  local rx, ry = rv:rattle()
+  local hop = rv:flash() * 14
+  local size = 16 * Reveal.CHEST_SCALE
+  love.graphics.setColor(1, 1, 1)
+  sprite(rv.popped and look.open or look.sprite, math.floor(cx - size / 2 + rx), math.floor(cy - size / 2 + ry - hop),
+    Reveal.CHEST_SCALE)
+
+  -- the flash as the lid goes
+  local fl = rv:flash()
+  if fl > 0 then
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(col("w", 0.55 * fl))
+    love.graphics.circle("fill", cx, cy - 30, 60 + 140 * (1 - fl))
+    love.graphics.setBlendMode("alpha")
+  end
+
+  -- cards fade in as their item arrives
+  local n = #rv.items
+  local bodyH = R.font.body:getHeight()
+  for i = 1, n do
+    local a = rv:cardAlpha(i)
+    if a > 0 then
+      local c = rv.cards[i]
+      local x, y, w, h = Reveal.cardX(i, n), Reveal.CARD_Y, Reveal.CARD_W, Reveal.CARD_H
+      love.graphics.setColor(col("k", 0.94 * a))
+      love.graphics.rectangle("fill", x, y, w, h, 6, 6)
+      love.graphics.setLineWidth(3)
+      love.graphics.setColor(col(c.colour == "w" and look.colour or c.colour, a))
+      love.graphics.rectangle("line", x, y, w, h, 6, 6)
+      love.graphics.setLineWidth(1)
+      love.graphics.setFont(R.font.med)
+      love.graphics.setColor(col(c.colour, a))
+      local ty = y + 104
+      for k = 1, #c.nameLines do
+        love.graphics.printf(c.nameLines[k], x + 12, ty, w - 24, "center")
+        ty = ty + R.font.med:getHeight()
+      end
+      ty = ty + 4
+      -- the tag sits at the bottom; the info gets whole lines in what is left between
+      local tagY = y + h - 10 - #c.tagLines * bodyH
+      love.graphics.setFont(R.font.body)
+      love.graphics.setColor(col(c.infoColour, a))
+      for k = 1, #c.infoLines do
+        if ty + bodyH > tagY - 4 then break end
+        love.graphics.printf(c.infoLines[k], x + 14, ty, w - 28, "center")
+        ty = ty + bodyH
+      end
+      love.graphics.setColor(col(c.tagColour or "y", a))
+      for k = 1, #c.tagLines do
+        love.graphics.printf(c.tagLines[k], x + 10, tagY + (k - 1) * bodyH, w - 20, "center")
+      end
+    end
+  end
+
+  -- the items themselves, in flight or resting on their cards
+  love.graphics.setColor(1, 1, 1)
+  for i, it in ipairs(rv.items) do
+    local x, y, s = rv:itemPos(i)
+    if x then sprite(it.sprite, math.floor(x), math.floor(y), s) end
+  end
+
+  drawSparks()
+
+  if rv:canClose() then
+    shadowText(labels.a .. ": into the pack", R.font.body, 0, R.H - 52, R.W, "center", "y")
+  else
+    shadowText(labels.a .. ": skip", R.font.body, 0, R.H - 52, R.W, "center", "g")
+  end
+end
+
+-- The reveal's own sparks: a fountain from the chest as the lid opens.
+function R.chestBurst()
+  burst(Reveal.CHEST_X, Reveal.CHEST_Y - 30, 46)
 end
 
 function R.drawPause(sel, options)

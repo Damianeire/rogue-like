@@ -134,6 +134,18 @@ Synth.sounds = {
     { wave = "square", f = note(10), dur = 0.07, vol = 0.22, duty = 0.25, decay = 1 },
     { wave = "square", f = note(15), dur = 0.16, vol = 0.24, duty = 0.25, decay = 3 },
   },
+  -- a locked chest rattling: wooden knocks coming faster and faster (the chest reveal's shake)
+  rattle = {
+    { wave = "noise", f = 1400, to = 500, dur = 0.05, vol = 0.30, at = 0.00, decay = 6 },
+    { wave = "noise", f = 1500, to = 500, dur = 0.05, vol = 0.32, at = 0.17, decay = 6 },
+    { wave = "noise", f = 1600, to = 550, dur = 0.05, vol = 0.34, at = 0.31, decay = 6 },
+    { wave = "noise", f = 1700, to = 550, dur = 0.05, vol = 0.36, at = 0.42, decay = 6 },
+    { wave = "noise", f = 1800, to = 600, dur = 0.05, vol = 0.38, at = 0.51, decay = 6 },
+    { wave = "noise", f = 1900, to = 600, dur = 0.05, vol = 0.40, at = 0.58, decay = 6 },
+    { wave = "square", f = 110, to = 80, dur = 0.05, vol = 0.18, duty = 0.5, at = 0.00, decay = 5 },
+    { wave = "square", f = 110, to = 80, dur = 0.05, vol = 0.18, duty = 0.5, at = 0.31, decay = 5 },
+    { wave = "square", f = 110, to = 80, dur = 0.05, vol = 0.18, duty = 0.5, at = 0.51, decay = 5 },
+  },
   stairs = {
     { wave = "triangle", f = note(3), dur = 0.09, vol = 0.40, decay = 1 },
     { wave = "triangle", f = note(-2), dur = 0.09, vol = 0.40, decay = 1 },

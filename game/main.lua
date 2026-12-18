@@ -3,17 +3,20 @@
 -- Command-line options (for testing; LOVE passes them after the game folder):
 --   --seed N          fixed seed
 --   --autoplay N      let the bot play N turns before the first frame
---   --mode M          start in: title | play | inventory | pause | help | log | map | gameover
+--   --mode M          start in: title | play | inventory | pause | help | log | map | gameover | chest
 --   --screenshot F    save the first frame to file F (absolute path) and quit
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
 --   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
 --   --saved           with --mode title: pretend the autoplayed run is saved (shows Continue)
 --   --sel N           with --mode inventory: select pack row N
+--   --chest TIER      with --mode chest: open a bronze | silver | gold chest from the pack
+--   --at SECONDS      with --mode chest: how far into the reveal to show (default: the end)
 --   (mode "examine" opens examine mode on the nearest thing in view)
 
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Examine = require("src.core.examine")
+local Items = require("src.core.items")
 local Input = require("src.ui.input")
 local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
@@ -47,6 +50,9 @@ local state = {
   savedTurn = 0,
   examine = nil,      -- { list = targets, idx = n } while examining
   shrineSel = 1,      -- shrine screen: 1-3 a blessing, 4 walk on by
+  chest = nil,        -- the chest reveal playing (src/ui/chestreveal.lua), mode "chest"
+  chestReturn = "inventory",
+  chestSeen = 0,      -- id of the last game event checked for an opened chest
 }
 
 local startExamine   -- defined with the screen handlers below
@@ -68,6 +74,7 @@ local function startPlaying(g)
   state.mode = "play"
   state.deathTimer = 0
   state.savedDepth, state.savedTurn = nil, g.turn
+  state.chest, state.chestSeen = nil, g.eventSeq
   Input.clear()
 end
 
@@ -114,6 +121,8 @@ local function parseArgs(args)
     elseif a == "--saved" then opts.saved = true
     elseif a == "--sel" then opts.sel = tonumber(args[i + 1]); i = i + 1
     elseif a == "--omen" then opts.omen = args[i + 1]; i = i + 1
+    elseif a == "--chest" then opts.chest = args[i + 1]; i = i + 1
+    elseif a == "--at" then opts.at = tonumber(args[i + 1]); i = i + 1
     end
     i = i + 1
   end
@@ -143,6 +152,37 @@ local function devContext()
   c.monstersInView = seen
   c.recentLog = require("src.dev.devnotes").logTail(g.log)
   return c
+end
+
+-- The chest reveal: starts when the pack opens a chest, cues its sounds and sparks as it plays.
+local chestCues = {}
+
+local function openChestReveal(g, data, from)
+  state.chest = Render.openChest(g, data)
+  state.chestReturn = from
+  state.mode = "chest"
+  Input.cancelRepeat()
+end
+
+local function stepChest(dt)
+  local rv = state.chest
+  if not rv then return end
+  for _, cue in ipairs(rv:update(dt, chestCues)) do
+    if cue == "pop" then Sfx.play("chest"); Render.chestBurst()
+    elseif cue == "land" then Sfx.play("pickup") end
+  end
+end
+
+-- Looks through the game's new events for an opened chest (one per action at most).
+local function checkForChest(g)
+  local found
+  for _, ev in ipairs(g.events) do
+    if ev.id > state.chestSeen and ev.name == "box_open" and ev.data.items then found = ev end
+  end
+  state.chestSeen = g.eventSeq
+  if found and not g.dead and (state.mode == "inventory" or state.mode == "play") then
+    openChestReveal(g, found.data, state.mode)
+  end
 end
 
 function love.load(args)
@@ -192,6 +232,21 @@ function love.load(args)
       g:beginOmen(opts.omen)
       Render.update(0, g)
       Render.update(0.5, g)
+    end
+    state.chestSeen = g.eventSeq
+    if state.mode == "chest" then
+      -- screenshot helper: open a chest from the pack and show the reveal --at seconds in
+      state.mode = "inventory"
+      local id = "chest_" .. (opts.chest or "silver")
+      g:addToInventory(Items.create(id))
+      for i, it in ipairs(g.player.inventory) do
+        if it.id == id then g:playerAction({ type = "use", index = i }); break end
+      end
+      checkForChest(g)
+      local at = opts.at or 3
+      local dt = 1 / 60
+      for _ = 1, math.floor(at / dt + 0.5) do stepChest(dt); Render.update(dt, g) end
+      state.invSel = 1
     end
     if state.mode == "shrine" then
       -- screenshot helper: a shrine on the current floor
@@ -314,6 +369,24 @@ function handlers.shrine(b)
     g:playerAction({ type = "bless", index = (sel <= n) and sel or 0 })
     state.mode = "play"
     Input.cancelRepeat()
+  end
+end
+
+-- The chest reveal: a press skips to the end; once everything has landed, A, B, X or Start
+-- goes back to where the chest was opened.
+function handlers.chest(b)
+  local rv = state.chest
+  if not rv then state.mode = state.chestReturn; return end
+  if b ~= "a" and b ~= "b" and b ~= "x" and b ~= "start" then return end
+  if rv:canClose() then
+    state.chest = nil
+    Render.closeChest()
+    state.mode = state.chestReturn
+    Input.cancelRepeat()
+  elseif not rv:done() then
+    local wasOpen = rv.popped
+    rv:skip()
+    if not wasOpen then Sfx.play("chest"); Render.chestBurst() end
   end
 end
 
@@ -474,6 +547,10 @@ function love.update(dt)
   end
 
   local g = state.game
+  if g and state.mode ~= "title" then
+    checkForChest(g)
+    if state.mode == "chest" then stepChest(dt) end
+  end
   if g and g.dead then
     -- it's a roguelike: the run is over, and so is its save
     if state.savedDepth ~= false then
@@ -514,10 +591,11 @@ function love.draw()
     Render.drawWorld(g)
     Render.showMinimap = Settings.values.minimap
     Render.drawHUD(g)
-    Render.drawLog(g)
+    if state.mode ~= "chest" then Render.drawLog(g) end   -- the log would give the chest away
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
     Render.drawPopup()
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
+    elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)

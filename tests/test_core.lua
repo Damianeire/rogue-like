@@ -172,6 +172,23 @@ function t.fan_boxes_give_items()
   end
 end
 
+-- The pack's chest reveal reads the items from the box_open event.
+function t.box_open_event_lists_the_items()
+  for _, tier in ipairs({ "bronze", "silver", "gold" }) do
+    local g = Game.new(29)
+    g.player.inventory = {}
+    g:addToInventory(Items.create("chest_" .. tier))
+    assert(g:playerAction({ type = "use", index = 1 }))
+    local ev
+    for _, e in ipairs(g.events) do if e.name == "box_open" then ev = e end end
+    assert(ev, tier .. ": no box_open event")
+    eq(ev.data.tier, tier)
+    eq(#ev.data.items, ({ bronze = 1, silver = 2, gold = 3 })[tier], tier .. " item count")
+    for _, it in ipairs(ev.data.items) do assert(it.def and it.name, "an item without a def") end
+    if tier ~= "bronze" then assert(ev.data.items[1].def.slot, tier .. ": first item is gear") end
+  end
+end
+
 function t.killing_grants_xp_and_first_blood()
   local g = Game.new(21)
   local p = g.player

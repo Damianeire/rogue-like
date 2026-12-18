@@ -653,6 +653,28 @@ local CHEST = {
 D.chest_wood = recolor(CHEST, { X = "N", x = "n", R = "K" })
 D.chest_iron = recolor(CHEST, { X = "G", x = "g", R = "K" })
 D.chest_gold = recolor(CHEST, { X = "y", x = "R", R = "r" })
+-- the same chests with the lid thrown back and the treasure catching the light (chest reveal)
+local CHEST_OPEN = {
+  "................",
+  "...kkkkkkkkkk...",
+  "..kXKKKKKKKKXk..",
+  "..kXKKKKKKKKXk..",
+  "..kXKKKKKKKKXk..",
+  "..kXKKkykkKKXk..",
+  "..kkkyywyykkkk..",
+  "..kywyyyyyywyk..",
+  "..kRRRRRRRRRRk..",
+  "..kXXXXkkXXXXk..",
+  "..kXxxxkykxxXk..",
+  "..kXxxxkkkxxXk..",
+  "..kXxxxxxxxxXk..",
+  "..kRRRRRRRRRRk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+}
+D.chest_wood_open = recolor(CHEST_OPEN, { X = "N", x = "n", R = "K" })
+D.chest_iron_open = recolor(CHEST_OPEN, { X = "G", x = "g", R = "K" })
+D.chest_gold_open = recolor(CHEST_OPEN, { X = "y", x = "R", R = "r" })
 -- mud golem and cave troll: recoloured from the originals
 D.golem = recolor(D.golem, { G = "N", g = "n", c = "N", w = "y" })
 D.troll = recolor(D.troll, { K = "n" })

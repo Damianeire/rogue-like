@@ -205,7 +205,13 @@ Do these first, in this order, before Phase 1.
   floor 9 42%, 8 40%, 7 12%. Dumb 0%, 55% of deaths on floors 3-6. Torch, tonics and natural healing
   untouched.) Every ~150 turns Pell notices an omen and a random floor modifier applies for
   50 turns (torchless dark, double loot, monster feast, slick floors).
-- [ ] **Chest opening animation.** Opening a chest plays a short reveal (shake, burst, items
+- [x] **Chest opening animation.** (v0.16.0: `src/ui/chestreveal.lua` holds the timeline and layout,
+  pure Lua with tests; `R.openChest` / `R.drawChestReveal` draw it, main.lua mode "chest". The chest
+  rattles for 0.7 s, the lid flies open (open-chest sprites, flash, sparks, rays) and each item arcs out
+  to its own card with name, real stats, and "For your empty X slot" / "Better than your X" (scored with
+  `Bot.sheetValue`). Duplicate potions share a card. Any button skips; closing waits 0.3 s after the end
+  so mashing A can't use the next pack item. The log is hidden and feat pop-ups wait until it closes.
+  `box_open` now carries `items`. Screenshot: `--mode chest --chest gold --at 0.9`.) Opening a chest plays a short reveal (shake, burst, items
   fly out) instead of just log lines.
 - [ ] **Feat gallery.** Lifetime feats persist across runs. Gallery screen from title and
   pause menu; locked ones show "???" with a hint.
