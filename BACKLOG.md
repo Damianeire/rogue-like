@@ -213,7 +213,13 @@ Do these first, in this order, before Phase 1.
   so mashing A can't use the next pack item. The log is hidden and feat pop-ups wait until it closes.
   `box_open` now carries `items`. Screenshot: `--mode chest --chest gold --at 0.9`.) Opening a chest plays a short reveal (shake, burst, items
   fly out) instead of just log lines.
-- [ ] **Feat gallery.** Lifetime feats persist across runs. Gallery screen from title and
+- [x] **Feat gallery.** (v0.17.0: lifetime record in `feats.txt` (src/ui/featfile.lua), "id count"
+  lines; counting and the format in achievements.lua (`A.bank`, `A.unbanked`, `encodeLifetime` /
+  `decodeLifetime`, tests in tests/test_feats.lua). Each feat counts once per run: the run's tracker
+  keeps `banked`, saved with the run, and a run saved before v0.17 banks its feats on Continue. Every
+  feat has a `hint`. Gallery: 3 x 8 grid with medals, "???" and the hint while unearned, reward and
+  "earned in N runs", green pip for this run's feats. From the title menu (now always a menu: New
+  descent / Feats) and the pause menu. Screenshot: `--mode feats [--title] [--sel N]`.) Lifetime feats persist across runs. Gallery screen from title and
   pause menu; locked ones show "???" with a hint.
 - [ ] **Hall of Legends.** Top 10 runs by peak renown saved and shown on the title screen.
 - [ ] **Wandering merchant.** Occasional safe room with a merchant where renown can be spent

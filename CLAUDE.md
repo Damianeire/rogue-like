@@ -46,6 +46,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
                      pixelfont (the game's bitmap font as text glyphs, like the sprites)
                      chestreveal (timeline and layout of the chest-opening reveal, unit tested)
+                     featfile (feats.txt: lifetime feats for the gallery)
   src/dev/           development only, never shipped: devchat (F1 note window), devnotes, selftest
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant

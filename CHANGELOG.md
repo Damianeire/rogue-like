@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.17.0 (2026-12-18)
+- Feats now last beyond the grave: every feat you earn is kept for good, across every run.
+- New Feats screen, from the title menu and the pause menu: all 22 feats as medals, how many runs
+  earned each, and a hint for the ones you haven't got yet. A green pip marks this run's feats.
+- The title screen always shows its menu now (New descent, Feats, and Continue when there's a save).
+- Feats from a run you saved before this update are counted when you continue it.
+- Try it: on the title screen, pick Feats. Earn one, then press Start and pick Feats again.
+Sim: gameplay unchanged (seeds 1 to 100 identical to v0.15.0: clever 77%, dumb 0%).
+
 ## v0.16.0 (2026-12-18)
 - Opening a chest is now an occasion: it rattles, the lid flies open in a burst of sparks and light,
   and each item arcs out onto its own card.

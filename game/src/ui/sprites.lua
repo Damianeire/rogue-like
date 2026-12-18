@@ -675,6 +675,25 @@ local CHEST_OPEN = {
 D.chest_wood_open = recolor(CHEST_OPEN, { X = "N", x = "n", R = "K" })
 D.chest_iron_open = recolor(CHEST_OPEN, { X = "G", x = "g", R = "K" })
 D.chest_gold_open = recolor(CHEST_OPEN, { X = "y", x = "R", R = "r" })
+-- a feat medal for the feat gallery (drawn dark while the feat is still to be earned)
+D.medal = {
+  "................",
+  "....rr....rr....",
+  "....rRr..rRr....",
+  ".....rRrrRr.....",
+  "......rRRr......",
+  "......kkkk......",
+  ".....kyyyyk.....",
+  "....kyywyyyk....",
+  "....kywyyyRk....",
+  "....kyyyyyRk....",
+  "....kyyyyRRk....",
+  ".....kyRRRk.....",
+  "......kkkk......",
+  "................",
+  "................",
+  "................",
+}
 -- mud golem and cave troll: recoloured from the originals
 D.golem = recolor(D.golem, { G = "N", g = "n", c = "N", w = "y" })
 D.troll = recolor(D.troll, { K = "n" })

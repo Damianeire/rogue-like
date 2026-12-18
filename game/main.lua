@@ -11,6 +11,7 @@
 --   --sel N           with --mode inventory: select pack row N
 --   --chest TIER      with --mode chest: open a bronze | silver | gold chest from the pack
 --   --at SECONDS      with --mode chest: how far into the reveal to show (default: the end)
+--   (mode "feats" shows the feat gallery over the pause menu; --title with it, over the title)
 --   (mode "examine" opens examine mode on the nearest thing in view)
 
 local Game = require("src.core.game")
@@ -21,6 +22,7 @@ local Input = require("src.ui.input")
 local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
+local FeatFile = require("src.ui.featfile")
 local Sfx = require("src.ui.sfx")
 
 -- Developer chat (F1): a note and a screenshot for Claude, saved to .devnotes/. Only when running
@@ -53,9 +55,12 @@ local state = {
   chest = nil,        -- the chest reveal playing (src/ui/chestreveal.lua), mode "chest"
   chestReturn = "inventory",
   chestSeen = 0,      -- id of the last game event checked for an opened chest
+  featSel = 1,        -- feat gallery selection
+  featsReturn = "title",
 }
 
 local startExamine   -- defined with the screen handlers below
+local openFeats
 
 -- Autosave every this many turns (and on every new floor, and on quitting).
 local AUTOSAVE_TURNS = 100
@@ -89,6 +94,7 @@ local function continueGame()
   state.saved = nil
   g:emit("resume")
   startPlaying(g)
+  FeatFile.bank(g)   -- a run saved before the gallery existed adds its feats now
   state.savedDepth = g.depth
 end
 
@@ -123,6 +129,7 @@ local function parseArgs(args)
     elseif a == "--omen" then opts.omen = args[i + 1]; i = i + 1
     elseif a == "--chest" then opts.chest = args[i + 1]; i = i + 1
     elseif a == "--at" then opts.at = tonumber(args[i + 1]); i = i + 1
+    elseif a == "--title" then opts.title = true
     end
     i = i + 1
   end
@@ -174,11 +181,16 @@ local function stepChest(dt)
 end
 
 -- Looks through the game's new events for an opened chest (one per action at most).
+-- New feats go into the lifetime record (the feat gallery) as they're earned.
 local function checkForChest(g)
-  local found
+  local found, feat
   for _, ev in ipairs(g.events) do
-    if ev.id > state.chestSeen and ev.name == "box_open" and ev.data.items then found = ev end
+    if ev.id > state.chestSeen then
+      if ev.name == "box_open" and ev.data.items then found = ev end
+      if ev.name == "achievement" then feat = true end
+    end
   end
+  if feat then FeatFile.bank(g) end
   state.chestSeen = g.eventSeq
   if found and not g.dead and (state.mode == "inventory" or state.mode == "play") then
     openChestReveal(g, found.data, state.mode)
@@ -193,6 +205,8 @@ function love.load(args)
   Sfx.level = Settings.values.volume
   Sfx.load()
   Render.setFontStyle(Settings.values.font)
+  FeatFile.readOnly = opts.screenshot and true or false   -- screenshots never touch the record
+  FeatFile.load()
 
   if opts.mode == "title" and opts.saved then
     -- screenshot helper: an in-memory "saved" run, the disk is left alone
@@ -248,6 +262,13 @@ function love.load(args)
       for _ = 1, math.floor(at / dt + 0.5) do stepChest(dt); Render.update(dt, g) end
       state.invSel = 1
     end
+    if state.mode == "feats" then
+      -- screenshot helper: the gallery over the pause menu (or over the title with --title)
+      FeatFile.bank(g)
+      state.featsReturn = opts.title and "title" or "pause"
+      state.featSel = opts.sel or 1
+      if opts.title then state.saved, state.game = g, nil end
+    end
     if state.mode == "shrine" then
       -- screenshot helper: a shrine on the current floor
       if not g.shrine then g:offerShrine() end
@@ -293,6 +314,7 @@ local function titleOptions()
     out[#out + 1] = { "continue", ("Continue: floor %d, level %d"):format(g.depth, g.player.level) }
   end
   out[#out + 1] = { "new", "New descent" }
+  out[#out + 1] = { "feats", "Feats" }
   return out
 end
 
@@ -306,6 +328,7 @@ local function pauseOptions()
     { "font", "Font: " .. Render.fontStyle:upper() },
     { "help", "How to play" },
     { "log", "Message log" },
+    { "feats", "Feats" },
     { "title", "Save and quit to title" },
     { "quit", "Save and quit game" },
   }
@@ -318,6 +341,39 @@ local function pauseLabels()
 end
 
 local handlers = {}
+
+openFeats = function(from)
+  state.featsReturn = from
+  state.featSel = 1
+  state.mode = "feats"
+  Input.cancelRepeat()
+  Sfx.play("menu")
+end
+
+-- The feat gallery: a grid, R.FEAT_COLS wide. B or Start goes back where it came from.
+function handlers.feats(b)
+  local n = #require("src.core.achievements").defs
+  local cols = Render.FEAT_COLS
+  local sel = state.featSel
+  if b == "left" then sel = sel - 1
+  elseif b == "right" then sel = sel + 1
+  elseif b == "up" then sel = sel - cols
+  elseif b == "down" then sel = sel + cols
+  elseif b == "b" or b == "start" or b == "a" then
+    state.mode = state.featsReturn
+    Input.cancelRepeat()
+    return
+  else return end
+  if sel < 1 or sel > n then
+    -- wrap to the other end of the same column (or row) rather than off the grid
+    if b == "up" then sel = sel + cols * math.ceil(n / cols); while sel > n do sel = sel - cols end
+    elseif b == "down" then sel = (sel - 1) % cols + 1
+    elseif b == "left" then sel = n
+    else sel = 1 end
+  end
+  state.featSel = sel
+  Sfx.play("menu")
+end
 
 -- Examine mode: L1 looks at the nearest thing in view; no turn passes while you look.
 local function examineTarget()
@@ -422,6 +478,7 @@ function handlers.title(b)
   elseif b == "a" then
     local id = options[state.titleSel][1]
     if id == "continue" then continueGame()
+    elseif id == "feats" then openFeats("title")
     elseif state.saved then state.titleConfirm = true
     else newGame(opts.seed) end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
@@ -520,6 +577,7 @@ function handlers.pause(b)
       Sfx.play("menu")
     elseif id == "help" then state.helpReturn = "pause"; state.mode = "help"
     elseif id == "log" then state.mode = "log"
+    elseif id == "feats" then openFeats("pause")
     elseif id == "title" then saveRun(); toTitle()
     elseif id == "quit" then saveRun(); love.event.quit() end
   end
@@ -579,13 +637,12 @@ function love.draw()
   Render.beginFrame()
   local g = state.game
   local L = labels()
-  if state.mode == "title" or (state.mode == "help" and state.helpReturn == "title") then
-    local menu
-    if state.saved then
-      local labelsList = {}
-      for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
-      menu = { options = labelsList, sel = state.titleSel, confirm = state.titleConfirm }
-    end
+  local overTitle = (state.mode == "help" and state.helpReturn == "title")
+    or (state.mode == "feats" and state.featsReturn == "title")
+  if state.mode == "title" or overTitle then
+    local labelsList = {}
+    for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
+    local menu = { options = labelsList, sel = state.titleSel, confirm = state.titleConfirm }
     Render.drawTitle(L, Game.VERSION, menu)
   elseif g then
     Render.drawWorld(g)
@@ -604,6 +661,7 @@ function love.draw()
     elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
   end
   if state.mode == "help" then Render.drawHelp(L) end
+  if state.mode == "feats" then Render.drawFeats(FeatFile.life, state.featsReturn == "pause" and g or nil, state.featSel, L) end
   Render.endFrame()
   if DevChat then DevChat.draw() end   -- on top of the canvas, so it is never in a screenshot
 

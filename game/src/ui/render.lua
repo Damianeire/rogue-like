@@ -1130,6 +1130,85 @@ function R.chestBurst()
   burst(Reveal.CHEST_X, Reveal.CHEST_Y - 30, 46)
 end
 
+---------------------------------------------------------------------------
+-- the feat gallery: every feat ever earned, across runs (record in src/ui/featfile.lua)
+---------------------------------------------------------------------------
+
+R.FEAT_COLS = 3
+
+-- life: id -> runs that earned it; game: the run in progress (or nil from the title screen).
+function R.drawFeats(life, game, sel, labels)
+  local defs = Achievements.defs
+  love.graphics.setColor(0, 0, 0, 0.75)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local x, y, w, h = 40, 24, 1200, 672
+  panel(x, y, w, h, "y")
+  shadowText("FEATS", R.font.big, x + 28, y + 14, 400, "left", "y")
+  local earned = Achievements.lifetimeCount(life)
+  shadowText(("%d of %d earned, across every run"):format(earned, #defs), R.font.body, x, y + 32, w - 28, "right", "G")
+
+  local cols = R.FEAT_COLS
+  local gap = 12
+  local tw, th = (w - 48 - (cols - 1) * gap) / cols, 46
+  local gx, gy = x + 24, y + 84
+  local thisRun = game and game.achievements.unlocked
+  for i, d in ipairs(defs) do
+    local c = (i - 1) % cols
+    local r = math.floor((i - 1) / cols)
+    local tx, ty = gx + c * (tw + gap), gy + r * (th + 6)
+    local have = life[d.id]
+    love.graphics.setColor(col(i == sel and "b" or "k", i == sel and 1 or 0.6))
+    love.graphics.rectangle("fill", tx, ty, tw, th, 4, 4)
+    if i == sel then
+      love.graphics.setLineWidth(2)
+      love.graphics.setColor(col("c"))
+      love.graphics.rectangle("line", tx, ty, tw, th, 4, 4)
+      love.graphics.setLineWidth(1)
+    end
+    if have then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.22, 0.25, 0.36) end
+    sprite("medal", tx + 6, ty + 7, 2)
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col(have and "w" or "g"))
+    love.graphics.print(have and d.name or "???", tx + 46, ty + 12)
+    if thisRun and thisRun[d.id] then
+      -- a green pip: earned in the run you're on
+      love.graphics.setColor(col("l"))
+      love.graphics.circle("fill", tx + tw - 18, ty + th / 2, 6)
+    end
+  end
+
+  -- the selected feat, in full (or its hint)
+  local d = defs[sel]
+  if d then
+    local dy = gy + math.ceil(#defs / cols) * (th + 6) + 10
+    love.graphics.setColor(col("g"))
+    love.graphics.rectangle("fill", x + 24, dy, w - 48, 2)
+    local have = life[d.id]
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(col(have and "y" or "G"))
+    love.graphics.print(have and d.name or "???", x + 28, dy + 14)
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col(have and "w" or "G"))
+    love.graphics.printf(have and d.text or ("Hint: " .. d.hint), x + 28, dy + 56, w - 56, "left")
+    local bits = {}
+    if d.reward then bits[#bits + 1] = "Reward: " .. Items.tierName[d.reward] .. " Chest" end
+    if have then
+      bits[#bits + 1] = have == 1 and "Earned in 1 run" or ("Earned in " .. have .. " runs")
+    else
+      bits[#bits + 1] = "Not yet earned"
+    end
+    love.graphics.setColor(col("g"))
+    love.graphics.print(table.concat(bits, "      "), x + 28, dy + 90)
+  end
+  shadowText(labels.move .. ": choose      " .. labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
+  if thisRun then
+    love.graphics.setColor(col("l"))
+    love.graphics.circle("fill", x + w - 190, y + h - 28, 6)
+    love.graphics.setFont(R.font.body)
+    love.graphics.print("this run", x + w - 172, y + h - 40)
+  end
+end
+
 function R.drawPause(sel, options)
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
@@ -1490,8 +1569,9 @@ end
 -- when there is a saved run to continue.
 function R.drawTitle(labels, version, menu)
   tiledBackdrop()
+  local count = menu and not menu.confirm and #menu.options or 2
   love.graphics.setColor(0, 0, 0, 0.55)
-  love.graphics.rectangle("fill", 0, 140, R.W, 420)
+  love.graphics.rectangle("fill", 0, 140, R.W, 380 + count * 50)
   love.graphics.setColor(1, 1, 1)
   sprite("player", R.W / 2 - 48, 160, 6)
   shadowText("HOLLOWDEEP", R.font.huge, 0, 270, R.W, "center", "y")
@@ -1516,7 +1596,7 @@ function R.drawTitle(labels, version, menu)
     shadowText("Press " .. labels.a .. " to begin the descent", R.font.med, 0, 430, R.W, "center", "w")
   end
   if not (menu and menu.confirm) then
-    shadowText(labels.start .. ": how to play", R.font.small, 0, menu and 515 or 490, R.W, "center", "g")
+    shadowText(labels.start .. ": how to play", R.font.small, 0, menu and (408 + count * 50 + 7) or 490, R.W, "center", "g")
   end
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("g"))
