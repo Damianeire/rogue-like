@@ -1139,7 +1139,7 @@ R.FEAT_COLS = 3
 -- life: id -> runs that earned it; game: the run in progress (or nil from the title screen).
 function R.drawFeats(life, game, sel, labels)
   local defs = Achievements.defs
-  love.graphics.setColor(0, 0, 0, 0.75)
+  love.graphics.setColor(0, 0, 0, 0.96)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
   local x, y, w, h = 40, 24, 1200, 672
   panel(x, y, w, h, "y")
@@ -1207,6 +1207,56 @@ function R.drawFeats(life, game, sel, labels)
     love.graphics.setFont(R.font.body)
     love.graphics.print("this run", x + w - 172, y + h - 40)
   end
+end
+
+---------------------------------------------------------------------------
+-- the Hall of Legends: the ten best runs by peak renown (src/core/legends.lua)
+---------------------------------------------------------------------------
+
+-- Columns: header, x offset, width, alignment, and how to show an entry's value.
+local LEGEND_COLS = {
+  { "", 0, 44, "right", function(e, i) return i .. "." end },
+  { "Renown", 64, 120, "right", function(e) return R.formatViewers(e.renown) end },
+  { "Floor", 204, 80, "right", function(e) return tostring(e.floor) end },
+  { "Level", 300, 80, "right", function(e) return tostring(e.level) end },
+  { "Kills", 396, 80, "right", function(e) return tostring(e.kills) end },
+  { "Slain by", 516, 300, "left", function(e) return e.cause end },
+  { "", 820, 300, "right", function(e) return e.date end },
+}
+
+-- list: the Hall; fresh: the rank of the run that just ended (lit up), or nil.
+function R.drawLegends(list, fresh, labels)
+  love.graphics.setColor(0, 0, 0, 0.96)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local x, y, w, h = 40, 24, 1200, 672
+  panel(x, y, w, h, "y")
+  shadowText("HALL OF LEGENDS", R.font.big, x + 28, y + 14, 700, "left", "y")
+  shadowText("The ten best runs, by peak renown", R.font.body, x, y + 32, w - 28, "right", "G")
+  local tx, ty = x + 40, y + 100
+  love.graphics.setFont(R.font.body)
+  love.graphics.setColor(col("g"))
+  for _, c in ipairs(LEGEND_COLS) do love.graphics.printf(c[1], tx + c[2], ty, c[3], c[4]) end
+  love.graphics.rectangle("fill", x + 24, ty + 32, w - 48, 2)
+  if #list == 0 then
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("No legends yet. Somebody has to go first.", x, ty + 180, w, "center")
+  end
+  for i, e in ipairs(list) do
+    local ry = ty + 44 + (i - 1) * 44
+    if i == fresh then
+      love.graphics.setColor(col("b"))
+      love.graphics.rectangle("fill", x + 24, ry - 8, w - 48, 40, 4, 4)
+      love.graphics.setColor(col("c"))
+      love.graphics.rectangle("line", x + 24, ry - 8, w - 48, 40, 4, 4)
+    end
+    for k, c in ipairs(LEGEND_COLS) do
+      local colour = (k == 2) and "y" or ((k == #LEGEND_COLS) and "g" or "w")
+      if i == fresh and k ~= 2 then colour = "w" end
+      love.graphics.setColor(col(colour))
+      love.graphics.printf(c[5](e, i), tx + c[2], ry, c[3], c[4])
+    end
+  end
+  shadowText(labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
 end
 
 function R.drawPause(sel, options)
@@ -1570,8 +1620,9 @@ end
 function R.drawTitle(labels, version, menu)
   tiledBackdrop()
   local count = menu and not menu.confirm and #menu.options or 2
+  local step = count > 3 and 44 or 50
   love.graphics.setColor(0, 0, 0, 0.55)
-  love.graphics.rectangle("fill", 0, 140, R.W, 380 + count * 50)
+  love.graphics.rectangle("fill", 0, 140, R.W, 380 + count * step)
   love.graphics.setColor(1, 1, 1)
   sprite("player", R.W / 2 - 48, 160, 6)
   shadowText("HOLLOWDEEP", R.font.huge, 0, 270, R.W, "center", "y")
@@ -1583,7 +1634,7 @@ function R.drawTitle(labels, version, menu)
     local w = 560
     local x = (R.W - w) / 2
     for i, label in ipairs(menu.options) do
-      local oy = 408 + (i - 1) * 50
+      local oy = 408 + (i - 1) * step
       if i == menu.sel then
         love.graphics.setColor(col("b"))
         love.graphics.rectangle("fill", x, oy - 6, w, 44, 4, 4)
@@ -1596,14 +1647,15 @@ function R.drawTitle(labels, version, menu)
     shadowText("Press " .. labels.a .. " to begin the descent", R.font.med, 0, 430, R.W, "center", "w")
   end
   if not (menu and menu.confirm) then
-    shadowText(labels.start .. ": how to play", R.font.small, 0, menu and (408 + count * 50 + 7) or 490, R.W, "center", "g")
+    shadowText(labels.start .. ": how to play", R.font.small, 0, menu and (408 + count * step + 7) or 490, R.W, "center", "g")
   end
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("g"))
   love.graphics.printf("v" .. version, 0, R.H - 30, R.W - 16, "right")
 end
 
-function R.drawGameOver(game, labels)
+-- legendRank: where this run landed in the Hall of Legends, or nil.
+function R.drawGameOver(game, labels, legendRank)
   love.graphics.setColor(0, 0, 0, 0.7)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
   shadowText("SLAIN", R.font.huge, 0, 90, R.W, "center", "r")
@@ -1630,9 +1682,15 @@ function R.drawGameOver(game, labels)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf(l[2], R.W / 2 + 20, y, R.W / 2 - 20, "left")
   end
+  if legendRank then
+    local text = legendRank == 1 and "A new best! First in the Hall of Legends." or
+      ("Into the Hall of Legends at number " .. legendRank .. ".")
+    shadowText(text, R.font.body, 0, 548, R.W, "center", "l")
+  end
   if math.floor(R.time * 2) % 2 == 0 then
     shadowText(labels.a .. ": delve again      " .. labels.b .. ": title screen", R.font.med, 0, 590, R.W, "center", "y")
   end
+  shadowText(labels.x .. ": Hall of Legends", R.font.body, 0, 646, R.W, "center", "G")
 end
 
 ---------------------------------------------------------------------------

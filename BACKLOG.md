@@ -221,7 +221,12 @@ Do these first, in this order, before Phase 1.
   "earned in N runs", green pip for this run's feats. From the title menu (now always a menu: New
   descent / Feats) and the pause menu. Screenshot: `--mode feats [--title] [--sel N]`.) Lifetime feats persist across runs. Gallery screen from title and
   pause menu; locked ones show "???" with a hint.
-- [ ] **Hall of Legends.** Top 10 runs by peak renown saved and shown on the title screen.
+- [x] **Hall of Legends.** (v0.18.0: `src/core/legends.lua` (entry, ranking, "|" file format, tests in
+  tests/test_legends.lua), `src/ui/legendfile.lua` keeps `legends.txt`. A run is recorded once, when it
+  ends. Ties go below: you have to beat a legend to pass it. Screen from the title menu ("Hall of
+  Legends") and from the end screen (X), with the run that just ended lit up; the end screen says where
+  it landed. The end screen no longer draws the message log under itself. Screenshot:
+  `--mode legends --sel N` plays N quick dumb-bot runs first.) Top 10 runs by peak renown saved and shown on the title screen.
 - [ ] **Wandering merchant.** Occasional safe room with a merchant where renown can be spent
   ("trade on your name") on items. Renown drops when you spend it.
 - [ ] **More Pell.** 3x more bard lines, context aware (low renown, long streak without damage,

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.18.0 (2026-12-18)
+- The Hall of Legends: your ten best runs by peak renown, with floor, level, kills, what got you
+  and the date. On the title menu, and on the end screen with X.
+- The end screen tells you when a run makes the Hall, and the Hall lights it up.
+- The end screen is tidier: the message log no longer shows through underneath it.
+- Try it: end a run (dying counts), then press X on the end screen. Or pick it from the title menu.
+Sim: gameplay unchanged (seeds 1 to 100 identical to v0.15.0: clever 77%, dumb 0%).
+
 ## v0.17.0 (2026-12-18)
 - Feats now last beyond the grave: every feat you earn is kept for good, across every run.
 - New Feats screen, from the title menu and the pause menu: all 22 feats as medals, how many runs

@@ -41,12 +41,12 @@ is fun, whether it crashes, and whether it looks good.
 game/                LOVE game folder (main.lua, conf.lua)
   src/core/          pure-Lua game logic: rng, map, mapgen, fov, game, entities, items,
                      host (Pell's lines), achievements, blessings (shrines), omens, bot (autopilot), save (run <-> string),
-                     examine (targets in view, threat estimate), version
+                     examine (targets in view, threat estimate), legends (Hall of Legends), version
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
                      pixelfont (the game's bitmap font as text glyphs, like the sprites)
                      chestreveal (timeline and layout of the chest-opening reveal, unit tested)
-                     featfile (feats.txt: lifetime feats for the gallery)
+                     featfile (feats.txt: lifetime feats), legendfile (legends.txt: Hall of Legends)
   src/dev/           development only, never shipped: devchat (F1 note window), devnotes, selftest
 tests/run.lua        unit tests (tests/test_*.lua)
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant

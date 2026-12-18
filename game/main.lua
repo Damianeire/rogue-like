@@ -23,6 +23,7 @@ local Render = require("src.ui.render")
 local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
 local FeatFile = require("src.ui.featfile")
+local LegendFile = require("src.ui.legendfile")
 local Sfx = require("src.ui.sfx")
 
 -- Developer chat (F1): a note and a screenshot for Claude, saved to .devnotes/. Only when running
@@ -57,6 +58,8 @@ local state = {
   chestSeen = 0,      -- id of the last game event checked for an opened chest
   featSel = 1,        -- feat gallery selection
   featsReturn = "title",
+  legendRank = nil,   -- where the run that just ended landed in the Hall of Legends
+  legendsReturn = "title",
 }
 
 local startExamine   -- defined with the screen handlers below
@@ -80,6 +83,7 @@ local function startPlaying(g)
   state.deathTimer = 0
   state.savedDepth, state.savedTurn = nil, g.turn
   state.chest, state.chestSeen = nil, g.eventSeq
+  state.legendRank = nil
   Input.clear()
 end
 
@@ -207,6 +211,8 @@ function love.load(args)
   Render.setFontStyle(Settings.values.font)
   FeatFile.readOnly = opts.screenshot and true or false   -- screenshots never touch the record
   FeatFile.load()
+  LegendFile.readOnly = FeatFile.readOnly
+  LegendFile.load()
 
   if opts.mode == "title" and opts.saved then
     -- screenshot helper: an in-memory "saved" run, the disk is left alone
@@ -269,6 +275,16 @@ function love.load(args)
       state.featSel = opts.sel or 1
       if opts.title then state.saved, state.game = g, nil end
     end
+    if state.mode == "legends" then
+      -- screenshot helper: the Hall after --sel N (default 5) quick runs by the dumb bot; the last lit
+      for k = 1, opts.sel or 5 do
+        local run = Game.new((opts.seed or 1) * 100 + k)
+        local steps = 0
+        while not run.dead and steps < 20000 do Bot.step(run, "dumb"); steps = steps + 1 end
+        if run.dead then state.legendRank = LegendFile.record(run) end
+      end
+      state.legendsReturn = "gameover"
+    end
     if state.mode == "shrine" then
       -- screenshot helper: a shrine on the current floor
       if not g.shrine then g:offerShrine() end
@@ -315,6 +331,7 @@ local function titleOptions()
   end
   out[#out + 1] = { "new", "New descent" }
   out[#out + 1] = { "feats", "Feats" }
+  out[#out + 1] = { "legends", "Hall of Legends" }
   return out
 end
 
@@ -479,6 +496,9 @@ function handlers.title(b)
     local id = options[state.titleSel][1]
     if id == "continue" then continueGame()
     elseif id == "feats" then openFeats("title")
+    elseif id == "legends" then
+      state.legendsReturn, state.mode = "title", "legends"
+      Sfx.play("menu")
     elseif state.saved then state.titleConfirm = true
     else newGame(opts.seed) end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
@@ -585,7 +605,18 @@ end
 
 function handlers.gameover(b)
   if b == "a" then newGame()
-  elseif b == "b" then toTitle() end
+  elseif b == "b" then toTitle()
+  elseif b == "x" or b == "start" then
+    state.legendsReturn, state.mode = "gameover", "legends"
+    Sfx.play("menu")
+  end
+end
+
+function handlers.legends(b)
+  if b == "a" or b == "b" or b == "start" or b == "x" then
+    state.mode = state.legendsReturn
+    Input.cancelRepeat()
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -614,6 +645,7 @@ function love.update(dt)
     if state.savedDepth ~= false then
       if not opts.screenshot then SaveFile.delete() end
       state.savedDepth = false
+      state.legendRank = LegendFile.record(g)
     end
   elseif g and state.mode ~= "title" then
     if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
@@ -639,6 +671,7 @@ function love.draw()
   local L = labels()
   local overTitle = (state.mode == "help" and state.helpReturn == "title")
     or (state.mode == "feats" and state.featsReturn == "title")
+    or (state.mode == "legends" and state.legendsReturn == "title")
   if state.mode == "title" or overTitle then
     local labelsList = {}
     for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
@@ -648,7 +681,8 @@ function love.draw()
     Render.drawWorld(g)
     Render.showMinimap = Settings.values.minimap
     Render.drawHUD(g)
-    if state.mode ~= "chest" then Render.drawLog(g) end   -- the log would give the chest away
+    -- the log would give the chest away, and the end screen has its own summary
+    if state.mode ~= "chest" and state.mode ~= "gameover" and state.mode ~= "legends" then Render.drawLog(g) end
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
     Render.drawPopup()
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
@@ -658,9 +692,14 @@ function love.draw()
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
     elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
-    elseif state.mode == "gameover" then Render.drawGameOver(g, L) end
+    elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then
+      Render.drawGameOver(g, L, state.legendRank)
+    end
   end
   if state.mode == "help" then Render.drawHelp(L) end
+  if state.mode == "legends" then
+    Render.drawLegends(LegendFile.list, state.legendsReturn == "gameover" and state.legendRank or nil, L)
+  end
   if state.mode == "feats" then Render.drawFeats(FeatFile.life, state.featsReturn == "pause" and g or nil, state.featSel, L) end
   Render.endFrame()
   if DevChat then DevChat.draw() end   -- on top of the canvas, so it is never in a screenshot
