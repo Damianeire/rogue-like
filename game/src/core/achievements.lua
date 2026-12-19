@@ -90,6 +90,9 @@ A.defs = {
     text = "Reached level 5. You're glowing. That may be a curse.",
     hint = "Grow a little. Level 5 should do it.",
     check = function(g) return g.player.level >= 5 end },
+  { id = "point_taken", name = "Point Taken", event = "throw_kill",
+    text = "Killed something with a thrown weapon. Pell calls it a pointed remark. Twice.",
+    hint = "Make your point from a distance." },
 }
 
 A.byId = {}

@@ -135,7 +135,10 @@ function Save.encode(root)
     end
     -- canonical order (list part, then sorted keys) so the same state always saves the same bytes
     local parts = {}
-    local n = #t
+    -- the list part runs up to the first gap (# can land past a gap in a sparse table, such as
+    -- a distance map, and the gap would then read as a nil value)
+    local n = 0
+    while t[n + 1] ~= nil do n = n + 1 end
     for j = 1, n do
       parts[#parts + 1] = "n" .. j
       parts[#parts + 1] = value(t[j], tostring(j))

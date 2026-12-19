@@ -84,8 +84,9 @@ Entities.TUNING = {
   -- v0.11 (new gear slots): hpGrowth 0.06 -> 0.13, dmgEvery 5 -> 2. v0.12 (more weapons, quality
   -- tiers): tougher base stats from floor 3 instead, and gentler growth: 0.10 and 3. v0.14 (shrine
   -- blessings, about +5 points for the clever bot): hpGrowth 0.12. v0.15 (omens, about -5): 0.11.
-  -- v0.19 (the merchant, about +5): 0.13.
-  hpGrowth = 0.13,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  -- v0.19 (the merchant, about +5): 0.13. v0.22 (throwing knives and flasks, about +3.5): 0.14
+  -- (0.15 measured 79.0% over seeds 1-600).
+  hpGrowth = 0.14,      -- extra max HP per floor below the monster's first floor (fraction of base)
   dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 8,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2

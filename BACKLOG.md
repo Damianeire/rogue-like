@@ -256,7 +256,21 @@ Do these first, in this order, before Phase 1.
   creak sound, brown on the maps. Measured: clever 82.0% over seeds 1-600 (79 / 85 per 300), deaths
   before floor 10: floor 9 44%, 8 42%, 7 11%; dumb 0%, 53% of deaths on floors 3-6. No re-tune
   needed.) Closed doors block sight, open when walked into; some rooms have them.
-- [ ] **Throwables.** Throwing daggers and oil flasks: aim with the D-pad, A to throw, damage
+- [x] **Throwables.** (v0.22.0: `src/core/throwing.lua`, `Game:throw`. Throwing Knife (2-5 + Attack,
+  range 6, +1 accuracy, lands under the target to be fetched back, 25% snap) and Oil Flask (from
+  floor 3: 4-8 ignoring armour, 2-4 splash to the eight tiles around, the hero included; range 5).
+  Weight 0 in the item pool so potions aren't thinned: the hero starts with 2 knives and a floor has
+  a 55% chance of one stack (knives x2-3, or from floor 3 flasks x1-2 at 40%) on its own RNG stream
+  (seed, depth). A straight Bresenham line that stops at the first monster; walls, closed doors and
+  Mother Gannet block it, and only clear lines are offered. Pack A on a throwable opens the aim
+  screen (D-pad cycles targets nearest first, A throws, X switches kind, B cancels): dotted line,
+  reticle, splash tiles, hit chance and damage, warnings for "in the way" and "the splash will reach
+  you". Thrown-item animation, flame burst, two sounds, Pell lines, feat Point Taken (no reward).
+  Clever bot throws knives at anything 2+ tiles off, flasks at tough monsters, bosses and crowds
+  (never into its own splash); dumb bot never throws; sim `--nothrow`. Measured: +3.5 points for
+  the clever bot (85.5% over seeds 1-600 at hpGrowth 0.13); hpGrowth 0.15 gave 79.0%, 0.14 gives
+  82.7% (83 / 82 per 300). Also: the save encoder no longer trips on a sparse table whose `#` lands
+  past a gap.) Throwing daggers and oil flasks: aim with the D-pad, A to throw, damage
   the first monster in line.
 - [ ] **New monsters (batch 1).** Three new floor 6 to 12 monsters with abilities: ranged
   attacker (done in v0.4.1, now the Skeleton Archer), one that steals an item and flees,
@@ -285,7 +299,8 @@ Do these first, in this order, before Phase 1.
 ## Ongoing (do one when the top item is blocked or done early)
 
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail.
-- [ ] Write five new feats.
+- [ ] Write five new feats. (The feat gallery is a 3 x 8 grid and holds exactly 24, which v0.22 filled:
+  make it scroll, or go to 4 columns, before adding any.)
 - [ ] Profile on a large map and fix any frame time spikes.
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.

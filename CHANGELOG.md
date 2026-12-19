@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.22.0 (2026-12-19)
+- Throwing knives: you start with two and find more. In the pack, press A on them to aim: the D-pad
+  picks a target (nearest first), A throws. A knife lands where it hits, so go and pick it back up.
+- Oil flasks, from floor 3: they burst into flame on whatever they hit and splash everything next to
+  it. The aim screen shows the splash, and warns you if you're standing in it.
+- A throw hits the first monster in its path; the aim screen says when one is in the way.
+- Knives fly, flasks go up in flames, Pell has opinions, and there's a new feat: Point Taken.
+- Monsters toughen a little faster with depth, to pay for the new toys.
+- Try it: on floor 1, press X, pick the Throwing Knife, press A and aim at the first rat you see.
+Sim: clever bot reaches floor 10 in 82.7% (seeds 1 to 600: 83%, 82% per 300), dumb bot 0% with 55% of
+its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 42%, floor 8 40%, floor 7 13%.
+
 ## v0.21.0 (2026-12-18)
 - Doors: some rooms now have wooden doors in their doorways. A shut door hides what's behind it
   (and hides you from it). Walk into one to open it; monsters can open them too.

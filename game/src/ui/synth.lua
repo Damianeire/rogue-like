@@ -182,6 +182,17 @@ Synth.sounds = {
     { wave = "square", f = note(-12), to = note(-13), dur = 0.80, vol = 0.10, duty = 0.5, at = 0.84, decay = 3 },
   },
   arrow = { { wave = "noise", f = 7000, to = 2000, dur = 0.12, vol = 0.22, decay = 3 } },
+  -- a knife leaving the hand: a quick rising whoosh
+  throw = {
+    { wave = "noise", f = 1800, to = 6500, dur = 0.10, vol = 0.24, decay = 2 },
+    { wave = "square", f = 900, to = 1400, dur = 0.04, vol = 0.06, duty = 0.2, at = 0.02, decay = 4 },
+  },
+  -- an oil flask bursting: glass, then a low roar of flame
+  burst = {
+    { wave = "noise", f = 7000, to = 4000, dur = 0.05, vol = 0.25, at = 0.18, decay = 5 },
+    { wave = "noise", f = 900, to = 250, dur = 0.40, vol = 0.40, at = 0.20, decay = 2 },
+    { wave = "saw", f = 90, to = 55, dur = 0.35, vol = 0.18, at = 0.20, decay = 2 },
+  },
   boss = {
     { wave = "saw", f = note(-33), dur = 0.6, vol = 0.30, decay = 1.5 },
     { wave = "saw", f = note(-27), dur = 0.6, vol = 0.22, at = 0, decay = 1.5 },

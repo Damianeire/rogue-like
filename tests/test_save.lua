@@ -113,6 +113,16 @@ function t.old_saves_get_new_fields_filled_in()
   assert(#h.monsters == #g.monsters, "list entries are never filled from a fresh game")
 end
 
+function t.sparse_tables_with_gaps_save_and_load()
+  -- a distance map on a small floor: # can land past the gap at index 1, which used to stop the save
+  local Save = require("src.core.save")
+  local sparse = {}
+  for i = 2, 47 do sparse[i] = i end
+  local back = assert(Save.decode(Save.encode({ d = sparse })))
+  for i = 2, 47 do assert(back.d[i] == i, "value " .. i) end
+  assert(back.d[1] == nil)
+end
+
 function t.functions_cannot_sneak_into_a_save()
   local g = Game.new(6)
   g.oops = function() end

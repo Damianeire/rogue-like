@@ -130,6 +130,7 @@ end
 function t.pickup_and_use_tonic()
   local g = Game.new(11)
   local p = g.player
+  p.inventory = {}      -- without the starting knives
   g.items = {}
   g.monsters = {}
   local tonic = Items.create("potion")
@@ -269,6 +270,7 @@ end
 function t.inventory_has_no_limit()
   local g = Game.new(62)
   local p = g.player
+  p.inventory = {}      -- without the starting knives
   local ids = { "potion", "courage", "teleport_scroll", "mapping_scroll", "short_sword", "flanged_mace", "battle_axe", "jerkin", "leather", "chainmail" }
   for _, id in ipairs(ids) do
     for _ = 1, 5 do g:addToInventory(Items.create(id)) end
@@ -610,6 +612,7 @@ function t.no_notes_needs_a_tonic_free_floor()
   local g = bossArena(8, 6, 2, 2)
   local b = addBoss(g, "ogre_brute", 8, 6)
   g.player.hp = 10
+  g.player.inventory = {}
   g:addToInventory(Items.create("potion"))
   g:useItem(1)
   b.hp = 1

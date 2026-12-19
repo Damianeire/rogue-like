@@ -22,6 +22,21 @@ Items.defs = {
     desc = "Reveals the whole floor. A cartographer died for this.", weight = 4, minDepth = 2,
   },
 
+  -- throwables (src/core/throwing.lua). Weight 0: they turn up on their own roll each floor, so
+  -- they never thin out the potions in the ordinary item pool.
+  throwing_knife = {
+    name = "Throwing Knife", sprite = "throwing_knife", kind = "throwable", effect = "throw",
+    dmg = { 2, 5 }, range = 6, accuracy = 1, breakChance = 0.25,
+    desc = "Balanced for throwing. Lands where it hits, so go and fetch it.",
+    weight = 0, minDepth = 1,
+  },
+  oil_flask = {
+    name = "Oil Flask", sprite = "oil_flask", kind = "throwable", effect = "throw",
+    dmg = { 4, 8 }, splash = { 2, 4 }, range = 5, burns = true,
+    desc = "Lamp oil and a lit rag. Mind the splash.",
+    weight = 0, minDepth = 3,
+  },
+
   -- weapons
   cudgel = {
     material = "soft",

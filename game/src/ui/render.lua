@@ -12,6 +12,7 @@ local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Reveal = require("src.ui.chestreveal")
+local Throwing = require("src.core.throwing")
 
 local T = Map.T
 local R = {}
@@ -72,6 +73,8 @@ function R.load()
   R.vis = setmetatable({}, { __mode = "k" })
   R.shake = { t = 0, dur = 1, mag = 0 }
   R.sparks = {}
+  R.missiles = {}
+  R.flames = {}
 end
 
 -- A LOVE image font from src/ui/pixelfont.lua, each font pixel scale x scale screen pixels.
@@ -106,6 +109,8 @@ function R.attach(game)
   R.vis = setmetatable({}, { __mode = "k" })
   R.shake = { t = 0, dur = 1, mag = 0 }
   R.sparks = {}
+  R.missiles = {}
+  R.flames = {}
 end
 
 ---------------------------------------------------------------------------
@@ -131,6 +136,15 @@ local function glide(e, dt)
   local v = visOf(e)
   local dx, dy = e.x - v.x, e.y - v.y
   local d = math.sqrt(dx * dx + dy * dy)
+  if v.hold then
+    -- something thrown at it is still in the air: it stays put on screen until that lands
+    v.hold = v.hold - dt
+    if v.hold <= 0 then
+      v.hold = nil
+      if v.flashOnLanding then v.flash, v.flashOnLanding = R.FLASH_TIME, nil end
+    end
+    d = 0
+  end
   if d > R.SNAP then
     v.x, v.y = e.x, e.y
   elseif d > 0 then
@@ -263,6 +277,7 @@ function R.update(dt, game)
   for _, m in ipairs(game.monsters) do glide(m, dt) end
 
   local lunges = 0
+  local throwDelay = 0
   for _, ev in ipairs(game.events) do
     if ev.id > R.lastEventId then
       R.lastEventId = ev.id
@@ -273,16 +288,23 @@ function R.update(dt, game)
       end
       if ev.name == "damage" then
         if d.byPlayer then
-          local hit = monsterAt(game, d.x, d.y)
-          if hit then visOf(hit).flash = R.FLASH_TIME end
+          local hit = d.monster or monsterAt(game, d.x, d.y)
+          if hit then
+            local v = visOf(hit)
+            if v.hold then v.flashOnLanding = true else v.flash = R.FLASH_TIME end
+          end
           if d.crit then shake(5, 0.18) end
         elseif d.amount >= 5 then
           shake(math.min(12, 2 + d.amount * 0.6), 0.22)
         end
         local c = d.byPlayer and (d.crit and "y" or "w") or "R"
-        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = tostring(d.amount) .. (d.crit and "!" or ""), c = c, t = 0 }
+        -- a thrown thing's damage shows when it lands, not when it leaves the hand
+        local t0 = d.thrown and -throwDelay or 0
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = tostring(d.amount) .. (d.crit and "!" or ""), c = c, t = t0 }
       elseif ev.name == "miss" then
-        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = "miss", c = "g", t = 0 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = "miss", c = "g", t = d.thrown and -throwDelay or 0 }
+      elseif ev.name == "throw" then
+        throwDelay = R.throwMissile(d)
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
@@ -299,6 +321,7 @@ function R.update(dt, game)
     f.t = f.t + dt
     if f.t > (f.life or 0.9) then table.remove(R.floaters, i) end
   end
+  R.updateMissiles(dt)
 
   if R.popup and not R.chest and not game.shop then   -- a pop-up waits behind the chest or the stall
     R.popup.t = R.popup.t + dt
@@ -313,6 +336,88 @@ function R.update(dt, game)
   if R.popup and not R.popup.burst and R.popup.t >= 0.2 and not R.popup.omen then
     R.popup.burst = true
     burst(R.W / 2, R.TOP + 60, 350)
+  end
+end
+
+---------------------------------------------------------------------------
+-- thrown things in flight, and the flash of a burst oil flask
+---------------------------------------------------------------------------
+
+R.MISSILE_SPEED = 22    -- tiles per second
+R.FLAME_TIME = 0.45
+
+-- Starts a thrown item flying for a "throw" event. Returns how long it takes to land.
+function R.throwMissile(d)
+  local dist = math.max(math.abs(d.x - d.sx), math.abs(d.y - d.sy))
+  local dur = 0.06 + dist / R.MISSILE_SPEED
+  local burns = d.item and d.item.def and d.item.def.burns
+  if d.monster then visOf(d.monster).hold = dur end
+  R.missiles[#R.missiles + 1] = { item = d.item, sprite = d.item and d.item.sprite or "throwing_knife",
+    sx = d.sx, sy = d.sy, x = d.x, y = d.y, t = 0, dur = dur, burns = burns,
+    spin = burns and 7 or 22 * ((d.x >= d.sx) and 1 or -1) }
+  return dur
+end
+
+function R.updateMissiles(dt)
+  local ms = R.missiles
+  local i = 1
+  while i <= #ms do
+    local m = ms[i]
+    m.t = m.t + dt
+    if m.t >= m.dur then
+      if m.burns then R.flames[#R.flames + 1] = { x = m.x, y = m.y, t = 0 } ; shake(4, 0.2) end
+      table.remove(ms, i)
+    else
+      i = i + 1
+    end
+  end
+  local fl = R.flames
+  i = 1
+  while i <= #fl do
+    fl[i].t = fl[i].t + dt
+    if fl[i].t >= R.FLAME_TIME then table.remove(fl, i) else i = i + 1 end
+  end
+end
+
+-- Whether item is still in the air (a thrown knife isn't drawn on the floor until it lands).
+function R.inFlight(item)
+  for _, m in ipairs(R.missiles) do
+    if m.item == item then return true end
+  end
+  return false
+end
+
+-- Drawn inside the world transform (tile coordinates times R.TS).
+function R.drawMissiles()
+  local TS = R.TS
+  for _, f in ipairs(R.flames) do
+    local k = f.t / R.FLAME_TIME
+    local a = (1 - k) ^ 1.5
+    local cx, cy = (f.x - 0.5) * TS, (f.y - 0.5) * TS
+    love.graphics.setColor(col("R", 0.35 * a))
+    love.graphics.rectangle("fill", (f.x - 2) * TS + 4, (f.y - 2) * TS + 4, TS * 3 - 8, TS * 3 - 8, 10, 10)
+    love.graphics.setColor(col("R", 0.75 * a))
+    love.graphics.circle("fill", cx, cy, TS * (0.4 + 0.7 * k))
+    love.graphics.setColor(col("y", 0.9 * a))
+    love.graphics.circle("fill", cx, cy, TS * (0.22 + 0.3 * k))
+    -- tongues of flame licking up from each tile of the splash
+    for dy = -1, 1 do
+      for dx = -1, 1 do
+        local fx = cx + dx * TS + ((dx * 7 + dy * 13) % 9 - 4) * 2
+        local fy = cy + dy * TS - k * TS * 0.6 + 8
+        local sz = math.floor(14 * (1 - k)) + 2
+        love.graphics.setColor(col((dx + dy) % 2 == 0 and "y" or "R", a))
+        love.graphics.rectangle("fill", fx - sz / 2, fy - sz, sz, sz * 2)
+      end
+    end
+  end
+  love.graphics.setColor(1, 1, 1)
+  for _, m in ipairs(R.missiles) do
+    local k = m.t / m.dur
+    local x = (m.sx + (m.x - m.sx) * k - 0.5) * TS
+    local y = (m.sy + (m.y - m.sy) * k - 0.5) * TS - math.sin(k * math.pi) * TS * 0.35
+    local q = R.quads[m.sprite]
+    if q then love.graphics.draw(R.atlas, q, math.floor(x + 0.5), math.floor(y + 0.5), m.t * m.spin, R.SCALE, R.SCALE, 8, 8) end
   end
 end
 
@@ -433,7 +538,7 @@ function R.drawWorld(game)
   -- items (only where currently visible)
   love.graphics.setColor(1, 1, 1)
   for _, it in ipairs(game.items) do
-    if map:isVisible(it.x, it.y) then
+    if map:isVisible(it.x, it.y) and not R.inFlight(it) then
       local bob = math.floor(math.sin(R.time * 3 + it.x) * 2)
       sprite(it.sprite, (it.x - 1) * TS, (it.y - 1) * TS + bob)
     end
@@ -494,15 +599,18 @@ function R.drawWorld(game)
 
   -- floating numbers
   love.graphics.setFont(R.font.med)
+  R.drawMissiles()
   for _, f in ipairs(R.floaters) do
-    local life = f.life or 0.9
-    local a = 1 - (f.t / life) ^ 2
-    local fx = (f.x - 0.5) * TS
-    local fy = (f.y - 1) * TS - f.t * 40
-    love.graphics.setColor(0, 0, 0, a * 0.8)
-    love.graphics.printf(f.text, fx - 98, fy + 2, 200, "center")
-    love.graphics.setColor(col(f.c, a))
-    love.graphics.printf(f.text, fx - 100, fy, 200, "center")
+    if f.t >= 0 then     -- (a thrown thing's number waits for it to land)
+      local life = f.life or 0.9
+      local a = 1 - (f.t / life) ^ 2
+      local fx = (f.x - 0.5) * TS
+      local fy = (f.y - 1) * TS - f.t * 40
+      love.graphics.setColor(0, 0, 0, a * 0.8)
+      love.graphics.printf(f.text, fx - 98, fy + 2, 200, "center")
+      love.graphics.setColor(col(f.c, a))
+      love.graphics.printf(f.text, fx - 100, fy, 200, "center")
+    end
   end
 
   love.graphics.pop()
@@ -967,6 +1075,15 @@ function R.drawInventory(game, sel, labels)
       else note = "Replaces your " .. worn.name .. "." end
       love.graphics.print(note, dx, descY)
       descY = descY + 30
+    elseif Throwing.isThrowable(it) then
+      local lo, hi = game:throwDamage(it.def)
+      local sp = it.def.splash
+      love.graphics.setColor(col("w"))
+      love.graphics.print(sp and ("Thrown: burns %d-%d, splash %d-%d"):format(lo, hi, sp[1], sp[2])
+        or ("Thrown: damage %d-%d, range %d"):format(lo, hi, it.def.range), dx, descY)
+      love.graphics.setColor(col("y"))
+      love.graphics.print(labels.a .. " to aim it at something in view.", dx, descY + 28)
+      descY = descY + 62
     end
     love.graphics.setColor(col("G"))
     love.graphics.printf(it.def.desc, dx, descY, 400, "left")
@@ -980,7 +1097,7 @@ function R.drawInventory(game, sel, labels)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
-  love.graphics.printf(("%s Use / Equip one     %s Drop one     %s Back"):format(labels.a, labels.y, labels.b), x, y + h - 36, w, "center")
+  love.graphics.printf(("%s Use / Equip / Throw     %s Drop one     %s Back"):format(labels.a, labels.y, labels.b), x, y + h - 36, w, "center")
 end
 
 ---------------------------------------------------------------------------
@@ -1380,7 +1497,7 @@ function R.drawHelp(labels)
     { labels.move, "Move. Walk into a monster to attack it." },
     { labels.a, "Descend stairs / interact" },
     { labels.b, "Wait a turn (you heal slowly when nothing is around)" },
-    { labels.x, "Open your pack (use, equip, drop)" },
+    { labels.x, "Open your pack (use, equip, throw, drop)" },
     { labels.y, "Quick-drink a Healing Potion" },
     { labels.r1, "Floor map (hide the minimap in the pause menu)" },
     { labels.l1, "Examine what you can see: threat, health, habits" },
@@ -1392,10 +1509,11 @@ function R.drawHelp(labels)
     "Daring deeds grow your renown. Feats earn treasure chests.",
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
+    "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 88 + (i - 1) * 33
+    local ly = y + 88 + (i - 1) * 31
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -1606,6 +1724,118 @@ function R.drawExamine(game, target, labels, count)
   love.graphics.setColor(col("y"))
   local hint = (count > 1) and (labels.l1 .. " / D-pad: next (" .. count .. " in view)    " .. labels.b .. ": back")
     or (labels.b .. ": back")
+  love.graphics.printf(hint, x, y + h - 34, w, "center")
+end
+
+-- Aiming a throw (main.lua's "aim" mode): the line of flight, the monster it will hit, an oil
+-- flask's splash, and a panel with the odds. aim = { index = pack index, list = targets, idx = n }.
+local aimLine = {}
+function R.drawAim(game, aim, labels)
+  local entry = aim and game.player.inventory[aim.index]
+  local target = aim and aim.list[aim.idx]
+  if not entry or not target then return end
+  local TS, d = R.TS, entry.def
+  local m = target.hits
+  local ox, oy = -math.floor(R.cam.x), R.TOP - math.floor(R.cam.y)
+  local pulse = 0.6 + 0.4 * math.sin(R.time * 6)
+  R.clip(0, R.TOP, R.W, R.VIEW_H)
+
+  -- the other things it could be thrown at: small corner marks (red on the one aimed at, when
+  -- something else is in the way)
+  love.graphics.setLineWidth(2)
+  for i, e in ipairs(aim.list) do
+    if i ~= aim.idx or e.hits ~= e.monster then
+      love.graphics.setColor(col(i == aim.idx and "R" or "y", i == aim.idx and pulse or 0.55))
+      local sx, sy = ox + (e.monster.x - 1) * TS, oy + (e.monster.y - 1) * TS
+      love.graphics.line(sx, sy + 10, sx, sy, sx + 10, sy)
+      love.graphics.line(sx + TS - 10, sy + TS, sx + TS, sy + TS, sx + TS, sy + TS - 10)
+    end
+  end
+
+  -- a flask's splash: the eight tiles around where it bursts
+  local splashHero = false
+  if d.burns then
+    splashHero = Throwing.heroInSplash(game, m.x, m.y)
+    for _, a in ipairs(Throwing.AROUND) do
+      local x, y = m.x + a[1], m.y + a[2]
+      if game.map:isVisible(x, y) and game.map:isWalkable(x, y) then
+        local hero = (x == game.player.x and y == game.player.y)
+        love.graphics.setColor(col(hero and "r" or "R", (hero and 0.45 or 0.22) * pulse))
+        love.graphics.rectangle("fill", ox + (x - 1) * TS + 2, oy + (y - 1) * TS + 2, TS - 4, TS - 4, 4, 4)
+      end
+    end
+  end
+
+  -- the line of flight, as dots
+  local line, n = Throwing.line(game.player.x, game.player.y, m.x, m.y, aimLine)
+  love.graphics.setColor(col("y", 0.85))
+  for k = 1, n - 1 do
+    local cx, cy = ox + (line[2 * k - 1] - 0.5) * TS, oy + (line[2 * k] - 0.5) * TS
+    love.graphics.rectangle("fill", cx - 4, cy - 4, 8, 8)
+  end
+
+  -- the reticle on whatever it will hit
+  local sx, sy = ox + (m.x - 1) * TS, oy + (m.y - 1) * TS
+  love.graphics.setLineWidth(3)
+  love.graphics.setColor(col(d.burns and "R" or "y", pulse))
+  love.graphics.rectangle("line", sx - 3, sy - 3, TS + 6, TS + 6, 4, 4)
+  love.graphics.line(sx + TS / 2, sy - 12, sx + TS / 2, sy + 6)
+  love.graphics.line(sx + TS / 2, sy + TS - 6, sx + TS / 2, sy + TS + 12)
+  love.graphics.line(sx - 12, sy + TS / 2, sx + 6, sy + TS / 2)
+  love.graphics.line(sx + TS - 6, sy + TS / 2, sx + TS + 12, sy + TS / 2)
+  love.graphics.setLineWidth(1)
+  love.graphics.setScissor()
+
+  -- the panel, on the side away from the target
+  local inWay = m ~= target.monster
+  local w, h = 470, d.burns and 226 or 198
+  if splashHero then h = h + 30 end
+  if inWay then h = h + 28 end
+  local x = (sx + TS / 2 > R.W / 2) and 24 or (R.W - w - 24)
+  local y = R.TOP + math.max(8, (R.VIEW_H - h) / 2)
+  panel(x, y, w, h, d.burns and "R" or "y")
+  love.graphics.setColor(1, 1, 1)
+  sprite(entry.sprite, x + 20, y + 18, 4)
+  love.graphics.setFont(R.font.med)
+  love.graphics.setColor(col("w"))
+  love.graphics.printf(("%s  x%d"):format(entry.name, entry.count or 1), x + 96, y + 16, w - 112, "left")
+  love.graphics.setFont(R.font.body)
+  love.graphics.setColor(col("G"))
+  love.graphics.printf("at the " .. m.name, x + 96, y + 54, w - 112, "left")
+
+  local ly = y + 100
+  if inWay then
+    love.graphics.setColor(col("R"))
+    love.graphics.printf(("It's in the way of the %s behind it."):format(target.monster.name), x + 20, ly - 4, w - 40, "left")
+    ly = ly + 28
+  end
+  local lo, hi = game:throwDamage(d)
+  love.graphics.setColor(col("w"))
+  if d.burns then
+    love.graphics.printf(("Burns %d-%d, armour or not"):format(lo, hi), x + 20, ly, w - 40, "left")
+    love.graphics.printf(("Splash %d-%d to everything next to it"):format(d.splash[1], d.splash[2]),
+      x + 20, ly + 28, w - 40, "left")
+    ly = ly + 56
+  else
+    local hit = math.floor(game:throwHitChance(d, m) * 100 + 0.5)
+    love.graphics.printf(("Hit %d%%    Damage %d-%d"):format(hit, lo, hi), x + 20, ly, w - 40, "left")
+    ly = ly + 28
+  end
+  love.graphics.setColor(col("G"))
+  local dist = Throwing.distance(game.player.x, game.player.y, m.x, m.y)
+  love.graphics.printf(("HP %d/%d    %d tile%s away"):format(m.hp, m.maxHp, dist, dist == 1 and "" or "s"),
+    x + 20, ly, w - 40, "left")
+  ly = ly + 28
+  if splashHero then
+    love.graphics.setColor(col("R", 0.75 + 0.25 * pulse))
+    love.graphics.printf("Too close: the splash will reach you too!", x + 20, ly, w - 40, "left")
+  end
+
+  love.graphics.setFont(R.font.small)
+  love.graphics.setColor(col("y"))
+  local hint = labels.a .. ": throw    " .. labels.b .. ": cancel"
+  if #aim.list > 1 then hint = "D-pad: next (" .. #aim.list .. ")    " .. hint end
+  if aim.kinds and aim.kinds > 1 then hint = hint .. "    " .. labels.x .. ": switch" end
   love.graphics.printf(hint, x, y + h - 34, w, "center")
 end
 

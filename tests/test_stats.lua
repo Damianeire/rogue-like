@@ -159,7 +159,7 @@ function t.every_gear_item_has_a_slot_and_known_stats()
   for _, name in ipairs(Game.STATS) do known[name] = true end
   for _, id in ipairs(Items.ids) do
     local d = Items.defs[id]
-    if d.kind ~= "consumable" then
+    if d.kind ~= "consumable" and d.kind ~= "throwable" then
       assert(d.slot, id .. " has no slot")
       assert(d.stats, id .. " has no stats table")
     end

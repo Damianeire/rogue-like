@@ -923,6 +923,45 @@ D.wolf_tooth = {
   "................",
 }
 
+-- throwables: a knife balanced for throwing (cord-wrapped grip, ring pommel) and a flask of lamp
+-- oil with a lit rag for a stopper
+D.throwing_knife = {
+  "................",
+  "................",
+  "............kkk.",
+  "...........kwwk.",
+  "..........kwGk..",
+  ".........kwGk...",
+  "........kwGk....",
+  ".......kwGk.....",
+  "......kgGk......",
+  ".....krnk.......",
+  "....knrk........",
+  "...krnk.........",
+  "..kyyk..........",
+  ".kyk.yk.........",
+  ".ky.yk..........",
+  "..kkk...........",
+}
+D.oil_flask = {
+  "................",
+  ".......y........",
+  "......yRy.......",
+  "......kRk.......",
+  "......kwwk......",
+  "......knnk......",
+  "......knnk......",
+  ".....kNNNnk.....",
+  "....kNyNNNnk....",
+  "...kNyNNNNNnk...",
+  "...kNNNNNNNnk...",
+  "...kNNNNNNnnk...",
+  "...knNNNNnnnk...",
+  "....knnnnnnk....",
+  ".....kkkkkk.....",
+  "................",
+}
+
 -- more weapons and armour
 D.dagger = {
   "................",

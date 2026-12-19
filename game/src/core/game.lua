@@ -11,6 +11,7 @@ local Achievements = require("src.core.achievements")
 local Merchant = require("src.core.merchant")
 local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
+local Throwing = require("src.core.throwing")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -57,6 +58,9 @@ function Game.new(seed)
   self.omenNext = Omens.EVERY
   local p = Entities.player()
   p.weapon = Items.create("cudgel")
+  local kit = Items.create(Throwing.START_KIT.id)
+  kit.count = Throwing.START_KIT.count
+  p.inventory[1] = kit
   self.player = p
   self.dead = false
   self:newFloor(1)
@@ -398,6 +402,13 @@ function Game:newFloor(depth)
     end)
     if self.merchant then map:block(self.merchant.x, self.merchant.y) end
   end
+
+  -- throwing knives or oil flasks lying about (their own dice: see src/core/throwing.lua)
+  local stack = Throwing.floorStack(self.seed, depth, any, function(x, y)
+    local mc = self.merchant
+    return not self:hasItemAt(x, y) and not self:monsterAt(x, y) and not (mc and mc.x == x and mc.y == y)
+  end)
+  if stack then self:placeItem(stack, stack.x, stack.y) end
 
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0)
   self.overtime = false
@@ -749,6 +760,8 @@ function Game:playerAction(action)
     acted = self:useItem(action.index)
   elseif action.type == "drop" then
     acted = self:dropItem(action.index)
+  elseif action.type == "throw" then
+    acted = self:throw(action.index, action.x, action.y)
   end
 
   if acted then
@@ -895,6 +908,141 @@ function Game:dropItem(index)
   if not it then return false end
   self:placeItem(it, p.x, p.y)
   self:message("You drop the " .. it.name .. ".", "info")
+  return true
+end
+
+---------------------------------------------------------------------------
+-- throwing (lines of flight and targets: src/core/throwing.lua)
+---------------------------------------------------------------------------
+
+Game.Throwing = Throwing
+
+-- What the throwable at pack index can be thrown at (see Throwing.targets), or nil if it isn't
+-- one.
+function Game:throwTargets(index)
+  local entry = self.player.inventory[index]
+  if not Throwing.isThrowable(entry) then return nil end
+  return Throwing.targets(self, entry.def)
+end
+
+-- Chance a thrown item hits monster m (an oil flask always bursts on it).
+function Game:throwHitChance(def, m)
+  if def.burns then return 1 end
+  local c = self:hitChance(self.player, m) + 0.05 * (def.accuracy or 0)
+  return math.max(0.35, math.min(0.97, c))
+end
+
+-- Damage range of a thrown item: a knife adds the hero's Attack, a flask burns the same for all.
+function Game:throwDamage(def)
+  if def.burns then return def.dmg[1], def.dmg[2] end
+  local bonus = self:stat("attack")
+  return def.dmg[1] + bonus, def.dmg[2] + bonus
+end
+
+-- Burning oil on whoever stands at (x, y): no armour helps. Returns true if it killed them.
+function Game:burn(e, dmg, splash)
+  local p = self.player
+  e.hp = e.hp - dmg
+  if e == p then
+    self.stats.damageTaken = self.stats.damageTaken + dmg
+    self.stats.cleanKills = 0
+    self:message(("Burning oil splashes you for %d. Pell winces."):format(dmg), "bad")
+    self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = false, ranged = true, thrown = true })
+    if e.hp <= 0 then
+      self:die({ name = "Oil Flask" })
+      return true
+    end
+    return false
+  end
+  self.stats.damageDealt = self.stats.damageDealt + dmg
+  if dmg > self.stats.maxHit then self.stats.maxHit = dmg end
+  e.awake = true
+  self:message(splash and ("The burning oil catches the %s for %d."):format(e.name, dmg)
+    or ("The flask bursts over the %s. It burns for %d!"):format(e.name, dmg), "info")
+  self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = true, ranged = true, thrown = true, monster = e })
+  if e.hp <= 0 then
+    self:killMonster(e)
+    self:emit("throw_kill", { monster = e, item = "oil_flask" })
+    return true
+  end
+  return false
+end
+
+-- Throws one of the pack entry at index toward the monster at (tx, ty). It flies along a straight
+-- line and hits the first monster on it. Returns true if a turn was used.
+function Game:throw(index, tx, ty)
+  local p = self.player
+  local entry = p.inventory[index]
+  if not Throwing.isThrowable(entry) or not tx or not ty then return false end
+  local d = entry.def
+  local target = self:monsterAt(tx, ty)
+  if not target or not self.map:isVisible(tx, ty) or Throwing.distance(p.x, p.y, tx, ty) > d.range then
+    self:message("Nothing there to throw at.", "info")
+    return false
+  end
+  local m, flown, line = Throwing.flight(self, tx, ty)
+  if not m then
+    self:message("No clear line to throw along.", "info")
+    return false
+  end
+  local it = self:takeFromInventory(index)
+  local path = {}
+  for k = 1, 2 * flown do path[k] = line[k] end
+  self:emit("throw", { item = it, monster = m, sx = p.x, sy = p.y, x = m.x, y = m.y, path = path })
+
+  if d.burns then
+    local cx, cy = m.x, m.y
+    self:burn(m, self.rng:int(d.dmg[1], d.dmg[2]))
+    -- the splash: everyone on the eight tiles around (the hero included, if stood too close)
+    local hit = {}
+    for _, o in ipairs(self.monsters) do
+      if o.hp > 0 and math.abs(o.x - cx) <= 1 and math.abs(o.y - cy) <= 1 and not (o.x == cx and o.y == cy) then
+        hit[#hit + 1] = o
+      end
+    end
+    for _, o in ipairs(hit) do
+      if not self.dead then self:burn(o, self.rng:int(d.splash[1], d.splash[2]), true) end
+    end
+    if not self.dead and Throwing.heroInSplash(self, cx, cy) then
+      self:burn(p, self.rng:int(d.splash[1], d.splash[2]), true)
+    end
+    if self.dead then return true end
+  else
+    m.awake = true
+    if self.rng:chance(self:throwHitChance(d, m)) then
+      local lo, hi = self:throwDamage(d)
+      local dmg = self.rng:int(lo, hi)
+      local crit = self.rng:chance(self:stat("crit") / 100)
+      if crit then dmg = dmg * 2 end
+      local armor = self:armorOf(m)
+      if armor > 0 then dmg = dmg - self.rng:int(0, armor) end
+      dmg = math.max(1, dmg)
+      m.hp = m.hp - dmg
+      self.stats.damageDealt = self.stats.damageDealt + dmg
+      if dmg > self.stats.maxHit then self.stats.maxHit = dmg end
+      self:message(("Your knife %s the %s for %d."):format(crit and "buries itself in" or "hits", m.name, dmg),
+        crit and "good" or "info")
+      self:emit("damage", { x = m.x, y = m.y, amount = dmg, crit = crit, byPlayer = true, ranged = true, thrown = true,
+        monster = m })
+      if crit then self:emit("crit", { monster = m }) end
+      if m.hp <= 0 then
+        self:killMonster(m)
+        self:emit("throw_kill", { monster = m, item = it.id })
+      end
+    else
+      self:message("Your knife sails past the " .. m.name .. ".", "info")
+      self:emit("miss", { x = m.x, y = m.y, byPlayer = true, ranged = true, thrown = true })
+    end
+    -- it lands where it was aimed, to be fetched back, unless it snaps
+    if self.rng:chance(d.breakChance or 0) then
+      self:message("The knife snaps on landing.", "info")
+    else
+      it.count = nil
+      self:placeItem(it, m.x, m.y)
+      if self.map:isVisible(m.x, m.y) then it.seen = true end
+    end
+  end
+  self.stats.thrown = (self.stats.thrown or 0) + 1
   return true
 end
 

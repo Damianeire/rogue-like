@@ -7,7 +7,9 @@
 --           open chests and put on obviously better gear (mashing A in the pack).
 --   clever  Plays like a careful, experienced player. Uses only what the player knows:
 --           tiles it has seen, monsters in view, its own inventory and the floor timer.
---           No omniscient map, no peeking at the RNG.
+--           No omniscient map, no peeking at the RNG. Throws knives at whatever is coming
+--           (and goes to fetch them back), saves oil flasks for tough monsters and crowds.
+--           The dumb bot never throws anything.
 --
 -- Both are the yardstick for balance (see CLAUDE.md). Pure Lua, no LOVE.
 
@@ -315,6 +317,50 @@ local function countOf(inv, effect)
   return n
 end
 
+-- Bot.THROW = false turns the clever bot's throwing off (for measuring what throwables are worth).
+Bot.THROW = true
+
+-- A throw worth making now, while nothing is adjacent: { type = "throw", ... } or nil.
+-- Knives at the nearest thing in line; an oil flask only at something tough, a boss or a crowd,
+-- and never close enough to splash ourselves.
+function Bot.throwChoice(game)
+  if not Bot.THROW then return nil end
+  local inv = game.player.inventory
+  local knife, flask
+  for i, it in ipairs(inv) do
+    if it.def.effect == "throw" then
+      if it.def.burns then flask = flask or i else knife = knife or i end
+    end
+  end
+  if not knife and not flask then return nil end
+  if flask then
+    local best, bestScore
+    for _, e in ipairs(game:throwTargets(flask)) do
+      local m = e.hits
+      if not game.Throwing.heroInSplash(game, m.x, m.y) then
+        local crowd = 0
+        for _, o in ipairs(game.monsters) do
+          if o ~= m and math.abs(o.x - m.x) <= 1 and math.abs(o.y - m.y) <= 1 then crowd = crowd + 1 end
+        end
+        local score = crowd + ((m.boss or isTough(game, m)) and 2 or 0)
+        if score >= 2 and (not bestScore or score > bestScore) then best, bestScore = m, score end
+      end
+    end
+    if best then return { type = "throw", index = flask, x = best.x, y = best.y } end
+  end
+  if knife then
+    local list = game:throwTargets(knife)
+    local p = game.player
+    for _, e in ipairs(list) do
+      local h = e.hits
+      if math.max(math.abs(h.x - p.x), math.abs(h.y - p.y)) >= 2 then
+        return { type = "throw", index = knife, x = h.x, y = h.y }
+      end
+    end
+  end
+  return nil
+end
+
 function Bot.decideClever(game)
   local p, map = game.player, game.map
   local inv = p.inventory
@@ -433,6 +479,10 @@ function Bot.decideClever(game)
       if p.hp <= incoming * 1.5 + 2 then return { type = "use", index = tonic } end
     end
     if shooter then nearest, nd = shooter, pd[map:idx(shooter.x, shooter.y)] or nd end
+
+    -- something to throw and something to throw it at: soften it up on the way in
+    local throw = Bot.throwChoice(game)
+    if throw then return throw end
 
     if nearest then
       -- buff up just before a tough one arrives

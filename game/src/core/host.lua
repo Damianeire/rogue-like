@@ -271,6 +271,21 @@ Host.lines = {
     "Killed by a {killer}. Again. The ballad has a recurring villain now.",
     "Another {killer} victory. I'm starting to root for them.",
   },
+  throw = {
+    "Throwing things in a dungeon. In my experience they come back less often than you'd hope.",
+    "Nice arm. The {monster} will be writing a strongly worded letter.",
+    "Throwing things at the {monster}. Very grown up. Very effective.",
+    "From a safe distance. The ballad will say 'from point blank'.",
+    "Lobbed at the {monster}. I'll describe the technique as 'heroic'.",
+    "Something sharp, airborne, aimed at the {monster}. The classics endure.",
+  },
+  throw_kill = {
+    "The {monster} never saw it coming. Well, it saw it coming. Briefly.",
+    "Killed at range. The {monster} didn't even get to make its speech.",
+    "One throw, one {monster}. I'm rounding that up to legendary.",
+    "That's what I call a closing argument. Goodbye, {monster}.",
+    "Felled from across the room. The {monster} feels cheated, posthumously.",
+  },
   boss_kill = {
     "The {monster} falls! That's the third verse sorted.",
     "The {monster} is done for. I'm rhyming it with 'glorious'. Somehow.",
@@ -290,7 +305,7 @@ Host.chance = {
   box_open = 0.7, timer_warn = 1, timer_out = 1, idle = 1, descend = 0.5, death = 1,
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
-  renown_low = 1, untouched = 1, nemesis_seen = 1,
+  renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
 }
 
 -- these ignore the cooldown between comments

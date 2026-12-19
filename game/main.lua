@@ -52,6 +52,8 @@ local state = {
   savedDepth = nil,   -- floor and turn of the last autosave
   savedTurn = 0,
   examine = nil,      -- { list = targets, idx = n } while examining
+  aim = nil,          -- { index = pack index, list = targets, idx = n, kinds = n } while aiming a throw
+  aimLast = nil,      -- the monster last thrown at (aiming starts on it again if it's still there)
   shrineSel = 1,      -- shrine screen: 1-3 a blessing, 4 walk on by
   chest = nil,        -- the chest reveal playing (src/ui/chestreveal.lua), mode "chest"
   chestReturn = "inventory",
@@ -64,6 +66,8 @@ local state = {
 }
 
 local startExamine   -- defined with the screen handlers below
+local startAim
+local handlers = {}  -- input handling per screen (filled in below)
 local openFeats
 
 -- Autosave every this many turns (and on every new floor, and on quitting).
@@ -138,6 +142,7 @@ local function parseArgs(args)
     elseif a == "--at" then opts.at = tonumber(args[i + 1]); i = i + 1
     elseif a == "--title" then opts.title = true
     elseif a == "--renown" then opts.renown = tonumber(args[i + 1]); i = i + 1
+    elseif a == "--throw" then opts.throw = args[i + 1]; i = i + 1
     end
     i = i + 1
   end
@@ -250,6 +255,28 @@ function love.load(args)
     if state.mode == "examine" then
       state.mode = "play"
       startExamine(g)
+    end
+    if state.mode == "aim" then
+      -- screenshot helper: aim a throw (--throw oil_flask for a flask) at whatever comes into view
+      -- first; with --at, throw it and show the flight that many seconds in
+      local id = opts.throw or "throwing_knife"
+      local it = Items.create(id)
+      it.count = 3
+      g:addToInventory(it)
+      local n = 0
+      while #(g.Throwing.targets(g, Items.defs[id])) == 0 and not g.dead and n < 3000 do Bot.step(g); n = n + 1 end
+      Render.attach(g)
+      g.popups = {}
+      state.mode = "play"
+      for i, e in ipairs(g.player.inventory) do
+        if e.id == id then startAim(g, i); break end
+      end
+      if opts.sel and state.aim then state.aim.idx = math.min(opts.sel, #state.aim.list) end
+      if opts.at and state.aim then
+        handlers.aim("a")
+        local dt = 1 / 60
+        for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
+      end
     end
     if opts.omen then
       -- screenshot helper: an omen beginning, its pop-up half a second in
@@ -376,8 +403,6 @@ local function pauseLabels()
   return out
 end
 
-local handlers = {}
-
 openFeats = function(from)
   state.featsReturn = from
   state.featSel = 1
@@ -428,6 +453,68 @@ startExamine = function(g)
   Render.focus = list[1]
   Input.cancelRepeat()
   Sfx.play("menu")
+end
+
+-- Aiming a throw: the D-pad picks what to throw at (nearest first), A throws, X switches to the
+-- other kind of throwable, B backs out. No turn passes until it's thrown.
+local function throwables(g)
+  local list = {}
+  for i, it in ipairs(g.player.inventory) do
+    if it.def.effect == "throw" then list[#list + 1] = i end
+  end
+  return list
+end
+
+startAim = function(g, index)
+  local list = g:throwTargets(index)
+  if not list then return false end
+  if #list == 0 then
+    g:message("Nothing in range to throw at.", "info")
+    state.mode = "play"
+    return false
+  end
+  local idx = 1
+  for i, e in ipairs(list) do
+    if e.monster == state.aimLast then idx = i end
+  end
+  state.aim = { index = index, list = list, idx = idx, kinds = #throwables(g) }
+  state.mode = "aim"
+  Input.cancelRepeat()
+  Sfx.play("menu")
+  return true
+end
+
+function handlers.aim(b)
+  local g, aim = state.game, state.aim
+  if not aim or g.dead then state.mode, state.aim = "play", nil; return end
+  local n = #aim.list
+  if b == "right" or b == "down" or b == "r1" then
+    aim.idx = aim.idx % n + 1
+    Sfx.play("menu")
+  elseif b == "left" or b == "up" or b == "l1" then
+    aim.idx = (aim.idx - 2) % n + 1
+    Sfx.play("menu")
+  elseif b == "x" then
+    -- the next kind of throwable in the pack, aimed at the same monster if it can be
+    local kinds = throwables(g)
+    if #kinds > 1 then
+      local nextIndex = kinds[1]
+      for k, i in ipairs(kinds) do
+        if i == aim.index then nextIndex = kinds[k % #kinds + 1] end
+      end
+      state.aimLast = aim.list[aim.idx].monster
+      startAim(g, nextIndex)
+    end
+  elseif b == "a" then
+    local target = aim.list[aim.idx]
+    state.aimLast = target.monster
+    state.mode, state.aim = "play", nil
+    g:playerAction({ type = "throw", index = aim.index, x = target.hits.x, y = target.hits.y })
+    Input.cancelRepeat()
+  elseif b == "b" or b == "start" then
+    state.mode, state.aim = "play", nil
+    Input.cancelRepeat()
+  end
 end
 
 -- A wayside shrine: left/right picks a blessing, down goes to "Walk on by", A accepts.
@@ -591,7 +678,10 @@ function handlers.inventory(b)
   if b == "up" then state.invSel = state.invSel > 1 and state.invSel - 1 or math.max(1, n); Sfx.play("menu")
   elseif b == "down" then state.invSel = state.invSel < n and state.invSel + 1 or 1; Sfx.play("menu")
   elseif b == "a" then
-    if n > 0 then
+    local it = g.player.inventory[state.invSel]
+    if it and it.def.effect == "throw" then
+      startAim(g, state.invSel)
+    elseif n > 0 then
       g:playerAction({ type = "use", index = state.invSel })
       state.invSel = math.max(1, math.min(state.invSel, #g.player.inventory))
       if g.dead then state.mode = "play" end
@@ -732,6 +822,7 @@ function love.draw()
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
+    elseif state.mode == "aim" then Render.drawAim(g, state.aim, L)
     elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
     elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
