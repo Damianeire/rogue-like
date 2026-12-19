@@ -282,9 +282,16 @@ Do these first, in this order, before Phase 1.
   Measured: clever 81.3% over seeds 1-600 (83 / 80 per 300) with no re-tune, about 3.9 thefts and
   1.25 recoveries a run (the bot mostly loses spare gear it carries). Deaths before floor 10:
   floor 9 39%, 8 34%, 7 23%.) The ranged attacker was done in v0.4.1 (the Skeleton Archer).
-- [ ] **New monsters (batch 1b): the splitter.** A floor 6 to 12 monster that splits in two when
-  hit (each half with half the HP left, down to some minimum), so a big hit is better than many
-  small ones. Watch the corridor case: halves need a free tile.
+- [x] **New monsters (batch 1b): the splitter.** (v0.24.0: the Quiverjelly, floors 6-12, weight 3,
+  solo, hp 26, dmg 4-6, xp 10. Struck and not killed by a melee hit or a knife, with at least
+  `Game.SPLIT_MIN` = 6 HP left and a free floor tile beside it (straight neighbours first), it
+  splits: HP, max HP and XP are halved between it and the new half, which copies its stats, so
+  there's no HP or XP made from nothing. Burning oil never splits it. Split floater and the new
+  half oozes out of the old on screen; sound; Pell lines; examine traits. Clever bot counts a
+  splitter's fight as 1.6x the cost and thinks it worth a flask. Measured: first try (dmg 3-5,
+  xp 4 a piece) made the game easier, 84.3%; with dmg 4-6 and halved XP, clever 82.3% over seeds
+  1-600 (80 / 84 per 300), deaths before floor 10: floor 9 42%, 8 38%, 7 15%.) A floor 6 to 12
+  monster that splits in two when hit.
 - [ ] **Status effects.** Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and
   items apply them.
 - [ ] **Traps.** Hidden trapdoors (drop a floor), spike plates, alarm runes that wake the

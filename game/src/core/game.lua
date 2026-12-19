@@ -1028,6 +1028,8 @@ function Game:throw(index, tx, ty)
       if m.hp <= 0 then
         self:killMonster(m)
         self:emit("throw_kill", { monster = m, item = it.id })
+      else
+        self:split(m)
       end
     else
       self:message("Your knife sails past the " .. m.name .. ".", "info")
@@ -1205,7 +1207,7 @@ function Game:alertNearby(m)
       woke = woke + 1
     end
   end
-  if woke > 0 then self:message("The " .. m.name .. " shouts for backup!", "bad") end
+  if woke > 0 then self:message(m.def.alert or ("The " .. m.name .. " shouts for backup!"), "bad") end
 end
 
 function Game:monsterStepRandom(m)
@@ -1316,6 +1318,48 @@ function Game:flankStep(m)
     end
   end
   return false
+end
+
+---------------------------------------------------------------------------
+-- splitters (def.splits): struck and not killed, half of it becomes a second one
+---------------------------------------------------------------------------
+
+Game.SPLIT_MIN = 6        -- HP it needs left to split (so each half has at least 3)
+
+local SPLIT_SPOTS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 } }
+
+-- Splits m if it can: the new half goes on a free tile next to it (straight neighbours first).
+-- Returns the new monster, or nil.
+function Game:split(m)
+  if not m.def.splits or m.hp < Game.SPLIT_MIN then return nil end
+  local map, p = self.map, self.player
+  local sx, sy
+  for _, d in ipairs(SPLIT_SPOTS) do
+    local x, y = m.x + d[1], m.y + d[2]
+    if map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+        and not (x == p.x and y == p.y) then
+      sx, sy = x, y
+      break
+    end
+  end
+  if not sx then return nil end
+  local half = math.floor(m.hp / 2)
+  m.hp = m.hp - half
+  m.maxHp = math.max(m.hp, math.ceil(m.maxHp / 2))
+  local o = Entities.monster(m.def, sx, sy, self.depth)
+  o.hp, o.maxHp = half, m.maxHp
+  o.dmg = { m.dmg[1], m.dmg[2] }
+  m.xp = math.max(1, math.ceil(m.xp / 2))
+  o.acc, o.eva, o.armor, o.speed, o.xp = m.acc, m.eva, m.armor, m.speed, m.xp
+  o.awake, o.lost = true, 0
+  o.energy = 0
+  self.monsters[#self.monsters + 1] = o
+  self.stats.splits = (self.stats.splits or 0) + 1
+  if map:isVisible(m.x, m.y) then
+    self:message(("The %s splits in two!"):format(m.name), "bad")
+  end
+  self:emit("split", { monster = m, new = o, x = sx, y = sy })
+  return o
 end
 
 ---------------------------------------------------------------------------
@@ -1535,6 +1579,8 @@ function Game:attack(a, d)
     end
   elseif d == p and a.def and a.def.thief and not a.loot then
     self:steal(a)
+  elseif d ~= p and d.def.splits then
+    self:split(d)
   end
 end
 

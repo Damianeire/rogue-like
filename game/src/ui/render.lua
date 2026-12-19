@@ -305,6 +305,13 @@ function R.update(dt, game)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = "miss", c = "g", t = d.thrown and -throwDelay or 0 }
       elseif ev.name == "throw" then
         throwDelay = R.throwMissile(d)
+      elseif ev.name == "split" and d.new and d.monster then
+        -- the new half oozes out of the old one rather than appearing next to it
+        local v = visOf(d.new)
+        v.x, v.y = d.monster.x, d.monster.y
+        local pv = R.vis[d.monster]
+        if pv and pv.hold then v.hold = pv.hold end     -- (a thrown knife is still on its way)
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.4, text = "SPLIT!", c = "C", t = -throwDelay, life = 0.8 }
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then

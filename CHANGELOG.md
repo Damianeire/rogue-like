@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.24.0 (2026-12-19)
+- New monster from floor 6: the Quiverjelly. Hit it without killing it and it splits in two, each
+  half with half the health. Big hits beat lots of small ones.
+- Fire seals it: an oil flask burns it without splitting it.
+- Try it: on floors 6 to 12, find a pale blue jelly with a seam down the middle, and hit it hard.
+Sim: clever bot reaches floor 10 in 82.3% (seeds 1 to 600: 80%, 84% per 300), dumb bot 0% with 57% of
+its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 42%, floor 8 38%, floor 7 15%.
+
 ## v0.23.0 (2026-12-19)
 - New monster from floor 6: the Snatchling. When it hits you it grabs something from your pack
   (never what you're wearing) and runs, faster than you can. It holds your things up as it goes.

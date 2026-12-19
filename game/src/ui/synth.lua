@@ -190,6 +190,11 @@ Synth.sounds = {
     { wave = "noise", f = 1200, to = 800, dur = 0.03, vol = 0.16, at = 0.20, decay = 6 },
     { wave = "noise", f = 1200, to = 800, dur = 0.03, vol = 0.14, at = 0.26, decay = 6 },
   },
+  -- a jelly coming apart: a wet wobble down, and a plop
+  split = {
+    { wave = "sine", f = 420, to = 160, dur = 0.16, vol = 0.40, decay = 2 },
+    { wave = "sine", f = 260, to = 520, dur = 0.08, vol = 0.30, at = 0.15, decay = 3 },
+  },
   -- a knife leaving the hand: a quick rising whoosh
   throw = {
     { wave = "noise", f = 1800, to = 6500, dur = 0.10, vol = 0.24, decay = 2 },

@@ -271,6 +271,13 @@ Host.lines = {
     "Killed by a {killer}. Again. The ballad has a recurring villain now.",
     "Another {killer} victory. I'm starting to root for them.",
   },
+  split = {
+    "The {monster} has split in two. Twice the jelly, half the dignity.",
+    "Now there are two of them. I'd call that a setback.",
+    "Hit it again and there'll be a choir. Hit it harder, ideally.",
+    "It's dividing. Mathematically impressive. Tactically awful.",
+    "More {monster}. The ballad needs a counting verse now.",
+  },
   stolen = {
     "That {monster} has your {item}. I'd give chase, but I'm a bard.",
     "Your {item}, gone. Mugged by something the size of a boot.",
@@ -323,7 +330,7 @@ Host.chance = {
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
-  stolen = 1, thief_escaped = 1, recovered = 1,
+  stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35,
 }
 
 -- these ignore the cooldown between comments

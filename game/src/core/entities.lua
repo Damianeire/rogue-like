@@ -75,6 +75,17 @@ Entities.defs = {
     desc = "Small, quick and light-fingered. Whatever you're carrying, it wants it more.",
   },
   {
+    -- struck and not killed, it splits: half its HP stays, half wobbles off as a second jelly on a
+    -- free tile beside it (while it has at least Game.SPLIT_MIN left). Fire seals it: no split.
+    id = "quiverjelly", name = "Quiverjelly", sprite = "jelly",
+    hp = 26, dmg = { 4, 6 }, acc = 0, eva = -2, armor = 0, speed = 100, xp = 10,
+    splits = true,        -- (each half is worth half the XP, so splitting it is no XP farm)
+    alert = "The Quiverjelly quivers violently. Things nearby take the hint.",
+    solo = true,          -- it brings its own friends, in a manner of speaking
+    minDepth = 6, maxDepth = 12, weight = 3,
+    desc = "Hit it and there are two of it. Hit it harder and there are none.",
+  },
+  {
     id = "will_o_wisp", name = "Will-o'-Wisp", sprite = "wisp",
     hp = 16, dmg = { 4, 7 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,

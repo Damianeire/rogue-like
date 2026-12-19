@@ -189,6 +189,26 @@ D.ooze = {
   "..kkkkkkkkkkkk..",
 }
 
+-- a wobbling jelly with a seam down the middle, forever on the point of becoming two jellies
+D.jelly = {
+  "................",
+  "................",
+  "......kkkk......",
+  "....kkCCwCkk....",
+  "...kCCwwCCCck...",
+  "..kCCwCCkCCCCk..",
+  "..kCCCCCkCCCCk..",
+  ".kCCkCCCkCCkCCk.",
+  ".kCCkCCCkCCkCCk.",
+  ".kCCCCCCkCCCCck.",
+  ".kcCCCCCkCCCCck.",
+  ".kccCCCCkCCCcck.",
+  ".kBccccckccccBk.",
+  "..kBBBBBkBBBBk..",
+  "...kkkkkkkkkk...",
+  "................",
+}
+
 D.imp = {
   "................",
   "...k........k...",

@@ -240,7 +240,12 @@ end
 -- each one hits us for as long as it takes to kill it, the others queue up behind.
 local function fightCost(game, list)
   local cost = 0
-  for _, m in ipairs(list) do cost = cost + monsterDpt(game, m) * turnsToKill(game, m) end
+  for _, m in ipairs(list) do
+    local c = monsterDpt(game, m) * turnsToKill(game, m)
+    -- a splitter turns into two of itself partway through: allow for the second mouth
+    if m.def.splits and m.hp >= 6 then c = c * 1.6 end
+    cost = cost + c
+  end
   return cost
 end
 
@@ -342,7 +347,7 @@ function Bot.throwChoice(game)
         for _, o in ipairs(game.monsters) do
           if o ~= m and math.abs(o.x - m.x) <= 1 and math.abs(o.y - m.y) <= 1 then crowd = crowd + 1 end
         end
-        local score = crowd + ((m.boss or isTough(game, m)) and 2 or 0)
+        local score = crowd + ((m.boss or isTough(game, m) or (m.def.splits and m.hp >= 6)) and 2 or 0)
         if score >= 2 and (not bestScore or score > bestScore) then best, bestScore = m, score end
       end
     end
