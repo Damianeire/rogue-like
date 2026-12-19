@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.24.1 (2026-12-19)
+- New on the title screen, for testing: "Skip ahead". The autopilot plays the first floors for you
+  (it can't die while it does), then hands over on the floor you picked with the level, gear,
+  blessings and pack it earned on the way. Takes a few seconds; B cancels.
+- Skipped runs are test runs: they never count towards lifetime feats or the Hall of Legends.
+- Try it: title screen, highlight "Skip ahead (test)", Left/Right picks the floor (2 to 20), A starts.
+Sim: clever bot reaches floor 10 in 80/100, dumb bot 0/100 (unchanged: the skip only matters when chosen).
+
 ## v0.24.0 (2026-12-19)
 - New monster from floor 6: the Quiverjelly. Hit it without killing it and it splits in two, each
   half with half the health. Big hits beat lots of small ones.

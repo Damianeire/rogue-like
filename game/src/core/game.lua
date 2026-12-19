@@ -950,7 +950,7 @@ function Game:burn(e, dmg, splash)
     self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = false, ranged = true, thrown = true })
     if e.hp <= 0 then
       self:die({ name = "Oil Flask" })
-      return true
+      return self.dead
     end
     return false
   end
@@ -1636,6 +1636,11 @@ end
 
 function Game:die(killer)
   local p = self.player
+  if self.ward then
+    -- skip ahead (src/core/skip.lua): the bot playing for you can't lose the run
+    p.hp = p.maxHp
+    return
+  end
   p.hp = 0
   self.dead = true
   self.deathCause = killer and killer.name or "mysterious causes"

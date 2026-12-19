@@ -4,9 +4,11 @@
 --   --seed N          fixed seed
 --   --autoplay N      let the bot play N turns before the first frame
 --   --mode M          start in: title | play | inventory | pause | help | log | map | gameover | chest
+--                     | skipping (the skip-ahead progress screen)
 --   --screenshot F    save the first frame to file F (absolute path) and quit
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
---   --floor N         start on floor N (boss floors are 3, 6, 9, ...)
+--   --floor N         start on floor N (boss floors are 3, 6, 9, ...); with --mode skipping, the
+--                     floor the skip-ahead heads for
 --   --saved           with --mode title: pretend the autoplayed run is saved (shows Continue)
 --   --sel N           with --mode inventory: select pack row N
 --   --chest TIER      with --mode chest: open a bronze | silver | gold chest from the pack
@@ -17,6 +19,7 @@
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Examine = require("src.core.examine")
+local Skip = require("src.core.skip")
 local Items = require("src.core.items")
 local Input = require("src.ui.input")
 local Render = require("src.ui.render")
@@ -63,6 +66,8 @@ local state = {
   shopSel = 1,        -- Mother Gannet's stall: which card
   legendRank = nil,   -- where the run that just ended landed in the Hall of Legends
   legendsReturn = "title",
+  skip = nil,         -- the skip-ahead job (src/core/skip.lua) while the bot plays, mode "skipping"
+  titleAction = "new", -- what the "start again?" confirmation starts: "new" or "skip"
 }
 
 local startExamine   -- defined with the screen handlers below
@@ -115,6 +120,16 @@ local function saveRun()
   if not g or g.dead or opts.screenshot then return end
   SaveFile.write(g)
   state.savedDepth, state.savedTurn = g.depth, g.turn
+end
+
+-- Skip ahead (test runs): the bot plays the first floors on a progress screen, then hands over.
+local function startSkip()
+  SaveFile.delete()
+  state.saved = nil
+  local seed = opts.seed or (os.time() + math.floor(love.timer.getTime() * 1000))
+  state.skip = Skip.new(seed, Settings.values.skipFloor or 10)
+  state.mode = "skipping"
+  Input.cancelRepeat()
 end
 
 local function toTitle()
@@ -231,6 +246,11 @@ function love.load(args)
       Bot.step(g)
     end
     state.saved = not g.dead and g or nil
+  elseif opts.mode == "skipping" then
+    -- screenshot helper: the skip-ahead progress screen, --autoplay N bot turns in
+    state.skip = Skip.new(opts.seed or 1, opts.floor or 10)
+    Skip.advance(state.skip, opts.autoplay or 0)
+    state.mode = "skipping"
   elseif opts.mode and opts.mode ~= "title" then
     startPlaying(Game.new(opts.seed or 1))
     local g = state.game
@@ -383,6 +403,7 @@ local function titleOptions()
   out[#out + 1] = { "new", "New descent" }
   out[#out + 1] = { "feats", "Feats" }
   out[#out + 1] = { "legends", "Hall of Legends" }
+  out[#out + 1] = { "skip", ("Skip ahead (test): < Floor %d >"):format(Settings.values.skipFloor or 10) }
   return out
 end
 
@@ -611,13 +632,20 @@ end
 function handlers.title(b)
   if state.titleConfirm then
     -- starting afresh throws the saved run away, so ask once
-    if b == "a" then state.titleConfirm = false; newGame(opts.seed)
+    if b == "a" then
+      state.titleConfirm = false
+      if state.titleAction == "skip" then startSkip() else newGame(opts.seed) end
     elseif b == "b" then state.titleConfirm = false end
     return
   end
   local options = titleOptions()
   state.titleSel = math.max(1, math.min(state.titleSel, #options))
-  if b == "up" then state.titleSel = state.titleSel > 1 and state.titleSel - 1 or #options; Sfx.play("menu")
+  if (b == "left" or b == "right") and options[state.titleSel][1] == "skip" then
+    local f = (Settings.values.skipFloor or 10) + (b == "left" and -1 or 1)
+    Settings.values.skipFloor = math.max(Skip.MIN, math.min(Skip.MAX, f))
+    Settings.save()
+    Sfx.play("menu")
+  elseif b == "up" then state.titleSel = state.titleSel > 1 and state.titleSel - 1 or #options; Sfx.play("menu")
   elseif b == "down" then state.titleSel = state.titleSel < #options and state.titleSel + 1 or 1; Sfx.play("menu")
   elseif b == "a" then
     local id = options[state.titleSel][1]
@@ -626,9 +654,14 @@ function handlers.title(b)
     elseif id == "legends" then
       state.legendsReturn, state.mode = "title", "legends"
       Sfx.play("menu")
-    elseif state.saved then state.titleConfirm = true
+    elseif state.saved then state.titleConfirm, state.titleAction = true, id
+    elseif id == "skip" then startSkip()
     else newGame(opts.seed) end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
+end
+
+function handlers.skipping(b)
+  if b == "b" then state.skip = nil; state.mode = "title"; Sfx.play("menu") end
 end
 
 function handlers.help()
@@ -765,6 +798,18 @@ function love.update(dt)
     end
   end
 
+  if state.mode == "skipping" and state.skip then
+    -- the bot plays in slices, a few milliseconds a frame, so the progress screen keeps moving
+    local job, t0 = state.skip, love.timer.getTime()
+    repeat
+      Skip.advance(job, 20)
+    until job.done or love.timer.getTime() - t0 > 0.03
+    if job.done then
+      state.skip = nil
+      startPlaying(job.game)
+    end
+  end
+
   local g = state.game
   if g and state.mode ~= "title" then
     checkForChest(g)
@@ -809,7 +854,9 @@ function love.draw()
   local overTitle = (state.mode == "help" and state.helpReturn == "title")
     or (state.mode == "feats" and state.featsReturn == "title")
     or (state.mode == "legends" and state.legendsReturn == "title")
-  if state.mode == "title" or overTitle then
+  if state.mode == "skipping" and state.skip then
+    Render.drawSkipping(state.skip, L)
+  elseif state.mode == "title" or overTitle then
     local labelsList = {}
     for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
     local menu = { options = labelsList, sel = state.titleSel, confirm = state.titleConfirm }

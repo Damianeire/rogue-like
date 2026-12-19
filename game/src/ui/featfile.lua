@@ -21,6 +21,7 @@ end
 
 -- Adds a run's newly earned feats to the record and saves it if anything changed.
 function FeatFile.bank(game)
+  if game and game.testRun then return end   -- skipped-ahead test runs don't count
   if game and A.bank(game, FeatFile.life) > 0 then FeatFile.save() end
 end
 

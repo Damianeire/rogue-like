@@ -11,6 +11,7 @@ local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
+local Skip = require("src.core.skip")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
 
@@ -2007,6 +2008,27 @@ function R.drawTitle(labels, version, menu)
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("g"))
   love.graphics.printf("v" .. version, 0, R.H - 30, R.W - 16, "right")
+end
+
+-- Skip ahead (test runs): the bot playing the first floors, with a progress bar.
+function R.drawSkipping(job, labels)
+  tiledBackdrop()
+  local g = job.game
+  love.graphics.setColor(0, 0, 0, 0.7)
+  love.graphics.rectangle("fill", 0, 170, R.W, 380)
+  shadowText("SKIPPING AHEAD", R.font.huge, 0, 200, R.W, "center", "y")
+  shadowText("Pell plays the first floors for you. He'll take the credit.", R.font.body, 0, 290, R.W, "center", "G")
+  local bw, bh = 640, 28
+  local bx, by = (R.W - bw) / 2, 350
+  love.graphics.setColor(col("g"))
+  love.graphics.rectangle("line", bx, by, bw, bh, 4, 4)
+  love.graphics.setColor(col("y"))
+  local fill = math.floor((bw - 8) * Skip.progress(job))
+  if fill > 0 then love.graphics.rectangle("fill", bx + 4, by + 4, fill, bh - 8, 2, 2) end
+  local p = g.player
+  shadowText(("Floor %d of %d    Level %d    Turn %d"):format(g.depth, job.target, p.level, g.turn),
+    R.font.med, 0, 400, R.W, "center", "w")
+  shadowText(labels.b .. ": cancel", R.font.body, 0, 470, R.W, "center", "g")
 end
 
 -- legendRank: where this run landed in the Hall of Legends, or nil.
