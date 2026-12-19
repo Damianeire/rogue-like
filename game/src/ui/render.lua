@@ -582,6 +582,11 @@ function R.drawWorld(game)
       if m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
+      if m.loot then
+        -- a thief holds your stolen thing up for all to see
+        love.graphics.setColor(1, 1, 1)
+        sprite(m.loot.sprite, mx + TS / 2 - 16, my - 36 + math.floor(math.sin(R.time * 8) * 2), 2)
+      end
       if not m.awake then
         love.graphics.setFont(R.font.small)
         love.graphics.setColor(col("G", 0.8))

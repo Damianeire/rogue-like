@@ -1219,6 +1219,7 @@ end
 
 function Game:monsterAct(m)
   local p, map = self.player, self.map
+  if m.loot then return self:thiefFlee(m) end
   if map:isVisible(m.x, m.y) then
     if not m.awake then self:alertNearby(m) end
     m.awake = true
@@ -1315,6 +1316,66 @@ function Game:flankStep(m)
     end
   end
   return false
+end
+
+---------------------------------------------------------------------------
+-- thieves (def.thief): a hit grabs something from the pack, then it runs for it
+---------------------------------------------------------------------------
+
+Game.THIEF_ESCAPE = 10    -- its own actions out of your sight before it gets away for good
+
+-- Takes one item from a random stack in the pack (worn gear is safe). Returns it, or nil.
+function Game:steal(m)
+  local inv = self.player.inventory
+  if #inv == 0 then return nil end
+  local it = self:takeFromInventory(self.rng:int(1, #inv))
+  m.loot, m.unseen = it, 0
+  self.stats.stolen = (self.stats.stolen or 0) + 1
+  self:message(("The %s snatches your %s and legs it!"):format(m.name, it.name), "bad")
+  self:emit("stolen", { monster = m, item = it, x = m.x, y = m.y })
+  return it
+end
+
+-- A thief with your things runs: each action it steps to the free tile furthest from you, and if
+-- it stays out of sight long enough it's gone, and so is your item. Cornered, it bites.
+function Game:thiefFlee(m)
+  local p, map = self.player, self.map
+  if map:isVisible(m.x, m.y) then
+    m.unseen = 0
+  else
+    m.unseen = (m.unseen or 0) + 1
+    if m.unseen >= Game.THIEF_ESCAPE then
+      for i, o in ipairs(self.monsters) do
+        if o == m then table.remove(self.monsters, i) break end
+      end
+      self:message(("Somewhere, a %s cackles. Your %s is gone for good."):format(m.name, m.loot.name), "bad")
+      self:emit("thief_escaped", { monster = m, item = m.loot })
+      m.hp = 0                -- off the floor: no more turns for it this round
+      return
+    end
+  end
+  m.awake = true
+  local dist = self.playerDist or map:distances(p.x, p.y, 30)
+  local FAR = 99
+  local here = dist[map:idx(m.x, m.y)] or FAR
+  local best, bestD = {}, here
+  for _, d in ipairs(DIRS) do
+    local nx, ny = m.x + d[1], m.y + d[2]
+    if map:isWalkable(nx, ny) and not self:monsterAt(nx, ny) and not (nx == p.x and ny == p.y) then
+      local nd = dist[map:idx(nx, ny)] or FAR
+      if nd > bestD then
+        best, bestD = { d }, nd
+      elseif nd == bestD and nd > here then
+        best[#best + 1] = d
+      end
+    end
+  end
+  if #best > 0 then
+    local d = best[self.rng:int(1, #best)]
+    m.x, m.y = m.x + d[1], m.y + d[2]
+  elseif math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
+    self:attack(m, p)
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -1472,6 +1533,8 @@ function Game:attack(a, d)
     else
       self:killMonster(d)
     end
+  elseif d == p and a.def and a.def.thief and not a.loot then
+    self:steal(a)
   end
 end
 
@@ -1483,6 +1546,16 @@ function Game:killMonster(m)
   self.stats.floorKills = self.stats.floorKills + 1
   self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
+  if m.loot then
+    -- a thief caught: whatever it took lands where it fell
+    local it = m.loot
+    m.loot = nil
+    self:placeItem(it, m.x, m.y)
+    if self.map:isVisible(m.x, m.y) then it.seen = true end
+    self:message(("It drops your %s."):format(it.name), "loot")
+    self:emit("recovered", { monster = m, item = it })
+    self.stats.recovered = (self.stats.recovered or 0) + 1
+  end
   -- a run of kills without a scratch (Pell notices at five)
   self.stats.cleanKills = (self.stats.cleanKills or 0) + 1
   if self.stats.cleanKills == Game.CLEAN_STREAK then self:emit("untouched", { kills = self.stats.cleanKills }) end

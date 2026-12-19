@@ -374,7 +374,11 @@ function Bot.decideClever(game)
   -- on a boss floor the hatch stays shut until the boss is down: no escaping down the stairs
   local exitOpen = not game.stairsSealed
 
-  local visible = game:visibleMonsters()
+  -- a thief running off with our things is no threat: only worth a throw (it outruns us)
+  local visible, runaway = {}, nil
+  for _, m in ipairs(game:visibleMonsters()) do
+    if m.loot then runaway = m else visible[#visible + 1] = m end
+  end
   local adj = adjacentMonsters(game)
 
   -- the way out, and whether it's time to take it
@@ -511,6 +515,12 @@ function Bot.decideClever(game)
     end
   end
   M.waited = 0
+
+  -- a thief legging it with our things: a knife in the back might bring them home
+  if runaway then
+    local throw = Bot.throwChoice(game)
+    if throw then return throw end
+  end
 
   ---------------------------------------------------------------- quiet moment
   local i = findItem(inv, isEffect("box"))

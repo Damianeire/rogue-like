@@ -89,6 +89,8 @@ function Examine.traits(m)
   elseif (m.speed or 100) < 100 then out[#out + 1] = "Slow: you can outpace it" end
   if d.erratic and d.erratic >= 0.3 then out[#out + 1] = "Flits about at random" end
   if d.id == "kobold_skulker" then out[#out + 1] = "Takes the long way round to flank you" end
+  if m.loot then out[#out + 1] = "Has your " .. m.loot.name
+  elseif d.thief then out[#out + 1] = "Steals from your pack, then runs" end
   if (m.armor or 0) >= 2 then out[#out + 1] = "Thick hide: shrugs off a little damage" end
   out[#out + 1] = m.awake and "Awake" or "Asleep"
   return out

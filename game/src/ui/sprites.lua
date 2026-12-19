@@ -416,6 +416,25 @@ D.archer = {
   ".....kw.wk......",
   "....kkk.kkk.....",
 }
+-- a little long-eared thief in a purple hood, with a sack for your things
+D.snatchling = {
+  "................",
+  ".kk..........kk.",
+  ".kek..kkkk..kek.",
+  "..kekkmmmmkkek..",
+  "...kkmmmmmmkk...",
+  "...kmeeeeeemk...",
+  "...keyyeeyyek...",
+  "...keykeeykek...",
+  "....keewwweek...",
+  "....kkeeeeekk...",
+  "...kmmkkkkkmmk..",
+  "..kemmmmmmmmek..",
+  "..kek.kmmmk.kNNk",
+  "..kk..kmmmk.kNNk",
+  ".....kek.kek.kk.",
+  "....kkk...kkk...",
+}
 D.kobold = {
   "................",
   "................",

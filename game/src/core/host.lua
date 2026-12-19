@@ -271,6 +271,23 @@ Host.lines = {
     "Killed by a {killer}. Again. The ballad has a recurring villain now.",
     "Another {killer} victory. I'm starting to root for them.",
   },
+  stolen = {
+    "That {monster} has your {item}. I'd give chase, but I'm a bard.",
+    "Your {item}, gone. Mugged by something the size of a boot.",
+    "The {monster} took your {item}. Bold. I'm putting it in the chorus.",
+    "Robbed! By a {monster}! The ballad was going so well.",
+    "A {monster} with your {item}. Throw something. Throw anything.",
+  },
+  thief_escaped = {
+    "And it's away with your {item}. I'll list it under 'losses, minor, humiliating'.",
+    "The {monster} got clean away. I'd have rhymed 'thief' with 'grief', but you look upset already.",
+    "Gone, and your {item} with it. Next time, guard your pockets like they owe you money.",
+  },
+  recovered = {
+    "Your {item}, recovered. Crime doesn't pay. It barely even jogs.",
+    "And that's your {item} back. The {monster} should have kept running.",
+    "Justice, swift and slightly grubby. Your {item} is back.",
+  },
   throw = {
     "Throwing things in a dungeon. In my experience they come back less often than you'd hope.",
     "Nice arm. The {monster} will be writing a strongly worded letter.",
@@ -306,12 +323,13 @@ Host.chance = {
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
+  stolen = 1, thief_escaped = 1, recovered = 1,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
-  omen = true, merchant_seen = true, nemesis_seen = true }
+  omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true }
 
 Host.COOLDOWN = 5
 
@@ -320,6 +338,7 @@ local function fill(text, game, data)
     if key == "depth" then return tostring(game.depth) end
     if key == "monster" and data.monster then return data.monster.name end
     if key == "killer" and data.killer then return data.killer.name end
+    if key == "item" and data.item then return data.item.name end
     if key == "viewers" then return tostring(game.viewers) end
     if key == "intro" and data.monster and data.monster.def.intro then return data.monster.def.intro end
     return "{" .. key .. "}"

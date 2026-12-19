@@ -329,7 +329,8 @@ function t.host_lines_have_known_placeholders()
   for name, lines in pairs(Host.lines) do
     for _, line in ipairs(lines) do
       for key in line:gmatch("{(%w+)}") do
-        assert(key == "depth" or key == "monster" or key == "killer" or key == "viewers" or key == "intro",
+        assert(key == "depth" or key == "monster" or key == "killer" or key == "viewers" or key == "intro"
+          or key == "item",
           "unknown placeholder {" .. key .. "} in " .. name)
       end
     end

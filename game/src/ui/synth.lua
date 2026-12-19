@@ -182,6 +182,14 @@ Synth.sounds = {
     { wave = "square", f = note(-12), to = note(-13), dur = 0.80, vol = 0.10, duty = 0.5, at = 0.84, decay = 3 },
   },
   arrow = { { wave = "noise", f = 7000, to = 2000, dur = 0.12, vol = 0.22, decay = 3 } },
+  -- something whisked out of your pack: two quick plucks up, then scampering feet
+  steal = {
+    { wave = "square", f = note(10), dur = 0.04, vol = 0.18, duty = 0.25, decay = 3 },
+    { wave = "square", f = note(17), dur = 0.05, vol = 0.18, duty = 0.25, at = 0.05, decay = 3 },
+    { wave = "noise", f = 1200, to = 800, dur = 0.03, vol = 0.18, at = 0.14, decay = 6 },
+    { wave = "noise", f = 1200, to = 800, dur = 0.03, vol = 0.16, at = 0.20, decay = 6 },
+    { wave = "noise", f = 1200, to = 800, dur = 0.03, vol = 0.14, at = 0.26, decay = 6 },
+  },
   -- a knife leaving the hand: a quick rising whoosh
   throw = {
     { wave = "noise", f = 1800, to = 6500, dur = 0.10, vol = 0.24, decay = 2 },

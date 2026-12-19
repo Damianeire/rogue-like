@@ -272,9 +272,19 @@ Do these first, in this order, before Phase 1.
   82.7% (83 / 82 per 300). Also: the save encoder no longer trips on a sparse table whose `#` lands
   past a gap.) Throwing daggers and oil flasks: aim with the D-pad, A to throw, damage
   the first monster in line.
-- [ ] **New monsters (batch 1).** Three new floor 6 to 12 monsters with abilities: ranged
-  attacker (done in v0.4.1, now the Skeleton Archer), one that steals an item and flees,
-  one that splits when hit.
+- [x] **New monsters (batch 1a): the thief.** (v0.23.0: the Snatchling, floors 6-12, weight 2, solo,
+  speed 150, eva 4. A hit that doesn't kill takes one item from a random pack stack (worn gear is
+  safe) into `m.loot`; it then runs (`Game:thiefFlee`: each action to the free neighbour furthest
+  from you on `playerDist`; cornered, it bites) and after `Game.THIEF_ESCAPE` = 10 of its actions
+  out of sight it is gone with the item. Killed, it drops the item. Holds the loot up over its head;
+  examine says what it has; Pell lines for stolen / got away / recovered; steal sound. Clever bot
+  ignores a runaway as a threat and throws knives at it; sim shows thefts and recoveries.
+  Measured: clever 81.3% over seeds 1-600 (83 / 80 per 300) with no re-tune, about 3.9 thefts and
+  1.25 recoveries a run (the bot mostly loses spare gear it carries). Deaths before floor 10:
+  floor 9 39%, 8 34%, 7 23%.) The ranged attacker was done in v0.4.1 (the Skeleton Archer).
+- [ ] **New monsters (batch 1b): the splitter.** A floor 6 to 12 monster that splits in two when
+  hit (each half with half the HP left, down to some minimum), so a big hit is better than many
+  small ones. Watch the corridor case: halves need a free tile.
 - [ ] **Status effects.** Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and
   items apply them.
 - [ ] **Traps.** Hidden trapdoors (drop a floor), spike plates, alarm runes that wake the

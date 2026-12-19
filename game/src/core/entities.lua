@@ -65,6 +65,16 @@ Entities.defs = {
     desc = "Knows every back tunnel in the dungeon. Uses all of them.",
   },
   {
+    -- a hit grabs one thing from your pack (never what you're wearing), then it runs, faster than
+    -- you; out of your sight for long enough and it's gone with it. Kill it to get it back.
+    id = "snatchling", name = "Snatchling", sprite = "snatchling",
+    hp = 12, dmg = { 2, 4 }, acc = 1, eva = 4, armor = 0, speed = 150, xp = 8,
+    thief = true,
+    solo = true,          -- one pair of sticky hands per room is plenty
+    minDepth = 6, maxDepth = 12, weight = 2,
+    desc = "Small, quick and light-fingered. Whatever you're carrying, it wants it more.",
+  },
+  {
     id = "will_o_wisp", name = "Will-o'-Wisp", sprite = "wisp",
     hp = 16, dmg = { 4, 7 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
     minDepth = 5, maxDepth = 15, weight = 5,

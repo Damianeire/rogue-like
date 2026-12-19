@@ -255,6 +255,11 @@ function love.load(args)
     if state.mode == "examine" then
       state.mode = "play"
       startExamine(g)
+      local ex = state.examine
+      if ex and opts.sel then
+        ex.idx = math.max(1, math.min(opts.sel, #ex.list))
+        Render.focus = ex.list[ex.idx]
+      end
     end
     if state.mode == "aim" then
       -- screenshot helper: aim a throw (--throw oil_flask for a flask) at whatever comes into view

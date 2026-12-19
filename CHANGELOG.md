@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.23.0 (2026-12-19)
+- New monster from floor 6: the Snatchling. When it hits you it grabs something from your pack
+  (never what you're wearing) and runs, faster than you can. It holds your things up as it goes.
+- Kill it and it drops what it took. Lose sight of it for long enough and your item is gone.
+- Throwing knives are the answer. Examine (L1) shows what it has taken.
+- Try it: on floors 6 to 12, look for a small green thing in a magenta hood, and keep it at arm's length.
+Sim: clever bot reaches floor 10 in 81.3% (seeds 1 to 600: 83%, 80% per 300), dumb bot 0% with 57% of
+its deaths on floors 3 to 6. Clever deaths before floor 10: floor 9 39%, floor 8 34%, floor 7 23%.
+About 4 thefts a run, 1 of them recovered.
+
 ## v0.22.0 (2026-12-19)
 - Throwing knives: you start with two and find more. In the pack, press A on them to aim: the D-pad
   picks a target (nearest first), A throws. A knife lands where it hits, so go and pick it back up.

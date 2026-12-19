@@ -18,7 +18,7 @@ local queued, queuedCount = {}, 0
 local PRIORITY = {
   death = 10, feat = 9, levelup = 8, boss = 8, stairs = 7, dark = 7, chest = 6, rattle = 6, kill = 5, door = 3,
   crit = 5, boss_move = 5, hurt = 4, drink = 4, equip = 4, pickup = 3, warn = 3, hit = 2,
-  arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5,
+  arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -96,6 +96,8 @@ local function onEvent(game, name, d)
   elseif name == "use_item" then
     if not (d.item and d.item.def and d.item.def.effect == "box") then Sfx.play("drink") end
   elseif name == "ranged" then Sfx.play("arrow")
+  elseif name == "stolen" then Sfx.play("steal")
+  elseif name == "recovered" then Sfx.play("pickup")
   elseif name == "throw" then
     Sfx.play((d.item and d.item.def and d.item.def.burns) and "burst" or "throw")
   elseif name == "boss_seen" then Sfx.play("boss")

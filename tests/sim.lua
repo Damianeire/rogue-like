@@ -125,7 +125,7 @@ local function runBot(kind)
       results[#results + 1] = { seed = seed, depth = g.depth, turns = g.turn, dead = g.dead,
         level = g.player.level, viewers = g.peakViewers, killer = g.deathCause,
         tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0, bought = g.stats.bought or 0,
-        thrown = g.stats.thrown or 0 }
+        thrown = g.stats.thrown or 0, stolen = g.stats.stolen or 0, recovered = g.stats.recovered or 0 }
       if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
       for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
       for _, id in ipairs(g.blessings) do blessCount[id] = (blessCount[id] or 0) + 1 end
@@ -153,6 +153,7 @@ end
 local function summarise(r)
   local n = #r.results
   local survived, deaths, turns, levels, tonics, bossKills, bought, thrown = 0, 0, 0, 0, 0, 0, 0, 0
+  local stolen, recovered = 0, 0
   local deathFloors, depths = {}, {}
   local byFloor = {}
   for _, x in ipairs(r.results) do
@@ -169,6 +170,7 @@ local function summarise(r)
     bossKills = bossKills + x.bossKills
     bought = bought + x.bought
     thrown = thrown + x.thrown
+    stolen, recovered = stolen + x.stolen, recovered + x.recovered
   end
   table.sort(deathFloors)
   table.sort(depths)
@@ -189,6 +191,8 @@ local function summarise(r)
     avgTonics = n > 0 and tonics / n or 0,
     avgBought = n > 0 and bought / n or 0,
     avgThrown = n > 0 and thrown / n or 0,
+    avgStolen = n > 0 and stolen / n or 0,
+    avgRecovered = n > 0 and recovered / n or 0,
     bossKills = bossKills,
     floors = table.concat(floors, " "),
   }
@@ -210,6 +214,7 @@ local rows = {
   { "avg tonics drunk", function(_, s) return ("%.1f"):format(s.avgTonics) end },
   { "avg items bought", function(_, s) return ("%.1f"):format(s.avgBought) end },
   { "avg throws", function(_, s) return ("%.1f"):format(s.avgThrown) end },
+  { "avg thefts (got back)", function(_, s) return ("%.1f (%.1f)"):format(s.avgStolen, s.avgRecovered) end },
   { "avg turns", function(_, s) return tostring(s.avgTurns) end },
   { "boss kills", function(_, s) return tostring(s.bossKills) end },
   { "time", function(r) return ("%.1fs"):format(r.secs) end },
