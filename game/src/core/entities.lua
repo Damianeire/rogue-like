@@ -7,6 +7,8 @@ local Entities = {}
 -- maxDepth retires the early fodder (rats, bats, goblins, oozes) by floor 7, so the middle
 -- floors are full of real threats rather than diluted by easy kills (v0.5.1 tuning).
 -- erratic = chance per action to stumble randomly instead of chasing
+-- afflicts = a melee hit that lands has `chance` of leaving a status on you (src/core/status.lua):
+--   { id = "poison" | "burning" | "stun", chance, turns, dmg (a turn, for poison and burning) }
 -- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
 -- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
 Entities.defs = {
@@ -37,12 +39,14 @@ Entities.defs = {
   {
     id = "imp", name = "Imp", sprite = "imp",
     hp = 14, dmg = { 3, 6 }, acc = 1, eva = 3, armor = 0, speed = 100, xp = 6,
+    afflicts = { id = "poison", chance = 0.35, turns = 4, dmg = 1 },
     minDepth = 3, maxDepth = 10, weight = 7,
-    desc = "Mischief on legs. Very sharp legs.",
+    desc = "Mischief on legs, with a sting in the tail.",
   },
   {
     id = "mud_golem", name = "Mud Golem", sprite = "golem",
     hp = 32, dmg = { 4, 7 }, acc = 0, eva = -3, armor = 2, speed = 50, xp = 9,
+    afflicts = { id = "stun", chance = 0.3, turns = 1 },
     minDepth = 4, maxDepth = 12, weight = 5,
     desc = "Somebody's pottery project, animated by spite.",
   },
@@ -87,7 +91,9 @@ Entities.defs = {
   },
   {
     id = "will_o_wisp", name = "Will-o'-Wisp", sprite = "wisp",
-    hp = 16, dmg = { 4, 7 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
+    -- (v0.25: 4-7 before its touch could set you alight)
+    hp = 16, dmg = { 3, 6 }, acc = 2, eva = 2, armor = 0, speed = 150, xp = 10, erratic = 0.15,
+    afflicts = { id = "burning", chance = 0.3, turns = 3, dmg = 2 },
     minDepth = 5, maxDepth = 15, weight = 5,
     desc = "A pretty light that wants you dead. Burns a bit.",
   },
@@ -106,8 +112,9 @@ Entities.TUNING = {
   -- tiers): tougher base stats from floor 3 instead, and gentler growth: 0.10 and 3. v0.14 (shrine
   -- blessings, about +5 points for the clever bot): hpGrowth 0.12. v0.15 (omens, about -5): 0.11.
   -- v0.19 (the merchant, about +5): 0.13. v0.22 (throwing knives and flasks, about +3.5): 0.14
-  -- (0.15 measured 79.0% over seeds 1-600).
-  hpGrowth = 0.14,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  -- (0.15 measured 79.0% over seeds 1-600). v0.25 (status effects: poison, burning, stun, about
+  -- -10 for the clever bot at 0.14): 0.12.
+  hpGrowth = 0.12,      -- extra max HP per floor below the monster's first floor (fraction of base)
   dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 8,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2

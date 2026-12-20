@@ -1111,6 +1111,62 @@ D.plate = {
   "................",
 }
 
+-- status effect icons (src/core/status.lua): a drop of venom, a flame, a ring of stars
+D.st_poison = {
+  ".......kk.......",
+  "......kllk......",
+  "......klek......",
+  ".....klleek.....",
+  ".....kwleek.....",
+  "....kwlleeek....",
+  "....kwleeeek....",
+  "...klleeeeeEk...",
+  "...klleeeeeEk...",
+  "...kleeeeeeEk...",
+  "...kleeeeeEEk...",
+  "....keeeeeEk..k.",
+  "....kEeeeEEk.klk",
+  ".....kkEEkk..kek",
+  ".......kk.....k.",
+  "................",
+}
+D.st_fire = {
+  "........k.......",
+  ".......kyk......",
+  ".......kyk...k..",
+  "..k...kyRk..kyk.",
+  ".kyk..kyRRk.kyk.",
+  ".kyk.kyRRRk.kRk.",
+  ".kRk.kyRRrk.kRk.",
+  "kRRkkyRRRrkkRRk.",
+  "kRRRkyRRrrkRRrk.",
+  "kRyRRyyRRrrRRrk.",
+  "kRyyRywyRRrRrrk.",
+  "kRyyywwyyRRRrrk.",
+  ".kRyywwwyyRRrk..",
+  ".kRRyywwyyRrrk..",
+  "..kRRyyyyRrrk...",
+  "...kkkkkkkkk....",
+}
+D.st_stun = {
+  "................",
+  "......k.........",
+  ".....kyk........",
+  "..kkkkykkkk.....",
+  "...kyyyyyk......",
+  "....kyyyk....k..",
+  "...kyk.kyk..kwk.",
+  "...kk...kk.kwwwk",
+  "............kwk.",
+  "...k.........k..",
+  "..kyk...........",
+  ".kyyyk......k...",
+  "..kyk......kyk..",
+  "...k......kyyyk.",
+  "...........kyk..",
+  "............k...",
+}
+
 -- Build a single texture atlas. Requires LOVE; not called by tests.
 function S.buildAtlas()
   local names = {}

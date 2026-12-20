@@ -14,6 +14,7 @@ local Bot = require("src.core.bot")
 local Skip = require("src.core.skip")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
+local Status = require("src.core.status")
 
 local T = Map.T
 local R = {}
@@ -299,6 +300,7 @@ function R.update(dt, game)
           shake(math.min(12, 2 + d.amount * 0.6), 0.22)
         end
         local c = d.byPlayer and (d.crit and "y" or "w") or "R"
+        if d.status then c = Status.defs[d.status].colour end
         -- a thrown thing's damage shows when it lands, not when it leaves the hand
         local t0 = d.thrown and -throwDelay or 0
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y, text = tostring(d.amount) .. (d.crit and "!" or ""), c = c, t = t0 }
@@ -313,6 +315,10 @@ function R.update(dt, game)
         local pv = R.vis[d.monster]
         if pv and pv.hold then v.hold = pv.hold end     -- (a thrown knife is still on its way)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.4, text = "SPLIT!", c = "C", t = -throwDelay, life = 0.8 }
+      elseif ev.name == "status" then
+        local sd = Status.defs[d.id]
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = sd.short .. "!", c = sd.colour,
+          t = d.hero and 0 or -throwDelay, life = 1.1 }
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
@@ -462,6 +468,17 @@ local function drawSparks()
 end
 
 
+-- Small icons in the top-right corner of a tile for whatever is afflicting e (hero or monster).
+local iconRows = {}
+function R.drawStatusIcons(e, x, y)
+  local list = Status.list(e, iconRows)
+  for k, st in ipairs(list) do
+    local bob = math.floor(math.sin(R.time * 5 + k) * 1.5)
+    love.graphics.setColor(1, 1, 1)
+    sprite(st.def.icon, x + R.TS - 18, y - 2 + (k - 1) * 18 + bob, 1.25)
+  end
+end
+
 local function shadowText(text, font, x, y, limit, align, c)
   love.graphics.setFont(font)
   love.graphics.setColor(0, 0, 0, 0.8)
@@ -493,7 +510,7 @@ function R.formatViewers(n)
   return tostring(n)
 end
 
-R.BOSS_MOVE_TEXT = { summon = "GOBLINS!", charge = "CHARGE!", shout = "STUNNED!" }
+R.BOSS_MOVE_TEXT = { summon = "GOBLINS!", charge = "CHARGE!", shout = "WAIL!" }
 
 local function floorVariant(x, y)
   return ((x * 7 + y * 13 + x * y) % 11 == 0) and "floor2" or "floor"
@@ -590,6 +607,7 @@ function R.drawWorld(game)
       if m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
+      if m.status then R.drawStatusIcons(m, mx, my) end
       if m.loot then
         -- a thief holds your stolen thing up for all to see
         love.graphics.setColor(1, 1, 1)
@@ -608,6 +626,7 @@ function R.drawWorld(game)
   if not game.dead then
     local px, py = R.drawPos(p)
     sprite("player", px, py)
+    if p.status then R.drawStatusIcons(p, px, py) end
   end
 
   -- floating numbers
@@ -642,6 +661,8 @@ end
 ---------------------------------------------------------------------------
 -- HUD
 ---------------------------------------------------------------------------
+
+local statusRows = {}
 
 function R.drawHUD(game)
   local p = game.player
@@ -694,9 +715,13 @@ function R.drawHUD(game)
     shadowText("COURAGE " .. p.buffs.courage.turns, R.font.body, 16, by, 300, "left", "y")
     by = by + 26
   end
-  if (p.stunned or 0) > 0 then
-    shadowText("STUNNED", R.font.body, 16, by, 300, "left", "R")
-    by = by + 26
+  -- status effects: an icon each, with the turns left
+  for _, st in ipairs(Status.list(p, statusRows)) do
+    love.graphics.setColor(1, 1, 1)
+    sprite(st.def.icon, 14, by - 4, 2)
+    local text = st.id == "stun" and st.def.short or (st.def.short .. " " .. st.turns)
+    shadowText(text, R.font.body, 52, by, 300, "left", st.def.colour)
+    by = by + 34
   end
   local omen = game.omen and Omens.byId[game.omen.id]
   if omen then
@@ -900,6 +925,7 @@ local function statBits(it, long)
       parts[#parts + 1] = ("%s %+d%s"):format(label, v, name == "crit" and "%" or "")
     end
   end
+  if it.def.stuns then parts[#parts + 1] = long and "Crits stun" or "Stuns" end
   return table.concat(parts, ", ")
 end
 R.statBits = statBits
@@ -1523,10 +1549,11 @@ function R.drawHelp(labels)
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
     "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
+    "Stings poison, flames burn, heavy blows stun. A Healing Potion cures poison.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 88 + (i - 1) * 31
+    local ly = y + 88 + (i - 1) * 30
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)

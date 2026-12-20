@@ -295,6 +295,37 @@ Host.lines = {
     "And that's your {item} back. The {monster} should have kept running.",
     "Justice, swift and slightly grubby. Your {item} is back.",
   },
+  -- status effects ("status" events become hero_<id> or monster_<id>; see Host.onEvent)
+  hero_poison = {
+    "Poisoned. On the bright side, I've always wanted a tragic verse.",
+    "That sting will smart. A Healing Potion would sort it. I'm only saying.",
+    "Venom. Very traditional. Drink something red.",
+    "You've gone a fetching shade of green.",
+  },
+  hero_burning = {
+    "You're on fire. I'd hoped that would stay figurative.",
+    "The smell of roast hero. The ballad will call it incense.",
+    "Burning. It'll pass. Most things do, one way or another.",
+  },
+  hero_stun = {
+    "Seeing stars? Count them. It passes the time.",
+    "That rang a bell. Several, by the sound of it.",
+    "Steady. The room only looks like it's spinning.",
+  },
+  monster_burning = {
+    "The {monster} is on fire. I'd call that a warm reception.",
+    "Burn, {monster}. Slowly, for the ballad's sake.",
+  },
+  monster_stun = {
+    "The {monster} is stunned. Hit it again while it's counting birds.",
+    "Clonk. The {monster} has forgotten what year it is.",
+    "That's the {monster} seeing stars. Make them shooting stars.",
+  },
+  status_kill = {
+    "The {monster}, burnt to a crisp. Well done. Very well done.",
+    "Cooked through. The {monster} won't be needing seconds.",
+    "The {monster} went out in a blaze. Not of glory. Just a blaze.",
+  },
   throw = {
     "Throwing things in a dungeon. In my experience they come back less often than you'd hope.",
     "Nice arm. The {monster} will be writing a strongly worded letter.",
@@ -331,6 +362,8 @@ Host.chance = {
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35,
+  hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  status_kill = 0.6,
 }
 
 -- these ignore the cooldown between comments
@@ -353,6 +386,10 @@ local function fill(text, game, data)
 end
 
 function Host.onEvent(game, name, data)
+  -- a status effect landing: Pell's take depends on what it was, and on whom
+  if name == "status" and data and data.id then
+    name = (data.hero and "hero_" or "monster_") .. data.id
+  end
   local lines = Host.lines[name]
   if not lines then return end
   if name == "floor_start" and game.depth == 1 then lines = Host.lines.intro end

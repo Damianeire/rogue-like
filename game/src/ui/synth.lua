@@ -206,6 +206,20 @@ Synth.sounds = {
     { wave = "noise", f = 900, to = 250, dur = 0.40, vol = 0.40, at = 0.20, decay = 2 },
     { wave = "saw", f = 90, to = 55, dur = 0.35, vol = 0.18, at = 0.20, decay = 2 },
   },
+  -- status effects: a sickly two-note sting, a hiss of flame, a ringing head
+  sting = {
+    { wave = "sine", f = note(4), to = note(-2), dur = 0.10, vol = 0.30, decay = 2 },
+    { wave = "sine", f = note(-1), to = note(-8), dur = 0.14, vol = 0.26, at = 0.09, decay = 2 },
+  },
+  sizzle = {
+    { wave = "noise", f = 6000, to = 3000, dur = 0.30, vol = 0.22, decay = 2 },
+    { wave = "noise", f = 700, to = 300, dur = 0.25, vol = 0.18, at = 0.03, decay = 3 },
+  },
+  daze = {
+    { wave = "sine", f = note(19), dur = 0.35, vol = 0.18, decay = 2.5 },
+    { wave = "sine", f = note(20), dur = 0.35, vol = 0.14, at = 0, decay = 2.5 },
+    { wave = "square", f = 140, to = 70, dur = 0.08, vol = 0.22, duty = 0.5, at = 0, decay = 3 },
+  },
   boss = {
     { wave = "saw", f = note(-33), dur = 0.6, vol = 0.30, decay = 1.5 },
     { wave = "saw", f = note(-27), dur = 0.6, vol = 0.22, at = 0, decay = 1.5 },

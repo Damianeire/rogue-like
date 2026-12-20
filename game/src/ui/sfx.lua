@@ -19,6 +19,7 @@ local PRIORITY = {
   death = 10, feat = 9, levelup = 8, boss = 8, stairs = 7, dark = 7, chest = 6, rattle = 6, kill = 5, door = 3,
   crit = 5, boss_move = 5, hurt = 4, drink = 4, equip = 4, pickup = 3, warn = 3, hit = 2,
   arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6, split = 5,
+  sting = 5, sizzle = 4, daze = 5,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -82,7 +83,10 @@ end
 
 local function onEvent(game, name, d)
   if name == "damage" then
-    if d.byPlayer then Sfx.play(d.crit and "crit" or "hit") else Sfx.play("hurt") end
+    if d.status then
+      -- poison and flames ticking: a soft hiss for fire, nothing for a pinprick of poison
+      if d.status == "burning" then Sfx.play("sizzle") end
+    elseif d.byPlayer then Sfx.play(d.crit and "crit" or "hit") else Sfx.play("hurt") end
   elseif name == "miss" then Sfx.play("miss")
   elseif name == "kill" or name == "boss_kill" then Sfx.play("kill")
   elseif name == "pickup" then Sfx.play("pickup")
@@ -98,6 +102,8 @@ local function onEvent(game, name, d)
   elseif name == "ranged" then Sfx.play("arrow")
   elseif name == "stolen" then Sfx.play("steal")
   elseif name == "split" then Sfx.play("split")
+  elseif name == "status" then
+    Sfx.play((d.id == "poison" and "sting") or (d.id == "burning" and "sizzle") or "daze")
   elseif name == "recovered" then Sfx.play("pickup")
   elseif name == "throw" then
     Sfx.play((d.item and d.item.def and d.item.def.burns) and "burst" or "throw")

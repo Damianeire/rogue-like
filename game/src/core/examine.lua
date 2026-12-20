@@ -1,6 +1,8 @@
 -- Examine mode helpers: what the player can look at, and how dangerous a monster is.
 -- Pure Lua, uses only what the player can see (visible tiles, the monster's known stats).
 
+local Status = require("src.core.status")
+
 local Examine = {}
 
 -- Threat levels, mildest first. `ratio` is the share of your current HP a one-on-one fight is
@@ -75,6 +77,12 @@ function Examine.targets(game)
   return mons
 end
 
+local AFFLICTS = {
+  poison = "Its sting poisons: a potion cures it",
+  burning = "Its touch sets you alight",
+  stun = "Heavy blows can stun you",
+}
+
 -- A few short facts about a monster's habits, for the examine panel.
 function Examine.traits(m)
   local d, out = m.def, {}
@@ -94,6 +102,12 @@ function Examine.traits(m)
   if m.loot then out[#out + 1] = "Has your " .. m.loot.name
   elseif d.thief then out[#out + 1] = "Steals from your pack, then runs" end
   if (m.armor or 0) >= 2 then out[#out + 1] = "Thick hide: shrugs off a little damage" end
+  local af = d.afflicts
+  if af then out[#out + 1] = AFFLICTS[af.id] end
+  -- what's on it right now
+  for _, s in ipairs(Status.list(m)) do
+    out[#out + 1] = s.id == "stun" and "Stunned: loses its next turn" or ("%s (%d)"):format(s.def.name, s.turns)
+  end
   out[#out + 1] = m.awake and "Awake" or "Asleep"
   return out
 end

@@ -158,6 +158,7 @@ local function parseArgs(args)
     elseif a == "--title" then opts.title = true
     elseif a == "--renown" then opts.renown = tonumber(args[i + 1]); i = i + 1
     elseif a == "--throw" then opts.throw = args[i + 1]; i = i + 1
+    elseif a == "--status" then opts.status = args[i + 1]; i = i + 1
     end
     i = i + 1
   end
@@ -265,6 +266,24 @@ function love.load(args)
       end
     end
     if opts.reveal then g.map:revealAll() end
+    if opts.status then
+      -- screenshot helper: play on until a monster is in view, then put these status effects on
+      -- the hero and on whatever is in view
+      local function near()
+        local list, p = {}, g.player
+        for _, m in ipairs(g:visibleMonsters()) do
+          if not m.boss and math.abs(m.x - p.x) <= 5 and math.abs(m.y - p.y) <= 4 then list[#list + 1] = m end
+        end
+        return list
+      end
+      local n = 0
+      while #near() == 0 and not g.dead and n < 3000 do Bot.step(g); n = n + 1 end
+      local targets = near()
+      table.insert(targets, 1, g.player)
+      for id in opts.status:gmatch("[%w_]+") do
+        for _, e in ipairs(targets) do g.Status.apply(e, id, id == "stun" and 1 or 4, 1, "Imp") end
+      end
+    end
     -- show the end state without leftover floaters or a half-finished popup
     Render.attach(g)
     Sfx.attach(g)

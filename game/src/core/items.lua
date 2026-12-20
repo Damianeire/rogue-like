@@ -6,7 +6,7 @@ Items.defs = {
   -- consumables
   potion = {
     name = "Healing Potion", sprite = "potion_red", kind = "consumable", effect = "heal", amount = 12,
-    desc = "Restores 12 HP. Tastes of cherries and regret.", weight = 12, minDepth = 1,
+    desc = "Restores 12 HP and cures poison. Tastes of cherries and regret.", weight = 12, minDepth = 1,
   },
   courage = {
     name = "Draught of Courage", sprite = "potion_yellow", kind = "consumable", effect = "buff_dmg",
@@ -33,14 +33,15 @@ Items.defs = {
   oil_flask = {
     name = "Oil Flask", sprite = "oil_flask", kind = "throwable", effect = "throw",
     dmg = { 4, 8 }, splash = { 2, 4 }, range = 5, burns = true,
-    desc = "Lamp oil and a lit rag. Mind the splash.",
+    ignite = { turns = 3, dmg = 2 },     -- whatever it bursts on keeps burning (src/core/status.lua)
+    desc = "Lamp oil and a lit rag. Sets its target alight. Mind the splash.",
     weight = 0, minDepth = 3,
   },
 
   -- weapons
   cudgel = {
     material = "soft",
-    name = "Cudgel", sprite = "club", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {},
+    name = "Cudgel", sprite = "club", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {}, stuns = true,
     desc = "A stick with ambitions.", weight = 0, minDepth = 99,
   },
   dagger = {
@@ -59,7 +60,7 @@ Items.defs = {
   },
   flanged_mace = {
     name = "Flanged Mace", sprite = "mace", kind = "weapon", slot = "weapon", dmg = { 3, 7 },
-    stats = { accuracy = 1 },
+    stats = { accuracy = 1 }, stuns = true,
     desc = "For when subtlety has failed.", weight = 3, minDepth = 3,
   },
   longsword = {
@@ -74,7 +75,7 @@ Items.defs = {
 
   warhammer = {
     name = "Warhammer", sprite = "warhammer", kind = "weapon", slot = "weapon", dmg = { 5, 11 },
-    stats = { accuracy = -1, crit = 3 },
+    stats = { accuracy = -1, crit = 3 }, stuns = true,
     desc = "Solves most problems once.", weight = 1, minDepth = 7,
   },
 

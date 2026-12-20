@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.25.0 (2026-12-20)
+- Status effects. Poisoned: 1 damage a turn, and more stings mean more turns. On fire: 2 a turn for
+  a few turns. Stunned: you lose your next turn. Shown top-left with an icon and the turns left.
+- Imps now sting (poison), Will-o'-Wisps can set you alight, and a Mud Golem's blow can stun you.
+- A Healing Potion cures poison, and you can drink one at full health just for that.
+- Your side: an Oil Flask leaves its target burning, and a crit with a blunt weapon (Cudgel,
+  Flanged Mace, Warhammer) stuns. Bosses can't be stunned, and nobody can be stunned twice running.
+- Afflicted monsters wear little icons; Examine (L1) says what each one does and what's on it.
+- Monsters toughen a little more slowly with depth, to pay for the new hazards.
+- Try it: from floor 3, let an Imp land a hit and watch the top-left, then drink a potion.
+Sim: clever bot reaches floor 10 in 78.5% (seeds 1 to 600: 78%, 79% per 300), dumb bot 0% with 65%
+of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 8 49%, floor 9 37%, floor 7 12%.
+About 47 statuses land on the clever bot a run, for about 140 damage.
+
 ## v0.24.1 (2026-12-19)
 - New on the title screen, for testing: "Skip ahead". The autopilot plays the first floors for you
   (it can't die while it does), then hands over on the floor you picked with the level, gear,

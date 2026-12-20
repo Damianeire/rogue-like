@@ -125,7 +125,8 @@ local function runBot(kind)
       results[#results + 1] = { seed = seed, depth = g.depth, turns = g.turn, dead = g.dead,
         level = g.player.level, viewers = g.peakViewers, killer = g.deathCause,
         tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0, bought = g.stats.bought or 0,
-        thrown = g.stats.thrown or 0, stolen = g.stats.stolen or 0, recovered = g.stats.recovered or 0 }
+        thrown = g.stats.thrown or 0, stolen = g.stats.stolen or 0, recovered = g.stats.recovered or 0,
+        afflicted = g.stats.afflicted or 0, inflicted = g.stats.inflicted or 0, statusDamage = g.stats.statusDamage or 0 }
       if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
       for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
       for _, id in ipairs(g.blessings) do blessCount[id] = (blessCount[id] or 0) + 1 end
@@ -154,6 +155,7 @@ local function summarise(r)
   local n = #r.results
   local survived, deaths, turns, levels, tonics, bossKills, bought, thrown = 0, 0, 0, 0, 0, 0, 0, 0
   local stolen, recovered = 0, 0
+  local afflicted, inflicted, statusDamage = 0, 0, 0
   local deathFloors, depths = {}, {}
   local byFloor = {}
   for _, x in ipairs(r.results) do
@@ -171,6 +173,7 @@ local function summarise(r)
     bought = bought + x.bought
     thrown = thrown + x.thrown
     stolen, recovered = stolen + x.stolen, recovered + x.recovered
+    afflicted, inflicted, statusDamage = afflicted + x.afflicted, inflicted + x.inflicted, statusDamage + x.statusDamage
   end
   table.sort(deathFloors)
   table.sort(depths)
@@ -193,6 +196,9 @@ local function summarise(r)
     avgThrown = n > 0 and thrown / n or 0,
     avgStolen = n > 0 and stolen / n or 0,
     avgRecovered = n > 0 and recovered / n or 0,
+    avgAfflicted = n > 0 and afflicted / n or 0,
+    avgInflicted = n > 0 and inflicted / n or 0,
+    avgStatusDamage = n > 0 and statusDamage / n or 0,
     bossKills = bossKills,
     floors = table.concat(floors, " "),
   }
@@ -215,6 +221,8 @@ local rows = {
   { "avg items bought", function(_, s) return ("%.1f"):format(s.avgBought) end },
   { "avg throws", function(_, s) return ("%.1f"):format(s.avgThrown) end },
   { "avg thefts (got back)", function(_, s) return ("%.1f (%.1f)"):format(s.avgStolen, s.avgRecovered) end },
+  { "statuses on you (dmg)", function(_, s) return ("%.1f (%.0f)"):format(s.avgAfflicted, s.avgStatusDamage) end },
+  { "statuses you caused", function(_, s) return ("%.1f"):format(s.avgInflicted) end },
   { "avg turns", function(_, s) return tostring(s.avgTurns) end },
   { "boss kills", function(_, s) return tostring(s.bossKills) end },
   { "time", function(r) return ("%.1fs"):format(r.secs) end },

@@ -15,6 +15,7 @@
 
 local Map = require("src.core.map")
 local Items = require("src.core.items")
+local Status = require("src.core.status")
 local T = Map.T
 local DIRS = Map.DIRS
 
@@ -201,6 +202,12 @@ local function monsterDpt(game, m)
   local p = game.player
   local armor = game:armorOf(p) / 2
   local avg = (m.dmg[1] + m.dmg[2]) / 2 * 1.05 - armor
+  -- a sting or a scorch keeps hurting after the hit; a stun hands it a free swing now and then
+  local af = m.def.afflicts
+  if af then
+    if af.id == "stun" then avg = avg * (1 + af.chance * 0.5)
+    else avg = avg + af.chance * af.turns * (af.dmg or 1) * 0.7 end
+  end
   local actions = m.speed / 100
   if m.def.erratic then actions = actions * (1 - m.def.erratic) end
   local dpt = math.max(1, avg) * actions
@@ -375,6 +382,9 @@ function Bot.decideClever(game)
   local coupon = findItem(inv, isEffect("teleport"))
   local courage = findItem(inv, isEffect("buff_dmg"))
   local deficit = p.maxHp - p.hp
+  -- poison and flames still to come count as damage already taken
+  local dot = Status.pending(p)
+  local hp = p.hp - dot
   local known = stairsKnown(game)
   -- on a boss floor the hatch stays shut until the boss is down: no escaping down the stairs
   local exitOpen = not game.stairsSealed
@@ -396,6 +406,9 @@ function Bot.decideClever(game)
   local wantLeave = game.overtime or budget <= 0
   local fleeing = (M.fleeUntil or -1) >= game.turn
 
+  -- the poison alone could finish us: drink (it cures as well as heals)
+  if tonic and Status.has(p, "poison") and hp <= 2 then return { type = "use", index = tonic } end
+
   ---------------------------------------------------------------- in a fight
   if #adj > 0 then
     M.waited = 0
@@ -408,7 +421,7 @@ function Bot.decideClever(game)
     -- what a tonic is really worth with these monsters chewing on us while we drink
     local tonicNet = math.max(0, math.min(12, deficit) - dptAdj)
     local reserve = tonicNet * countOf(inv, "heal") * 0.8
-    local winnable = cost < p.hp + reserve
+    local winnable = cost < hp + reserve
 
     -- next to the exit and the fight isn't worth it: leave it on this floor
     if onStairs and exitOpen and (wantLeave or not winnable or cost >= p.hp * 0.6 or p.hp <= burst) then
@@ -422,8 +435,8 @@ function Bot.decideClever(game)
     end
 
     -- could die in the next turn or two: drink if it actually outpaces the damage
-    if tonic and p.hp <= burst * 1.5 and tonicNet >= 3 then return { type = "use", index = tonic } end
-    if tonic and cost >= p.hp and deficit >= 12 and tonicNet >= 4 then return { type = "use", index = tonic } end
+    if tonic and hp <= burst * 1.5 and tonicNet >= 3 then return { type = "use", index = tonic } end
+    if tonic and cost >= hp and deficit >= 12 and tonicNet >= 4 then return { type = "use", index = tonic } end
 
     -- big fight ahead: pop Fizzy Courage
     if courage and not p.buffs.courage then
@@ -542,7 +555,7 @@ function Bot.decideClever(game)
   if #visible == 0 and p.hp < p.maxHp * restTarget and budget > (p.maxHp * restTarget - p.hp) * 6 then
     return { type = "wait" }
   end
-  if p.hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end
+  if hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end
 
   if wantLeave and known then
     if onStairs and exitOpen then return { type = "interact" } end

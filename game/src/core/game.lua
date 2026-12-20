@@ -12,6 +12,7 @@ local Merchant = require("src.core.merchant")
 local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
 local Throwing = require("src.core.throwing")
+local Status = require("src.core.status")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -31,6 +32,7 @@ Game.MAX_LOG = 120
 Game.EXTRA_GEAR = 0.6    -- chance of one extra piece of gear on each floor
 Game.MAX_EVENTS = 200
 Game.Items = Items
+Game.Status = Status
 
 function Game.new(seed)
   local self = setmetatable({}, Game)
@@ -99,6 +101,12 @@ function Game.deserialize(str)
     return nil, "not a saved game"
   end
   fillMissing(g, Game.new(g.seed or 1), 1)
+  -- before v0.25 a stun was a plain counter on the hero
+  local p = g.player
+  if type(p.stunned) == "number" then
+    if p.stunned > 0 then Status.apply(p, "stun", p.stunned) end
+    p.stunned = nil
+  end
   return g
 end
 
@@ -719,9 +727,9 @@ function Game:playerAction(action)
   local acted = false
   local idle = false
 
-  -- stunned: whatever you tried, the turn is lost
-  if (p.stunned or 0) > 0 then
-    p.stunned = p.stunned - 1
+  -- stunned: whatever you tried, the turn is lost (and no stun lands on the turn straight after)
+  if Status.has(p, "stun") then
+    if Status.countDown(p, "stun") then p.stunSafe = self.turn + 1 end
     self:message("You're still seeing stars. You lose a turn.", "bad")
     self.stats.idleTurns = 0
     self:endPlayerTurn()
@@ -873,7 +881,7 @@ function Game:useItem(index)
   end
 
   -- consumables
-  if d.effect == "heal" and p.hp >= p.maxHp then
+  if d.effect == "heal" and p.hp >= p.maxHp and not Status.has(p, "poison") then
     self:message("You're already at full health. Save it for the drama.", "info")
     return false
   end
@@ -884,7 +892,12 @@ function Game:useItem(index)
     local before = p.hp
     p.hp = math.min(p.maxHp, p.hp + d.amount)
     self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
-    self:message(("You drink the %s. +%d HP."):format(it.name, p.hp - before), "good")
+    if Status.has(p, "poison") then
+      Status.clear(p, "poison")
+      self:message(("You drink the %s. +%d HP, and the poison's gone."):format(it.name, p.hp - before), "good")
+    else
+      self:message(("You drink the %s. +%d HP."):format(it.name, p.hp - before), "good")
+    end
   elseif d.effect == "buff_dmg" then
     p.buffs.courage = { stat = "attack", turns = d.turns, amount = d.amount, endText = "Your courage wears off. Back to normal amounts of terror." }
     self:message("A Draught of Courage! You feel dangerously heroic.", "good")
@@ -992,7 +1005,10 @@ function Game:throw(index, tx, ty)
 
   if d.burns then
     local cx, cy = m.x, m.y
-    self:burn(m, self.rng:int(d.dmg[1], d.dmg[2]))
+    -- the one it bursts on keeps burning for a few turns
+    if not self:burn(m, self.rng:int(d.dmg[1], d.dmg[2])) and d.ignite and m.hp > 0 then
+      self:inflict(m, "burning", d.ignite.turns, d.ignite.dmg, it.name)
+    end
     -- the splash: everyone on the eight tiles around (the hero included, if stood too close)
     local hit = {}
     for _, o in ipairs(self.monsters) do
@@ -1109,21 +1125,32 @@ function Game:endPlayerTurn()
       self:message(b.endText or "An effect wears off.", "info")
     end
   end
+  -- poison and flames bite at the end of the hero's turn
+  if p.status then
+    self:tickStatuses(p)
+    if self.dead then return end
+  end
 
   self.playerDist = self.map:distances(p.x, p.y, 30)
   local list = {}
   for i, m in ipairs(self.monsters) do list[i] = m end
   local doorOpened = false
   for _, m in ipairs(list) do
+    if m.hp > 0 and not self.dead and m.status then self:tickStatuses(m) end
     if m.hp > 0 and not self.dead then
-      m.energy = m.energy + m.speed
-      while m.energy >= 100 and m.hp > 0 and not self.dead do
-        m.energy = m.energy - 100
-        self:monsterAct(m)
-        -- monsters open doors by walking into them too
-        if self.map:openDoor(m.x, m.y) then
-          doorOpened = true
-          if self.map:isSeen(m.x, m.y) then self:emit("door_open", { x = m.x, y = m.y, monster = m }) end
+      if Status.has(m, "stun") then
+        -- stunned: it loses this turn (and can't be stunned again on the next)
+        if Status.countDown(m, "stun") then m.stunSafe = self.turn end
+      else
+        m.energy = m.energy + m.speed
+        while m.energy >= 100 and m.hp > 0 and not self.dead do
+          m.energy = m.energy - 100
+          self:monsterAct(m)
+          -- monsters open doors by walking into them too
+          if self.map:openDoor(m.x, m.y) then
+            doorOpened = true
+            if self.map:isSeen(m.x, m.y) then self:emit("door_open", { x = m.x, y = m.y, monster = m }) end
+          end
         end
       end
     end
@@ -1521,11 +1548,89 @@ function Game:bossShout(m)
   local p, map = self.player, self.map
   if not map:isVisible(m.x, m.y) then return false end
   if math.abs(p.x - m.x) + math.abs(p.y - m.y) > (m.def.shoutRange or 4) then return false end
-  if (p.stunned or 0) > 0 then return false end
-  p.stunned = 1
+  if not self:inflict(p, "stun", 1, nil, m.name, true) then return false end
   self:message(("The %s wails. Your skull rings. You're stunned!"):format(m.name), "bad")
   self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
   return true
+end
+
+---------------------------------------------------------------------------
+-- status effects (bookkeeping in src/core/status.lua)
+---------------------------------------------------------------------------
+
+local HERO_HIT = {
+  poison = "The %s's sting poisons you!",
+  burning = "The %s sets you alight!",
+  stun = "The %s's blow leaves you seeing stars!",
+}
+local MONSTER_HIT = {
+  poison = "The %s is poisoned.",
+  burning = "The %s catches fire!",
+  stun = "The %s reels, stunned!",
+}
+
+-- Puts status `id` on e (the hero or a monster) for `turns`, with `dmg` a turn for the ticking
+-- ones; `from` names the source (for the message, and the death notice). Bosses can't be stunned,
+-- and nobody can be stunned on the turn straight after a stun. Returns true if it took.
+function Game:inflict(e, id, turns, dmg, from, quiet)
+  local p = self.player
+  if id == "stun" and ((e.boss and e ~= p) or (e.stunSafe or -1) >= self.turn) then return false end
+  if not Status.apply(e, id, turns, dmg, from) then return false end
+  local key = (e == p) and "afflicted" or "inflicted"
+  self.stats[key] = (self.stats[key] or 0) + 1
+  if not quiet then
+    if e == p then
+      self:message(HERO_HIT[id]:format(from or "dungeon"), "bad")
+    elseif self.map:isVisible(e.x, e.y) then
+      self:message(MONSTER_HIT[id]:format(e.name), "info")
+    end
+  end
+  self:emit("status", { id = id, hero = (e == p), monster = e ~= p and e or nil, x = e.x, y = e.y, from = from })
+  return true
+end
+
+local TICKING = { "poison", "burning" }
+
+-- Poison and flames take their bite: once a turn for each, then count down. Returns true if e
+-- died of it.
+function Game:tickStatuses(e)
+  local p = self.player
+  local hero = (e == p)
+  for _, id in ipairs(TICKING) do
+    local v = Status.get(e, id)
+    if v and e.hp > 0 and not self.dead then
+      local dmg = v.dmg or 1
+      e.hp = e.hp - dmg
+      if hero then
+        self.stats.damageTaken = self.stats.damageTaken + dmg
+        self.stats.statusDamage = (self.stats.statusDamage or 0) + dmg
+        self.stats.cleanKills = 0
+        self:message(id == "poison" and ("The poison stings. -%d HP."):format(dmg)
+          or ("You burn for %d."):format(dmg), "bad")
+      else
+        self.stats.damageDealt = self.stats.damageDealt + dmg
+        if self.map:isVisible(e.x, e.y) then
+          self:message(("The %s %s for %d."):format(e.name, id == "poison" and "suffers" or "burns", dmg), "info")
+        end
+      end
+      self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = not hero, status = id,
+        monster = (not hero) and e or nil })
+      local over = Status.countDown(e, id)
+      if e.hp <= 0 then
+        if hero then
+          self:die({ name = v.from or Status.defs[id].name, status = id })
+          if self.dead then return true end
+        else
+          self:killMonster(e)
+          self:emit("status_kill", { monster = e, id = id })
+          return true
+        end
+      elseif over and hero then
+        self:message(id == "poison" and "The poison wears off." or "The flames go out. You smell of bacon.", "info")
+      end
+    end
+  end
+  return false
 end
 
 ---------------------------------------------------------------------------
@@ -1577,10 +1682,15 @@ function Game:attack(a, d)
     else
       self:killMonster(d)
     end
-  elseif d == p and a.def and a.def.thief and not a.loot then
-    self:steal(a)
-  elseif d ~= p and d.def.splits then
-    self:split(d)
+  elseif d == p then
+    if a.def and a.def.thief and not a.loot then self:steal(a) end
+    -- a sting, a scorch or a heavy blow: some monsters leave something behind
+    local af = a.def and a.def.afflicts
+    if af and not a.ranging and rng:chance(af.chance) then self:inflict(p, af.id, af.turns, af.dmg, a.name) end
+  else
+    -- a crushing blow from a blunt weapon leaves it reeling
+    if crit and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
+    if d.def.splits then self:split(d) end
   end
 end
 
@@ -1644,7 +1754,13 @@ function Game:die(killer)
   p.hp = 0
   self.dead = true
   self.deathCause = killer and killer.name or "mysterious causes"
-  self:message("You have been killed by the " .. self.deathCause .. ".", "bad")
+  if killer and killer.status == "poison" then
+    self:message(("The %s's poison finishes you."):format(self.deathCause), "bad")
+  elseif killer and killer.status == "burning" then
+    self:message(("You burn to death. The %s did that."):format(self.deathCause), "bad")
+  else
+    self:message("You have been killed by the " .. self.deathCause .. ".", "bad")
+  end
   self:emit("death", { killer = killer })
 end
 

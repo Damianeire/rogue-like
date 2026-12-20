@@ -292,8 +292,23 @@ Do these first, in this order, before Phase 1.
   xp 4 a piece) made the game easier, 84.3%; with dmg 4-6 and halved XP, clever 82.3% over seeds
   1-600 (80 / 84 per 300), deaths before floor 10: floor 9 42%, 8 38%, 7 15%.) A floor 6 to 12
   monster that splits in two when hit.
-- [ ] **Status effects.** Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and
-  items apply them.
+- [x] **Status effects.** (v0.25.0: `src/core/status.lua` holds `e.status` = id -> { turns, dmg,
+  from } on the hero or any monster; `Game:inflict` puts one on, `Game:tickStatuses` bites once a
+  turn (the hero at the end of the turn, monsters before they act). Poisoned: 1 a turn, more stings
+  add turns up to 8, a Healing Potion cures it (and can be drunk at full health to do so). On fire:
+  2 a turn, topped up rather than stacked. Stunned: the next turn is lost; nobody can be stunned on
+  the turn straight after one; bosses can't be. Sources via `def.afflicts`: Imp sting (poison, 35%,
+  4 turns), Will-o'-Wisp touch (burning, 30%, 3 turns; its hit went from 4-7 to 3-6), Mud Golem blow
+  (stun, 30%); an Oil Flask sets what it bursts on alight (3 turns); a crit with a blunt weapon
+  (Cudgel, Flanged Mace, Warhammer: `def.stuns`) stuns. The Banshee's wail uses it too (old saves'
+  `p.stunned` is converted). HUD rows with icons and turns, icons over afflicted creatures,
+  coloured floaters, examine lines, help line, three sounds, Pell lines. Clever bot counts
+  afflictions in a monster's damage and pending poison/flame damage against its HP. Measured: with
+  hpGrowth 0.14 the clever bot fell to 71.7% over seeds 1-600 (75 / 69 per 300; about 46 statuses
+  and 135 damage from them a run); the wisp at 3-6 alone changed nothing (74% on 1-300);
+  hpGrowth 0.12 brings it back: 78.5% over seeds 1-600 (78 / 79 per 300), deaths before floor 10:
+  floor 8 49%, 9 37%, 7 12%. Dumb 0%, 65% of deaths on floors 3-6.)
+  Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and items apply them.
 - [ ] **Traps.** Hidden trapdoors (drop a floor), spike plates, alarm runes that wake the
   whole floor. Revealed when adjacent with some chance.
 - [ ] **Perks on level up.** Choose one of three perks (e.g. +max HP, crit chance, heal on kill).
