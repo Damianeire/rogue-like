@@ -1167,6 +1167,62 @@ D.st_stun = {
   "............k...",
 }
 
+-- traps, once found (drawn over the floor): a plate of spikes, a glowing rune, a wooden hatch
+D.trap_spikes = {
+  "................",
+  ".kkkkkkkkkkkkkk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kKwKKKwKKKwKKk.",
+  ".kwGgKwGgKwGgKk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kKKKKwKKKwKKKk.",
+  ".kKKKwGgKwGgKKk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kKwKKKwKKKwKKk.",
+  ".kwGgKwGgKwGgKk.",
+  ".kKKKKKKKKKKKKk.",
+  ".kkkkkkkkkkkkkk.",
+  "................",
+}
+D.trap_rune = {
+  "................",
+  "................",
+  "......mmmm......",
+  "....mm....mm....",
+  "...m...C....m...",
+  "...m..CCC...m...",
+  "..m..C.C.C...m..",
+  "..m....C.....m..",
+  "..m..C.C.C...m..",
+  "..m...C.C....m..",
+  "...m.C...C..m...",
+  "...m........m...",
+  "....mm....mm....",
+  "......mmmm......",
+  "................",
+  "................",
+}
+D.trapdoor = {
+  "................",
+  "................",
+  "..kkkkkkkkkkkk..",
+  "..kNNkNNkNNkNk..",
+  "..kgggggggggGk..",
+  "..kNnkNnkNnkNk..",
+  "..kNnkNnkNnkNk..",
+  "..kNnkNnkkkkNk..",
+  "..kNnkNnkgkgNk..",
+  "..kNnkNnkkkkNk..",
+  "..kNnkNnkNnkNk..",
+  "..kgggggggggGk..",
+  "..knnknnknnknk..",
+  "..kkkkkkkkkkkk..",
+  "................",
+  "................",
+}
+
 -- Build a single texture atlas. Requires LOVE; not called by tests.
 function S.buildAtlas()
   local names = {}

@@ -309,8 +309,20 @@ Do these first, in this order, before Phase 1.
   hpGrowth 0.12 brings it back: 78.5% over seeds 1-600 (78 / 79 per 300), deaths before floor 10:
   floor 8 49%, 9 37%, 7 12%. Dumb 0%, 65% of deaths on floors 3-6.)
   Poisoned, stunned, on fire. Shown as HUD icons. Some monsters and items apply them.
-- [ ] **Traps.** Hidden trapdoors (drop a floor), spike plates, alarm runes that wake the
-  whole floor. Revealed when adjacent with some chance.
+- [x] **Traps.** (v0.26.0: `src/core/traps.lua`, `Game:springTrap`, `Game:searchTraps`. From floor 2,
+  1 + depth/3 traps (at most 5) on plain floor at least 7 steps from the start, on their own dice
+  (seed, depth) like the throwables. Spike Plate (weight 5: 2-4 + depth/2, can kill), Alarm Rune
+  (3: wakes every monster on the floor, then it's spent), Trapdoor (2, at most one, never on a boss
+  floor: you fall to the next floor for 2-4 that can't kill, landing somewhere random; once found,
+  A on it jumps down unharmed). Each turn, 35% to spot each hidden trap next to you; a found trap
+  is harmless (you step round it) and stays drawn, on the map screen too, and Examine lists it.
+  Monsters never set them off. Old saves get no traps on the current floor. Sprites, TRAP! and
+  SPOTTED floaters, three sounds, Pell lines, help line. Clever bot uses a found trapdoor when the
+  torch is out and it's nearer than the stairs. Measured: clever 80.3% over seeds 1-600 (79 / 81
+  per 300), about 2.6 traps sprung and 4.7 spotted a run; deaths before floor 10: floor 8 41%,
+  9 40%, 7 16%. No re-tune needed. Also: Pell says "an Imp", not "a Imp".) Hidden trapdoors
+  (drop a floor), spike plates, alarm runes that wake the whole floor. Revealed when adjacent
+  with some chance.
 - [ ] **Perks on level up.** Choose one of three perks (e.g. +max HP, crit chance, heal on kill).
 - [ ] **Hero backgrounds.** Pick at start: Sellsword (tough), Bass Player (rhythm-based crits),
   Lamplighter (longer torch). Different starting kit.

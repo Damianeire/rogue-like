@@ -44,6 +44,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      bot (autopilot), save (run <-> string),
                      examine (targets in view, threat estimate), legends (Hall of Legends), version,
                      status (poisoned / on fire / stunned bookkeeping), throwing (knives, flasks),
+                     traps (spike plates, alarm runes, trapdoors: kinds and placement),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.26.0 (2026-12-20)
+- Traps, from floor 2. They're hidden: spike plates (they hurt), alarm runes (every monster on the
+  floor wakes up) and the odd trapdoor (you fall to the next floor and land somewhere random).
+- Stand next to one and you may spot it. A trap you've found is harmless: you step round it, and it
+  stays marked on the floor and on the map. Examine (L1) describes it.
+- A trapdoor you've found is a way down: stand on it and press A. Never on a boss floor.
+- Pell now says "an Imp" rather than "a Imp".
+- Try it: on floors 2 to 5, walk along a corridor and watch for "You spot a spike plate".
+Sim: clever bot reaches floor 10 in 80.3% (seeds 1 to 600: 79%, 81% per 300), dumb bot 0% with 66%
+of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 8 41%, floor 9 40%, floor 7 16%.
+About 2.6 traps sprung and 4.7 spotted a run. No re-tune needed.
+
 ## v0.25.0 (2026-12-20)
 - Status effects. Poisoned: 1 damage a turn, and more stings mean more turns. On fire: 2 a turn for
   a few turns. Stunned: you lose your next turn. Shown top-left with an icon and the turns left.

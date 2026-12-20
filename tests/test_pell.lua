@@ -119,4 +119,17 @@ function t.the_crowd_drifting_off_while_you_dawdle()
   assert(g.renownLow)
 end
 
+function t.pell_says_an_before_a_vowel()
+  local g = Game.new(1)
+  local saved = Host.lines.kill
+  Host.lines.kill = { "Was that a {monster}? Past tense now." }
+  g.hostQuietUntil = 0
+  g.flavor.chance = function() return true end
+  local imp = Entities.monster(Entities.byId.imp, 1, 1, 3)
+  Host.onEvent(g, "kill", { monster = imp })
+  Host.lines.kill = saved
+  local text = g.log[#g.log].text
+  assert(text:find("an Imp", 1, true), text)
+end
+
 return t

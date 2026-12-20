@@ -326,6 +326,31 @@ Host.lines = {
     "Cooked through. The {monster} won't be needing seconds.",
     "The {monster} went out in a blaze. Not of glory. Just a blaze.",
   },
+  -- traps (a "trap" event becomes trap_<id>; see Host.onEvent)
+  trap_spikes = {
+    "Spikes. In the floor. Who builds these places?",
+    "Ow, on your behalf. Watch where you put your feet. All of them.",
+    "A spike plate. I'll write it as a daring leap. You'll know.",
+  },
+  trap_alarm = {
+    "Well, that's everyone up. Breakfast is you.",
+    "A bell. Lovely tone. Terrible timing.",
+    "You've rung for service. The whole floor is coming.",
+  },
+  trap_trapdoor = {
+    "Down you go! Shortcut or catastrophe, we'll find out together.",
+    "Mind the... ah. Never mind. Mind the landing.",
+    "The floor's opinion of you has finally given way.",
+  },
+  trap_jump = {
+    "Through the trapdoor on purpose. Bold. Also slightly unhinged.",
+    "Taking the express route. The stairs will be hurt.",
+  },
+  trap_spotted = {
+    "Sharp eyes. That would have hurt.",
+    "Good spot. I'd have stepped right on it. Well, you would have.",
+    "A trap, found. The dungeon's sulking.",
+  },
   throw = {
     "Throwing things in a dungeon. In my experience they come back less often than you'd hope.",
     "Nice arm. The {monster} will be writing a strongly worded letter.",
@@ -363,13 +388,14 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
-  status_kill = 0.6,
+  status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }
 
 -- these ignore the cooldown between comments
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
-  omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true }
+  omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
+  trap_alarm = true, trap_trapdoor = true }
 
 Host.COOLDOWN = 5
 
@@ -389,6 +415,8 @@ function Host.onEvent(game, name, data)
   -- a status effect landing: Pell's take depends on what it was, and on whom
   if name == "status" and data and data.id then
     name = (data.hero and "hero_" or "monster_") .. data.id
+  elseif name == "trap" and data and data.id then
+    name = data.jumped and "trap_jump" or ("trap_" .. data.id)
   end
   local lines = Host.lines[name]
   if not lines then return end
@@ -400,6 +428,8 @@ function Host.onEvent(game, name, data)
   if not Host.priority[name] and game.turn < (game.hostQuietUntil or 0) then return end
   if not game.flavor:chance(Host.chance[name] or 1) then return end
   local line = fill(game.flavor:pick(lines), game, data or {})
+  -- "a Imp" -> "an Imp" (names are capitalised; Pell's own words never put "a" before one)
+  line = line:gsub("^A ([AEIOU])", "An %1"):gsub("([%s%p])a ([AEIOU])", "%1an %2")
   game:message(Host.NAME .. ": " .. line, "host")
   game.hostQuietUntil = game.turn + Host.COOLDOWN
 end

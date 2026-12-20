@@ -159,6 +159,7 @@ local function parseArgs(args)
     elseif a == "--renown" then opts.renown = tonumber(args[i + 1]); i = i + 1
     elseif a == "--throw" then opts.throw = args[i + 1]; i = i + 1
     elseif a == "--status" then opts.status = args[i + 1]; i = i + 1
+    elseif a == "--traps" then opts.traps = true
     end
     i = i + 1
   end
@@ -266,6 +267,19 @@ function love.load(args)
       end
     end
     if opts.reveal then g.map:revealAll() end
+    if opts.traps then
+      -- screenshot helper: every trap on the floor found, and play on until one is close by
+      local function close()
+        local p = g.player
+        for _, t in ipairs(g.traps) do
+          t.found = true
+          if math.abs(t.x - p.x) <= 5 and math.abs(t.y - p.y) <= 4 and g.map:isVisible(t.x, t.y) then return true end
+        end
+        return false
+      end
+      local n = 0
+      while not close() and not g.dead and n < 3000 do Bot.step(g); n = n + 1 end
+    end
     if opts.status then
       -- screenshot helper: play on until a monster is in view, then put these status effects on
       -- the hero and on whatever is in view

@@ -73,6 +73,13 @@ function Examine.targets(game)
   table.sort(items, byDistance)
   local mc = game.merchant
   if mc and map:isVisible(mc.x, mc.y) then mons[#mons + 1] = { kind = "merchant", ref = mc, x = mc.x, y = mc.y } end
+  -- traps you've found, nearest first, before the items
+  local traps = {}
+  for _, t in ipairs(game.traps or {}) do
+    if t.found and map:isVisible(t.x, t.y) then traps[#traps + 1] = { kind = "trap", ref = t, x = t.x, y = t.y } end
+  end
+  table.sort(traps, byDistance)
+  for _, t in ipairs(traps) do mons[#mons + 1] = t end
   for _, it in ipairs(items) do mons[#mons + 1] = it end
   return mons
 end

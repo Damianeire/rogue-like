@@ -557,6 +557,18 @@ function Bot.decideClever(game)
   end
   if hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end
 
+  -- out of time: a trapdoor we've found is a way down too, if it's nearer than the stairs
+  if wantLeave then
+    local hatch
+    for _, t in ipairs(game.traps or {}) do
+      if t.found and t.id == "trapdoor" then hatch = t end
+    end
+    if hatch then
+      if hatch.x == p.x and hatch.y == p.y then return { type = "interact" } end
+      local step, len = Bot.bfs(game, function(x, y) return x == hatch.x and y == hatch.y end, false, {})
+      if step and (not stairsLen or not exitOpen or len < stairsLen) then return stepTo(step) end
+    end
+  end
   if wantLeave and known then
     if onStairs and exitOpen then return { type = "interact" } end
     if stairsStep then return stepTo(stairsStep) end

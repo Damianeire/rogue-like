@@ -15,6 +15,7 @@ local Skip = require("src.core.skip")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
+local Traps = require("src.core.traps")
 
 local T = Map.T
 local R = {}
@@ -319,6 +320,11 @@ function R.update(dt, game)
         local sd = Status.defs[d.id]
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = sd.short .. "!", c = sd.colour,
           t = d.hero and 0 or -throwDelay, life = 1.1 }
+      elseif ev.name == "trap" and not d.jumped then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = "TRAP!", c = "R", t = 0, life = 1.2 }
+        if d.id == "spikes" then shake(6, 0.2) end
+      elseif ev.name == "trap_spotted" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.3, text = "SPOTTED", c = "y", t = 0, life = 1.2 }
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
@@ -557,6 +563,14 @@ function R.drawWorld(game)
           love.graphics.rectangle("fill", (x - 1) * TS, (y - 1) * TS, TS, TS)
         end
       end
+    end
+  end
+
+  -- traps you've found stay marked, like the walls (dim when out of view)
+  for _, t in ipairs(game.traps or {}) do
+    if t.found and t.x >= x0 and t.x <= x1 and t.y >= y0 and t.y <= y1 and map:isSeen(t.x, t.y) then
+      if map:isVisible(t.x, t.y) then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+      sprite(Traps.defs[t.id].sprite, (t.x - 1) * TS, (t.y - 1) * TS)
     end
   end
 
@@ -1542,14 +1556,14 @@ function R.drawHelp(labels)
     { labels.l1, "Examine what you can see: threat, health, habits" },
     { labels.start .. " / " .. labels.select, "Pause menu / Message log" },
     "",
-    "Find the stairs on each floor before your torch burns out.",
-    "When it does, extra monsters come crawling out of the dark.",
+    "Find the stairs before your torch burns out, or monsters crawl out of the dark.",
     "Every third floor a boss guards the stairs. The bars lift when it falls.",
     "Daring deeds grow your renown. Feats earn treasure chests.",
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
     "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
     "Stings poison, flames burn, heavy blows stun. A Healing Potion cures poison.",
+    "Traps hide from floor 2. Stand beside one and you may spot it.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
@@ -1698,6 +1712,7 @@ function R.drawExamine(game, target, labels, count)
   -- the body: { text, colour, font, gap above } rows, measured before the panel is drawn
   local w = 470
   local rows = {}
+  if target.kind == "trap" then e = Traps.defs[e.id] end
   local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
   local lvl
   if target.kind == "monster" then
@@ -1710,6 +1725,8 @@ function R.drawExamine(game, target, labels, count)
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
     add(e.def.desc or "", "C", nil, 10)
+  elseif target.kind == "trap" then
+    add(e.desc, "w")
   elseif target.kind == "merchant" then
     add("Walk into her to see her wares. She takes renown, not coin.", "w")
     add("She has been down here longer than the stairs. Nobody asks how.", "C", nil, 10)
@@ -1747,8 +1764,9 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
-    love.graphics.setColor(col(target.kind == "merchant" and "m" or "G"))
-    love.graphics.printf(target.kind == "merchant" and "Pedlar" or "Item", x + 96, y + 56, w - 112, "left")
+    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "trap" and "Trap") or "Item"
+    love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R") or "G"))
+    love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
   end
 
   local ly = y + headH
@@ -1931,8 +1949,14 @@ function R.drawMapScreen(game)
   for _, it in ipairs(info.items) do
     sprite(it.sprite, x + (it.x - 1) * s + off, y + (it.y - 1) * s + off, spr)
   end
-  -- monsters only while they are actually in view
+  -- traps you've found
   local map = game.map
+  for _, t in ipairs(game.traps or {}) do
+    if t.found and map:isSeen(t.x, t.y) then
+      sprite(Traps.defs[t.id].sprite, x + (t.x - 1) * s + off, y + (t.y - 1) * s + off, spr)
+    end
+  end
+  -- monsters only while they are actually in view
   for _, m in ipairs(game.monsters) do
     if map:isVisible(m.x, m.y) then
       love.graphics.setColor(col("r"))

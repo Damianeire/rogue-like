@@ -220,6 +220,20 @@ Synth.sounds = {
     { wave = "sine", f = note(20), dur = 0.35, vol = 0.14, at = 0, decay = 2.5 },
     { wave = "square", f = 140, to = 70, dur = 0.08, vol = 0.22, duty = 0.5, at = 0, decay = 3 },
   },
+  -- traps: a spring and a clank of spikes; an alarm bell tolling; a little "aha" on spotting one
+  clank = {
+    { wave = "square", f = 900, to = 300, dur = 0.05, vol = 0.25, duty = 0.2, decay = 4 },
+    { wave = "noise", f = 6000, to = 1500, dur = 0.12, vol = 0.35, at = 0.04, decay = 3 },
+  },
+  bell = {
+    { wave = "sine", f = note(-5), dur = 0.9, vol = 0.35, decay = 1.2 },
+    { wave = "sine", f = note(7), dur = 0.9, vol = 0.15, at = 0, decay = 1.6 },
+    { wave = "sine", f = note(-5), dur = 0.9, vol = 0.25, at = 0.5, decay = 1.2 },
+  },
+  spot = {
+    { wave = "square", f = note(12), dur = 0.05, vol = 0.15, duty = 0.25, decay = 3 },
+    { wave = "square", f = note(19), dur = 0.08, vol = 0.15, duty = 0.25, at = 0.06, decay = 3 },
+  },
   boss = {
     { wave = "saw", f = note(-33), dur = 0.6, vol = 0.30, decay = 1.5 },
     { wave = "saw", f = note(-27), dur = 0.6, vol = 0.22, at = 0, decay = 1.5 },

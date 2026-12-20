@@ -13,6 +13,7 @@ local Blessings = require("src.core.blessings")
 local Omens = require("src.core.omens")
 local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
+local Traps = require("src.core.traps")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -33,6 +34,7 @@ Game.EXTRA_GEAR = 0.6    -- chance of one extra piece of gear on each floor
 Game.MAX_EVENTS = 200
 Game.Items = Items
 Game.Status = Status
+Game.Traps = Traps
 
 function Game.new(seed)
   local self = setmetatable({}, Game)
@@ -100,7 +102,10 @@ function Game.deserialize(str)
   if getmetatable(g) ~= Game or type(g.player) ~= "table" or getmetatable(g.map) ~= Map then
     return nil, "not a saved game"
   end
+  local hadTraps = g.traps ~= nil
   fillMissing(g, Game.new(g.seed or 1), 1)
+  -- a save from before traps: this floor has none (a fresh game's would be in the wrong places)
+  if not hadTraps then g.traps = {} end
   -- before v0.25 a stun was a plain counter on the hero
   local p = g.player
   if type(p.stunned) == "number" then
@@ -417,6 +422,13 @@ function Game:newFloor(depth)
     return not self:hasItemAt(x, y) and not self:monsterAt(x, y) and not (mc and mc.x == x and mc.y == y)
   end)
   if stack then self:placeItem(stack, stack.x, stack.y) end
+
+  -- hidden traps, away from where you arrive (their own dice too: see src/core/traps.lua)
+  self.traps = Traps.place(self.seed, depth, far, function(x, y)
+    local mc = self.merchant
+    return map:get(x, y) == T.FLOOR and not self:hasItemAt(x, y) and not self:monsterAt(x, y)
+      and not (mc and mc.x == x and mc.y == y)
+  end, self.boss ~= nil)
 
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0)
   self.overtime = false
@@ -749,7 +761,8 @@ function Game:playerAction(action)
       p.x, p.y = nx, ny
       acted = true
       if self.map:openDoor(nx, ny) then self:emit("door_open", { x = nx, y = ny }) end
-      self:onPlayerEnter()
+      -- (through a trapdoor: the turn ends on the floor below)
+      if self:onPlayerEnter() == "fell" then return true end
     end
   elseif action.type == "wait" then
     acted = true
@@ -761,6 +774,13 @@ function Game:playerAction(action)
         return false
       end
       self:descend()
+      return true
+    end
+    local t = self:trapAt(p.x, p.y)
+    if t and t.found and t.id == "trapdoor" then
+      self:message("You lower yourself through the trapdoor and let go.", "info")
+      self:emit("trap", { id = "trapdoor", x = p.x, y = p.y, jumped = true })
+      self:descend(true)
       return true
     end
     self:message("Nothing here but dust and broken dreams.", "info")
@@ -802,6 +822,11 @@ function Game:onPlayerEnter()
     else
       self:message("Stairs down. Press A to descend.", "info")
     end
+  end
+  local t = self:trapAt(p.x, p.y)
+  if t then
+    if not t.found then return self:springTrap(t) end
+    if t.id == "trapdoor" then self:message("A trapdoor. Press A to jump down it.", "info") end
   end
 end
 
@@ -1094,17 +1119,20 @@ function Game:openBox(tier)
   self:emit("box_open", { tier = tier, items = got })
 end
 
-function Game:descend()
+-- dropped: through a trapdoor rather than down the stairs (you land somewhere else entirely)
+function Game:descend(dropped)
   local data = {
     turnsOnFloor = self.turn - self.stats.floorStartTurn,
     floorKills = self.stats.floorKills,
     depth = self.depth,
+    dropped = dropped,
   }
-  self:message("You descend to Floor " .. (self.depth + 1) .. ".", "info")
+  self:message((dropped and "You drop to Floor " or "You descend to Floor ") .. (self.depth + 1) .. ".", "info")
   self:emit("descend", data)
   self.turn = self.turn + 1
   if self.omen then self:endOmen(true) end
   self:newFloor(self.depth + 1)
+  if dropped then self:teleportPlayer() end
   if Blessings.FLOORS[self.depth] then self:offerShrine() end
 end
 
@@ -1130,6 +1158,7 @@ function Game:endPlayerTurn()
     self:tickStatuses(p)
     if self.dead then return end
   end
+  self:searchTraps()
 
   self.playerDist = self.map:distances(p.x, p.y, 30)
   local list = {}
@@ -1552,6 +1581,72 @@ function Game:bossShout(m)
   self:message(("The %s wails. Your skull rings. You're stunned!"):format(m.name), "bad")
   self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
   return true
+end
+
+---------------------------------------------------------------------------
+-- traps (placement and kinds: src/core/traps.lua)
+---------------------------------------------------------------------------
+
+function Game:trapAt(x, y)
+  for _, t in ipairs(self.traps or {}) do
+    if t.x == x and t.y == y then return t end
+  end
+  return nil
+end
+
+-- Each turn, a chance of noticing each hidden trap next to the hero.
+function Game:searchTraps()
+  local p = self.player
+  for _, t in ipairs(self.traps or {}) do
+    if not t.found and math.abs(t.x - p.x) <= 1 and math.abs(t.y - p.y) <= 1
+        and not (t.x == p.x and t.y == p.y) and self.rng:chance(Traps.SPOT_CHANCE) then
+      t.found = true
+      local d = Traps.defs[t.id]
+      self:message(("You spot a %s. You'll step round it."):format(d.name:lower()), "good")
+      if t.id == "trapdoor" then self:message("Or jump down it: stand on it and press A.", "info") end
+      self.stats.trapsFound = (self.stats.trapsFound or 0) + 1
+      self:emit("trap_spotted", { id = t.id, x = t.x, y = t.y })
+    end
+  end
+end
+
+-- The hero has stepped on hidden trap t. Returns "fell" if it dropped them a floor.
+function Game:springTrap(t)
+  local p = self.player
+  t.found = true
+  self.stats.trapsSprung = (self.stats.trapsSprung or 0) + 1
+  self:emit("trap", { id = t.id, x = t.x, y = t.y })
+  if t.id == "spikes" then
+    local dmg = Traps.spikeDamage(self.rng, self.depth)
+    p.hp = p.hp - dmg
+    self.stats.damageTaken = self.stats.damageTaken + dmg
+    self.stats.cleanKills = 0
+    self:message(("Click. Spikes shoot up through your boots! -%d HP."):format(dmg), "bad")
+    self:emit("damage", { x = p.x, y = p.y, amount = dmg, byPlayer = false, trap = true })
+    if p.hp <= 0 then self:die({ name = "Spike Plate" }) end
+  elseif t.id == "alarm" then
+    -- spent once it rings
+    for i, o in ipairs(self.traps) do
+      if o == t then table.remove(self.traps, i) break end
+    end
+    local woke = 0
+    for _, m in ipairs(self.monsters) do
+      if not m.boss and not m.loot then
+        if not m.awake then woke = woke + 1 end
+        m.awake, m.lost = true, 0
+      end
+    end
+    self:message("A rune flares under your foot and a bell tolls. Everything on this floor is awake now.", "bad")
+    self.stats.alarmsRung = (self.stats.alarmsRung or 0) + 1
+  elseif t.id == "trapdoor" then
+    local dmg = self.rng:int(2, 4)
+    p.hp = math.max(1, p.hp - dmg)
+    self.stats.damageTaken = self.stats.damageTaken + dmg
+    self:message(("The floor gives way! You fall, and land hard. -%d HP."):format(dmg), "bad")
+    self:descend(true)
+    return "fell"
+  end
+  return nil
 end
 
 ---------------------------------------------------------------------------
