@@ -7,7 +7,7 @@ Host.NAME = "Pell"
 
 Host.lines = {
   intro = {
-    "I'm Pell, your bard. You go down, I write it up. You were a travelling bass player until the tavern floor gave way.",
+    "I'm Pell, your bard. You go down, I write it up. You were having a quiet pint until the tavern floor gave way.",
   },
   floor_start = {
     "Floor {depth}. The air smells of mildew and poor decisions.",
@@ -27,7 +27,7 @@ Host.lines = {
     "Floor {depth}. A fine place for a heroic deed. Or a sit down.",
     "Floor {depth}. Still alive. The tavern is paying out with very bad grace.",
     "Floor {depth}. Quiet, isn't it? I hate it when it's quiet.",
-    "Floor {depth}. Somewhere a bass player's ghost is tuning up. Not yours. Yet.",
+    "Floor {depth}. Somewhere an old adventurer's ghost is sharpening a sword. Not yours. Yet.",
   },
   kill = {
     "Down goes the {monster}. That's a couplet at least.",
@@ -54,8 +54,8 @@ Host.lines = {
     "Oh, that's going on the tapestry.",
     "Critical! The ballad just gained a chorus.",
     "Now THAT rhymes with victory. Nearly.",
-    "Oof. That one had some bottom end to it.",
-    "Right on the beat. Your old band would be proud.",
+    "Oof. That one had some weight behind it.",
+    "Right on the mark. The old sword-masters would weep.",
     "Crushing! I'm adding a key change.",
     "A blow for the ages. The ages may not want it.",
     "That's a hit. I mean the ballad, mostly.",
@@ -85,7 +85,7 @@ Host.lines = {
     "Stronger again. I'll have to stop calling you 'the lad'.",
     "Another level. The monsters will be informed.",
     "You've improved. Annoyingly, so have they.",
-    "Level up! Somewhere, your old bandleader feels a chill.",
+    "Level up! Somewhere, your old weapons master feels a chill.",
     "Look at you. Practically competent.",
   },
   box_open = {

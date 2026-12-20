@@ -7,8 +7,9 @@ self-contained app for the SD card's `Apps` folder with a bundled **LOVE 11.5** 
 Theme (since v0.5.0): classic fantasy dungeon delve with dry wit. A sardonic bard, Pell,
 follows the hero down and narrates (lines in `host.lua`); Renown (internally `viewers`) grows
 with daring deeds; Feats (internally achievements) reward Wooden/Iron/Gilded chests; the floor
-timer is the hero's torch (DARKNESS when it runs out). The hero was a travelling bass player
-until the tavern floor gave way. The game-show theme is retired: don't bring it back.
+timer is the hero's torch (DARKNESS when it runs out). The hero was having a quiet pint
+until the tavern floor gave way. Keep it pure classic fantasy: no bass players, bands, steampunk
+or other modern-world references (the owner asked for this on 20 Dec). The game-show theme is retired: don't bring it back.
 File and folder names (DungeonPrimetime-TrimUI.zip, `Apps/DungeonPrimetime`, the save
 identity `dungeonprimetime`) keep the old name on purpose so installs update in place.
 

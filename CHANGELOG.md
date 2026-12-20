@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.27.1 (2026-12-20)
+- Pure fantasy now: the hero is no longer a bass player. You were having a quiet pint when the
+  tavern floor gave way. Pell's lines and the knack cards no longer mention bands or basses.
+- Try it: start a new descent and read Pell's first line.
+Sim: unchanged (text only).
+
 ## v0.27.0 (2026-12-20)
 - Every level up now offers three knacks to choose from: more Attack, Defence, Evasion, Accuracy,
   Crit or Max HP, healing on kills, stronger potions, a longer torch, better knife throws, or
