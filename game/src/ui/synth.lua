@@ -173,7 +173,7 @@ Synth.sounds = {
     { wave = "square", f = note(14), dur = 0.40, vol = 0.14, duty = 0.5, at = 0.27, decay = 2 },
     { wave = "triangle", f = note(-14), dur = 0.67, vol = 0.32, at = 0, decay = 1.5 },
   },
-  -- a sad descending line on the bass (the hero was a bass player, after all)
+  -- a sad descending line, low down
   death = {
     { wave = "triangle", f = note(-17), dur = 0.28, vol = 0.55, decay = 1 },
     { wave = "triangle", f = note(-18), dur = 0.28, vol = 0.55, decay = 1 },
