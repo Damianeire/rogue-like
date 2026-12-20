@@ -40,7 +40,7 @@ Game.Traps = Traps
 Game.Perks = Perks
 Game.Backgrounds = Backgrounds
 
--- background: a hero background id (src/core/backgrounds.lua); the Bass Player if left out.
+-- background: a hero background id (src/core/backgrounds.lua); the Duellist if left out.
 function Game.new(seed, background)
   local self = setmetatable({}, Game)
   self.seed = math.floor(tonumber(seed) or os.time())
@@ -1812,7 +1812,7 @@ function Game:attack(a, d)
 
   if not rng:chance(hitChance) then
     if byPlayer then
-      p.groove = 0      -- (a miss is off the beat)
+      p.groove = 0      -- (a miss breaks the rhythm)
       self:message("You miss the " .. d.name .. ".", "info")
     else
       self:message("The " .. a.name .. " misses you.", "info")
@@ -1824,7 +1824,7 @@ function Game:attack(a, d)
   local lo, hi = self:damageRange(a)
   local dmg = rng:int(lo, hi)
   local crit = rng:chance(self:stat("crit", a) / 100)
-  -- the Bass Player's groove: every Nth hit in a row lands on the beat
+  -- the Duellist's rhythm: every Nth hit in a row finds an opening
   local beat = false
   local groove = byPlayer and self:bgMod("groove") or 0
   if groove > 0 then
@@ -1869,7 +1869,7 @@ function Game:attack(a, d)
     if af and not a.ranging and rng:chance(af.chance) then self:inflict(p, af.id, af.turns, af.dmg, a.name) end
   else
     -- a crushing blow from a blunt weapon leaves it reeling
-    -- (a crit that only came from the groove doesn't: the beat is for damage)
+    -- (a crit that only came from the rhythm doesn't: the opening is for damage)
     if crit and not beat and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
     if d.def.splits then self:split(d) end
   end

@@ -13,7 +13,7 @@
 -- --omens gutter,feast   only those omens (or "none")
 -- --merchant 0.5        chance of Mother Gannet turning up on a floor (0: never)
 -- --nothrow             the clever bot never throws knives or flasks (measuring what they are worth)
--- --background sellsword  the hero background every run starts with (default: the Bass Player)
+-- --background sellsword  the hero background every run starts with (default: the Duellist)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).

@@ -60,7 +60,7 @@ function t.save_keeps_shared_references_and_definitions()
   assert(hm.def == Entities.byId.goblin, "monster definitions are shared, not copied")
   assert(h.boss.def == Entities.bossById.goblin_warlord)
   assert(h.player.inventory[1].def == Items.defs.potion and h.player.inventory[1].count == 4)
-  assert(h.player.weapon.def == Items.defs.bass_neck)
+  assert(h.player.weapon.def == Items.defs.cudgel)
   assert(h.stairsSealed == true)
   -- the dice carry on from the same place
   assert(h.rng:next() == g.rng:next() and h.flavor:next() == g.flavor:next())

@@ -1223,26 +1223,7 @@ D.trapdoor = {
   "................",
 }
 
--- the hero's backgrounds: what's left of a double bass (neck, scroll and pegs, splintered at the
--- body end) and a lamplighter's lantern
-D.bass_neck = {
-  "...........kkk..",
-  "..........kNNNk.",
-  ".........kNnkNk.",
-  "........kykNNNk.",
-  ".......kyykNk...",
-  "......kNnkkyk...",
-  ".....kNnkkyyk...",
-  "....kNnkk.kk....",
-  "...kNnkk........",
-  "..kNnkk.........",
-  ".kNnkk..........",
-  "kNnkk...........",
-  "kNkNk...........",
-  "kNkNk...........",
-  ".k.k............",
-  "................",
-}
+-- a lamplighter's lantern, for the hero backgrounds
 D.lantern = {
   "......kkkk......",
   ".....kk..kk.....",
@@ -1261,23 +1242,23 @@ D.lantern = {
   "................",
   "................",
 }
--- a quaver, for the Bass Player's groove on the HUD
-D.note = {
+-- a crossed pair of blades, for the Duellist's rhythm on the HUD
+D.pip = {
   "................",
-  ".........kk.....",
-  ".........kwkk...",
-  ".........kwwwk..",
-  ".........kwkwwk.",
-  ".........kwk.kwk",
-  ".........kwk..kk",
-  ".........kwk....",
-  ".........kwk....",
-  "....kkkk.kwk....",
-  "...kwwwwkkwk....",
-  "..kwwwwwwwwk....",
-  "..kwwwwwwwwk....",
-  "...kwwwwwwk.....",
-  "....kkkkkk......",
+  ".kk..........kk.",
+  ".kwk........kwk.",
+  "..kwk......kwk..",
+  "...kwk....kwk...",
+  "....kwk..kwk....",
+  ".....kwkkwk.....",
+  "......kwwk......",
+  "......kwwk......",
+  ".....kwkkwk.....",
+  "....kkk..kkk....",
+  "...kyk....kyk...",
+  "..kyk......kyk..",
+  ".kkk........kkk.",
+  ".kk..........kk.",
   "................",
 }
 

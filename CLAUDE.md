@@ -47,7 +47,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      status (poisoned / on fire / stunned bookkeeping), throwing (knives, flasks),
                      traps (spike plates, alarm runes, trapdoors: kinds and placement),
                      perks (level-up knacks: one of three every level),
-                     backgrounds (Sellsword / Bass Player / Lamplighter, picked at a new descent),
+                     backgrounds (Sellsword / Duellist / Lamplighter, picked at a new descent),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
@@ -146,9 +146,9 @@ meaning reaching floor 10:
 - **Dumb bot** (charges everything, never retreats, barely uses items): reaches floor 10 in
   **under 10%** of runs.
 
-The bots play the default background (the Bass Player). Since v0.28 there are three; check the
+The bots play the default background (the Duellist). Since v0.28 there are three; check the
 other two with `--background sellsword` / `--background lamplighter` (300+ seeds each) whenever
-hero power changes: each should land within a few points of the Bass Player.
+hero power changes: each should land within a few points of the Duellist.
 
 Difficulty comes from the monsters (numbers, stats, behaviour, bosses). Do not make the game
 harder by cutting healing: tonic frequency and strength, natural regen and the floor timer

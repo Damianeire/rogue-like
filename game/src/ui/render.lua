@@ -325,7 +325,7 @@ function R.update(dt, game)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = "TRAP!", c = "R", t = 0, life = 1.2 }
         if d.id == "spikes" then shake(6, 0.2) end
       elseif ev.name == "beat" then
-        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "ON THE BEAT!", c = "y", t = 0, life = 1.0 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.3, text = "SPOTTED", c = "y", t = 0, life = 1.2 }
       elseif ev.name == "level_up" then
@@ -702,7 +702,7 @@ function R.drawHUD(game)
   love.graphics.print("LV " .. p.level, 274, 12)
   bar(340, 18, 110, 12, p.xp / p.xpNext, "c", "K")
 
-  -- the Bass Player's groove: a note lights for each hit in a row; the last one is on the beat
+  -- the Duellist's rhythm: a pip lights for each hit in a row; the last one finds the opening
   local groove = game:bgMod("groove")
   if groove > 0 then
     local n = p.groove or 0
@@ -710,7 +710,7 @@ function R.drawHUD(game)
       if k <= n then love.graphics.setColor(1, 1, 1)
       elseif k == groove then love.graphics.setColor(col("y", 0.45))
       else love.graphics.setColor(col("g", 0.6)) end
-      sprite("note", 456 + (k - 1) * 22, 10, 1.5)
+      sprite("pip", 456 + (k - 1) * 22, 10, 1.5)
     end
   end
 

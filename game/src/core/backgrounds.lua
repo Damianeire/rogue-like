@@ -6,15 +6,15 @@
 --   stats    changes to the hero's base stats (attack, defence, accuracy, evasion, crit, maxHp)
 --   weapon   the starting weapon's item id
 --   kit      starting pack: list of { id, count }
---   groove   every Nth melee hit in a row lands on the beat: a sure crit (a miss breaks the run)
+--   groove   every Nth melee hit in a row finds an opening: a sure crit (a miss breaks the run)
 --   torch    extra torch turns on every floor
 --   sight    extra tiles of sight
 -- Each has a strength and a weakness, so none is simply best (see the sim's --background).
 
 local Backgrounds = {}
 
-Backgrounds.ORDER = { "sellsword", "bass", "lamplighter" }
-Backgrounds.DEFAULT = "bass"     -- the hero of the story, and the one the benchmark bots play
+Backgrounds.ORDER = { "sellsword", "duellist", "lamplighter" }
+Backgrounds.DEFAULT = "duellist" -- the one the benchmark bots play
 
 Backgrounds.defs = {
   sellsword = {
@@ -26,13 +26,14 @@ Backgrounds.defs = {
     weapon = "short_sword", kit = {},
     intro = "I'm Pell, your bard. You're a sellsword, I'm told. The tavern floor gave way under you all the same.",
   },
-  bass = {
-    name = "Bass Player", sprite = "bass_neck",
-    tagline = "The tavern band's bassist, until the floor gave way.",
-    good = { "Every 4th hit in a row lands on the beat: a sure crit", "Starts with what's left of the bass" },
-    bad = { "A miss puts you off the beat" },
+  duellist = {
+    name = "Duellist", sprite = "dagger",
+    tagline = "Fought for honour. Left the rapier upstairs.",
+    good = { "Every 4th hit in a row finds an opening: a sure crit", "Starts with two throwing knives" },
+    bad = { "A miss breaks your rhythm", "Starts with a borrowed cudgel" },
     stats = {},
-    weapon = "bass_neck", kit = { { "throwing_knife", 2 } }, groove = 4,
+    weapon = "cudgel", kit = { { "throwing_knife", 2 } }, groove = 4,
+    intro = "I'm Pell, your bard. A duellist, down a hole, with a borrowed cudgel. The ballad writes itself.",
   },
   lamplighter = {
     name = "Lamplighter", sprite = "lantern",

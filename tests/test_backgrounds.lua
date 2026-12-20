@@ -34,13 +34,13 @@ function t.every_background_is_complete()
   assert(Backgrounds.defs[Backgrounds.DEFAULT], "the default exists")
 end
 
-function t.the_default_is_the_bass_player()
+function t.the_default_is_the_duellist()
   local g = Game.new(1)
-  eq(g.background, "bass")
-  eq(g.player.weapon.id, "bass_neck")
+  eq(g.background, "duellist")
+  eq(g.player.weapon.id, "cudgel")
   eq(count(g, "throwing_knife"), 2)
   eq(g.player.maxHp, 20)
-  eq(Game.new(1, "no such thing").background, "bass", "an unknown id falls back")
+  eq(Game.new(1, "no such thing").background, "duellist", "an unknown id falls back")
 end
 
 function t.sellsword_is_tougher_and_carries_no_knives()
@@ -79,8 +79,8 @@ local function duel(background)
   return g, m
 end
 
-function t.the_fourth_hit_in_a_row_is_on_the_beat()
-  local g, m = duel("bass")
+function t.the_fourth_hit_in_a_row_finds_an_opening()
+  local g, m = duel("duellist")
   g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
   local beats = 0
   for k = 1, 8 do
@@ -90,7 +90,7 @@ function t.the_fourth_hit_in_a_row_is_on_the_beat()
     if k == 4 then eq(beats, 1, "on the 4th") end
   end
   eq(beats, 2, "and the 8th")
-  -- a miss puts you off the beat
+  -- a miss breaks the rhythm
   g.player.groove = 3
   g.player.buffs.test = { stat = "accuracy", amount = -50, turns = 99 }
   g:attack(g.player, m)
@@ -98,18 +98,18 @@ function t.the_fourth_hit_in_a_row_is_on_the_beat()
 end
 
 function t.the_beat_hits_hard_but_never_stuns()
-  local g, m = duel("bass")
+  local g, m = duel("duellist")
   g.player.weapon = Items.create("flanged_mace")
   g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
   for _ = 1, 4 do g:attack(g.player, m) end
-  eq(require("src.core.status").has(m, "stun"), false, "a crit from the groove alone doesn't stun")
+  eq(require("src.core.status").has(m, "stun"), false, "a crit from the rhythm alone doesn't stun")
 end
 
 function t.no_groove_for_the_others()
   local g, m = duel("sellsword")
   g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
   for _ = 1, 8 do g:attack(g.player, m) end
-  for _, ev in ipairs(g.events) do assert(ev.name ~= "beat", "only the bassist keeps time") end
+  for _, ev in ipairs(g.events) do assert(ev.name ~= "beat", "only the duellist keeps the rhythm") end
 end
 
 function t.the_background_survives_a_save_and_a_skip()

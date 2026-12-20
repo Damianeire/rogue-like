@@ -97,7 +97,7 @@ function t.new_game_is_sane()
   assert(g.map:isWalkable(g.player.x, g.player.y), "player on floor")
   assert(#g.monsters > 0, "has monsters")
   assert(#g.items > 0, "has items")
-  assert(g.player.weapon and g.player.weapon.id == "bass_neck", "starts with the bass neck")
+  assert(g.player.weapon and g.player.weapon.id == "cudgel", "starts with the cudgel")
   assert(#g.log > 0 and g.log[1].kind == "host", "host intro line")
 end
 
@@ -157,7 +157,7 @@ function t.equip_swaps_weapon()
   g:addToInventory(Items.create("battle_axe"))
   assert(g:playerAction({ type = "use", index = 1 }))
   eq(p.weapon.id, "battle_axe")
-  eq(p.inventory[1].id, "bass_neck")
+  eq(p.inventory[1].id, "cudgel")
   eq(#p.inventory, 1)
 end
 
@@ -300,7 +300,7 @@ function t.equipping_from_a_stack_takes_one()
   assert(g:playerAction({ type = "use", index = 1 }))
   eq(p.weapon.id, "short_sword")
   eq(p.inventory[1].id, "short_sword"); eq(p.inventory[1].count, 1)
-  eq(p.inventory[2].id, "bass_neck")
+  eq(p.inventory[2].id, "cudgel")
 end
 
 function t.inventory_scroll_keeps_selection_visible()

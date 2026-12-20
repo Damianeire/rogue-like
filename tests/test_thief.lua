@@ -65,7 +65,7 @@ function t.worn_gear_is_safe_and_an_empty_pack_has_nothing_to_take()
   sureHit(m)
   g:attack(m, g.player)
   eq(m.loot, nil, "nothing to steal")
-  assert(g.player.weapon, "still holding the bass neck")
+  assert(g.player.weapon, "still holding the cudgel")
 end
 
 function t.a_thief_with_loot_runs_away()
