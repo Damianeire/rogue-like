@@ -338,6 +338,21 @@ Do these first, in this order, before Phase 1.
   crit chance, heal on kill).
 - [ ] **Hero backgrounds.** Pick at start: Sellsword (tough), Bass Player (rhythm-based crits),
   Lamplighter (longer torch). Different starting kit.
+  In progress on branch `wip/backgrounds` (20 Dec): `src/core/backgrounds.lua`, `Game.new(seed,
+  background)`, a picker after "New descent" / "delve again" (remembered in settings), the Bass
+  Neck and lantern sprites, a groove of notes on the HUD, Pell's intro per background, "Hero:
+  Level N <background>" on the end screen, sim `--background`, tests. The bots play the default,
+  the Bass Player. All that's left is balance. Clever bot, seeds 1-300, against 82% for v0.27's
+  plain hero (a control run of the branch with the plain hero matches main exactly):
+  Bass Player (a sure crit every 4th hit in a row; groove crits and the Bass Neck don't stun) 89%,
+  with every 5th hit 91% (so the groove is strong at any spacing); Sellsword (+5 Max HP, +1
+  Defence, Short Sword, no knives) 87%; Lamplighter (torch +100, sight +2, 2 flasks) 90%, with
+  sight +1 and 1 flask 87%. Monster knobs barely move the Bass Player (hpGrowth 0.16: 89% over
+  seeds 1-600; dmgEvery 2: 87%) but sink the Lamplighter (dmgEvery 2: 78%), so tune the
+  backgrounds, not the monsters. Next: a gentler groove (the beat adds half again rather than
+  doubling, or only hits on the same monster count), small nerfs to the other two, each aimed at
+  80 +/- 3 with the monsters as they are; then 600 seeds for the Bass Player and 300 each for the
+  others, and the dumb bot.
 - [ ] **Floor themes.** Every 5 floors the palette and wall/floor sprites change
   (crypt, fungal caverns, flooded halls).
 - [ ] **New monsters (batch 2).** Three more for floors 10 to 15.
