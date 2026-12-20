@@ -420,7 +420,11 @@ function Host.onEvent(game, name, data)
   end
   local lines = Host.lines[name]
   if not lines then return end
-  if name == "floor_start" and game.depth == 1 then lines = Host.lines.intro end
+  if name == "floor_start" and game.depth == 1 then
+    -- the first words depend on who fell (src/core/backgrounds.lua)
+    local bg = game.Backgrounds and game.Backgrounds.get(game.background)
+    lines = (bg and bg.intro) and { bg.intro } or Host.lines.intro
+  end
   -- killed by something that has killed you before: a rivalry
   if name == "death" and data and data.killer and game.nemeses and game.nemeses[data.killer.name] then
     lines = Host.lines.death_nemesis

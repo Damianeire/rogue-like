@@ -12,9 +12,9 @@ local Skip = {}
 Skip.MIN, Skip.MAX = 2, 20
 Skip.FLOOR_STEPS = 4000   -- a floor the bot hasn't finished in this many steps is skipped outright
 
-function Skip.new(seed, target)
+function Skip.new(seed, target, background)
   target = math.max(Skip.MIN, math.min(Skip.MAX, math.floor(target)))
-  local g = Game.new(seed)
+  local g = Game.new(seed, background)
   g.ward = true
   g.testRun = target
   return { game = g, target = target, steps = 0, floorSteps = 0, floor = g.depth, done = false }

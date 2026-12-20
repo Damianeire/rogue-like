@@ -324,6 +324,8 @@ function R.update(dt, game)
       elseif ev.name == "trap" and not d.jumped then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = "TRAP!", c = "R", t = 0, life = 1.2 }
         if d.id == "spikes" then shake(6, 0.2) end
+      elseif ev.name == "beat" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "ON THE BEAT!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.3, text = "SPOTTED", c = "y", t = 0, life = 1.2 }
       elseif ev.name == "level_up" then
@@ -699,6 +701,18 @@ function R.drawHUD(game)
   love.graphics.setColor(col("G"))
   love.graphics.print("LV " .. p.level, 274, 12)
   bar(340, 18, 110, 12, p.xp / p.xpNext, "c", "K")
+
+  -- the Bass Player's groove: a note lights for each hit in a row; the last one is on the beat
+  local groove = game:bgMod("groove")
+  if groove > 0 then
+    local n = p.groove or 0
+    for k = 1, groove do
+      if k <= n then love.graphics.setColor(1, 1, 1)
+      elseif k == groove then love.graphics.setColor(col("y", 0.45))
+      else love.graphics.setColor(col("g", 0.6)) end
+      sprite("note", 456 + (k - 1) * 22, 10, 1.5)
+    end
+  end
 
   -- floor
   shadowText("FLOOR " .. game.depth, R.font.med, 0, 7, R.W, "center", "w")
@@ -2092,6 +2106,50 @@ local function tiledBackdrop()
   end
 end
 
+-- New descent: who fell through the floor. Three cards; sel 1-3.
+function R.drawOrigins(sel, labels)
+  local Backgrounds = Game.Backgrounds
+  love.graphics.setColor(1, 1, 1)
+  tiledBackdrop()
+  love.graphics.setColor(0, 0, 0, 0.72)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  shadowText("WHO FELL THROUGH THE FLOOR?", R.font.big, 0, 40, R.W, "center", "y")
+  shadowText("Pell needs to know how to start the ballad.", R.font.body, 0, 100, R.W, "center", "G")
+  local n = #Backgrounds.ORDER
+  local cw, ch, gap = 380, 390, 22
+  local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
+  local y = 156
+  for i, id in ipairs(Backgrounds.ORDER) do
+    local d = Backgrounds.defs[id]
+    local x = x0 + (i - 1) * (cw + gap)
+    local on = (sel == i)
+    panel(x, y, cw, ch, on and "y" or "K")
+    if on then
+      love.graphics.setColor(col("y", 0.08))
+      love.graphics.rectangle("fill", x + 3, y + 3, cw - 6, ch - 6)
+    end
+    love.graphics.setColor(1, 1, 1)
+    sprite(d.sprite, x + cw / 2 - 32, y + 18, 4)
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(on and { 1, 1, 1 } or { col("w", 0.85) })
+    love.graphics.printf(d.name, x + 12, y + 92, cw - 24, "center")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("C"))
+    love.graphics.printf(d.tagline, x + 20, y + 132, cw - 40, "center")
+    local ly = y + 200
+    for _, list in ipairs({ { d.good, "l" }, { d.bad, "R" } }) do
+      for _, line in ipairs(list[1] or {}) do
+        love.graphics.setColor(col(list[2]))
+        local _, wrapped = R.font.body:getWrap(line, cw - 40)
+        love.graphics.printf(line, x + 20, ly, cw - 40, "center")
+        ly = ly + #wrapped * R.font.body:getHeight() + 10
+      end
+    end
+  end
+  shadowText(labels.move .. ": choose      " .. labels.a .. ": descend      " .. labels.b .. ": back",
+    R.font.body, 0, y + ch + 28, R.W, "center", "y")
+end
+
 -- menu: nil for the plain "press A" title, or { options = {labels}, sel = n, confirm = bool }
 -- when there is a saved run to continue.
 function R.drawTitle(labels, version, menu)
@@ -2166,7 +2224,7 @@ function R.drawGameOver(game, labels, legendRank)
   local lines = {
     { "Killed by", game.deathCause or "?" },
     { "Floor reached", tostring(game.depth) },
-    { "Level", tostring(game.player.level) },
+    { "Hero", ("Level %d %s"):format(game.player.level, Game.Backgrounds.get(game.background).name) },
     { "Kills", tostring(s.kills) },
     { "Peak renown", R.formatViewers(game.peakViewers) },
     { "Feats", #game.achievements.order .. " / " .. #Achievements.defs },

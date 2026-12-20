@@ -1223,6 +1223,64 @@ D.trapdoor = {
   "................",
 }
 
+-- the hero's backgrounds: what's left of a double bass (neck, scroll and pegs, splintered at the
+-- body end) and a lamplighter's lantern
+D.bass_neck = {
+  "...........kkk..",
+  "..........kNNNk.",
+  ".........kNnkNk.",
+  "........kykNNNk.",
+  ".......kyykNk...",
+  "......kNnkkyk...",
+  ".....kNnkkyyk...",
+  "....kNnkk.kk....",
+  "...kNnkk........",
+  "..kNnkk.........",
+  ".kNnkk..........",
+  "kNnkk...........",
+  "kNkNk...........",
+  "kNkNk...........",
+  ".k.k............",
+  "................",
+}
+D.lantern = {
+  "......kkkk......",
+  ".....kk..kk.....",
+  "......kkkk......",
+  ".....kggggk.....",
+  "....kgkkkkgk....",
+  "....kgyyyRgk....",
+  "....kgywyRgk....",
+  "....kgywyRgk....",
+  "....kgyyyRgk....",
+  "....kgkkkkgk....",
+  ".....kggggk.....",
+  "......kkkk......",
+  "................",
+  "................",
+  "................",
+  "................",
+}
+-- a quaver, for the Bass Player's groove on the HUD
+D.note = {
+  "................",
+  ".........kk.....",
+  ".........kwkk...",
+  ".........kwwwk..",
+  ".........kwkwwk.",
+  ".........kwk.kwk",
+  ".........kwk..kk",
+  ".........kwk....",
+  ".........kwk....",
+  "....kkkk.kwk....",
+  "...kwwwwkkwk....",
+  "..kwwwwwwwwk....",
+  "..kwwwwwwwwk....",
+  "...kwwwwwwk.....",
+  "....kkkkkk......",
+  "................",
+}
+
 -- Build a single texture atlas. Requires LOVE; not called by tests.
 function S.buildAtlas()
   local names = {}

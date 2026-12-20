@@ -44,6 +44,11 @@ Items.defs = {
     name = "Cudgel", sprite = "club", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {}, stuns = true,
     desc = "A stick with ambitions.", weight = 0, minDepth = 99,
   },
+  bass_neck = {
+    material = "soft",
+    name = "Bass Neck", sprite = "bass_neck", kind = "weapon", slot = "weapon", dmg = { 1, 4 }, stats = {},
+    desc = "All that's left of your double bass. Still holds a tune, and a grudge.", weight = 0, minDepth = 99,
+  },
   dagger = {
     name = "Dagger", sprite = "dagger", kind = "weapon", slot = "weapon", dmg = { 1, 4 },
     stats = { accuracy = 2, crit = 5 },

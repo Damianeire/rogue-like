@@ -59,6 +59,8 @@ local state = {
   aimLast = nil,      -- the monster last thrown at (aiming starts on it again if it's still there)
   shrineSel = 1,      -- shrine screen: 1-3 a blessing, 4 walk on by
   perkSel = 2,        -- level-up screen: 1-3 a perk (starts on the middle card)
+  originSel = 2,      -- background screen (new descent): 1-3, starts on the last one chosen
+  originBack = "title", -- where B on the background screen goes back to: "title" or "gameover"
   perkWait = 0,       -- seconds since a level up's offer appeared (the screen opens after a beat)
   chest = nil,        -- the chest reveal playing (src/ui/chestreveal.lua), mode "chest"
   chestReturn = "inventory",
@@ -99,10 +101,10 @@ local function startPlaying(g)
   Input.clear()
 end
 
-local function newGame(seed)
+local function newGame(seed, background)
   SaveFile.delete()
   state.saved = nil
-  local g = Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000)))
+  local g = Game.new(seed or (os.time() + math.floor(love.timer.getTime() * 1000)), background)
   g.nemeses = LegendFile.nemeses()   -- monsters that keep killing you: Pell remembers
   startPlaying(g)
 end
@@ -114,6 +116,24 @@ local function continueGame()
   startPlaying(g)
   FeatFile.bank(g)   -- a run saved before the gallery existed adds its feats now
   state.savedDepth = g.depth
+end
+
+-- Who falls through the floor this time: the background picker (src/core/backgrounds.lua).
+local function chosenBackground()
+  local id = Settings.values.background
+  return Game.Backgrounds.defs[id] and id or Game.Backgrounds.DEFAULT
+end
+
+local function openOrigins(back)
+  state.originBack = back
+  state.originSel = 2
+  for i, id in ipairs(Game.Backgrounds.ORDER) do
+    if id == chosenBackground() then state.originSel = i end
+  end
+  state.originOpened = love.timer.getTime()
+  state.mode = "origin"
+  Sfx.play("menu")
+  Input.cancelRepeat()
 end
 
 -- Saves the current run if there is a living one.
@@ -129,7 +149,7 @@ local function startSkip()
   SaveFile.delete()
   state.saved = nil
   local seed = opts.seed or (os.time() + math.floor(love.timer.getTime() * 1000))
-  state.skip = Skip.new(seed, Settings.values.skipFloor or 10)
+  state.skip = Skip.new(seed, Settings.values.skipFloor or 10, chosenBackground())
   state.mode = "skipping"
   Input.cancelRepeat()
 end
@@ -173,7 +193,7 @@ local function devContext()
   local c = { screen = state.mode, version = Game.VERSION }
   if state.mode == "title" or not g then return c end
   local p = g.player
-  c.floor, c.seed, c.turn = g.depth, g.seed, g.turn
+  c.floor, c.seed, c.turn, c.background = g.depth, g.seed, g.turn, g.background
   c.player = { x = p.x, y = p.y, hp = p.hp, maxHp = p.maxHp, level = p.level,
     weapon = p.weapon and p.weapon.name, armour = p.armor and p.armor.name }
   c.dead = g.dead or nil
@@ -250,6 +270,11 @@ function love.load(args)
       Bot.step(g)
     end
     state.saved = not g.dead and g or nil
+  elseif opts.mode == "origin" then
+    -- screenshot helper: the background picker (--sel N for the card)
+    state.mode = "origin"
+    state.originBack = "title"
+    state.originSel = opts.sel or 2
   elseif opts.mode == "skipping" then
     -- screenshot helper: the skip-ahead progress screen, --autoplay N bot turns in
     state.skip = Skip.new(opts.seed or 1, opts.floor or 10)
@@ -702,7 +727,7 @@ function handlers.title(b)
     -- starting afresh throws the saved run away, so ask once
     if b == "a" then
       state.titleConfirm = false
-      if state.titleAction == "skip" then startSkip() else newGame(opts.seed) end
+      if state.titleAction == "skip" then startSkip() else openOrigins("title") end
     elseif b == "b" then state.titleConfirm = false end
     return
   end
@@ -724,7 +749,7 @@ function handlers.title(b)
       Sfx.play("menu")
     elseif state.saved then state.titleConfirm, state.titleAction = true, id
     elseif id == "skip" then startSkip()
-    else newGame(opts.seed) end
+    else openOrigins("title") end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
 end
 
@@ -834,8 +859,30 @@ function handlers.pause(b)
   end
 end
 
+-- The background picker: left/right picks, A starts the descent, B goes back.
+function handlers.origin(b)
+  local n = #Game.Backgrounds.ORDER
+  local sel = state.originSel
+  if b == "left" then
+    state.originSel = sel > 1 and sel - 1 or n
+    Sfx.play("menu")
+  elseif b == "right" then
+    state.originSel = sel < n and sel + 1 or 1
+    Sfx.play("menu")
+  elseif b == "b" then
+    state.mode = state.originBack
+    Sfx.play("menu")
+  elseif b == "a" then
+    if love.timer.getTime() - (state.originOpened or 0) < 0.25 then return end
+    local id = Game.Backgrounds.ORDER[sel]
+    Settings.values.background = id
+    Settings.save()
+    newGame(opts.seed, id)
+  end
+end
+
 function handlers.gameover(b)
-  if b == "a" then newGame()
+  if b == "a" then openOrigins("gameover")
   elseif b == "b" then toTitle()
   elseif b == "x" or b == "start" then
     state.legendsReturn, state.mode = "gameover", "legends"
@@ -937,6 +984,8 @@ function love.draw()
     or (state.mode == "legends" and state.legendsReturn == "title")
   if state.mode == "skipping" and state.skip then
     Render.drawSkipping(state.skip, L)
+  elseif state.mode == "origin" and state.originBack == "title" then
+    Render.drawOrigins(state.originSel, L)
   elseif state.mode == "title" or overTitle then
     local labelsList = {}
     for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
@@ -958,6 +1007,7 @@ function love.draw()
     elseif state.mode == "aim" then Render.drawAim(g, state.aim, L)
     elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
     elseif state.mode == "perk" then Render.drawPerks(g, state.perkSel, L)
+    elseif state.mode == "origin" then Render.drawOrigins(state.originSel, L)
     elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then

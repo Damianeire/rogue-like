@@ -28,7 +28,7 @@ function t.a_fresh_hero_has_the_old_numbers()
   eq(g:stat("maxHp"), 20, "max HP")
   eq(g.player.maxHp, 20, "cached max HP")
   local lo, hi = g:damageRange(g.player)
-  eq(lo, 1, "cudgel low") ; eq(hi, 4, "cudgel high")
+  eq(lo, 1, "bass neck low") ; eq(hi, 4, "bass neck high")
 end
 
 function t.levels_add_five_hp_each_and_attack_comes_from_perks()
@@ -114,7 +114,7 @@ function t.preview_shows_the_change_without_making_it()
   local axe = Items.create("battle_axe")
   local now = g:statSheet()
   local after = g:previewEquip(axe)
-  eq(p.weapon.id, "cudgel", "still holding the cudgel")
+  eq(p.weapon.id, "bass_neck", "still holding the bass neck")
   eq(after.accuracy - now.accuracy, -1, "accuracy delta")
   eq(after.dmgLo, 4, "axe low") ; eq(after.dmgHi, 10, "axe high")
   eq(now.dmgLo, 1, "sheet low unchanged")
@@ -148,10 +148,10 @@ function t.equipping_swaps_per_slot()
   g:useItem(1)
   eq(p.weapon.id, "short_sword", "sword wielded")
   eq(p.armor, nil, "armour slot still empty")
-  -- the cudgel went back in the pack; the jerkin is still there
+  -- the bass neck went back in the pack; the jerkin is still there
   local ids = {}
   for _, e in ipairs(p.inventory) do ids[e.def.id] = true end
-  assert(ids.cudgel and ids.jerkin, "cudgel returned to the pack, jerkin kept")
+  assert(ids.bass_neck and ids.jerkin, "bass neck returned to the pack, jerkin kept")
   for i, e in ipairs(p.inventory) do
     if e.def.id == "jerkin" then g:useItem(i) break end
   end
@@ -205,7 +205,7 @@ function t.rings_go_on_and_come_off_by_slot()
   g:giveItem(Items.create("ring_spite"), true)
   g:useItem(1)
   eq(p.ring.id, "ring_spite", "ring worn")
-  eq(p.weapon.id, "cudgel", "weapon untouched")
+  eq(p.weapon.id, "bass_neck", "weapon untouched")
   eq(g:stat("crit"), 13, "crit +5%")
   g:giveItem(Items.create("eelskin_ring"), true)
   g:useItem(1)

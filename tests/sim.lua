@@ -13,6 +13,7 @@
 -- --omens gutter,feast   only those omens (or "none")
 -- --merchant 0.5        chance of Mother Gannet turning up on a floor (0: never)
 -- --nothrow             the clever bot never throws knives or flasks (measuring what they are worth)
+-- --background sellsword  the hero background every run starts with (default: the Bass Player)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -77,6 +78,8 @@ if type(flags.omens) == "string" then
   if flags.omens == "none" then Omens.FROM = 1e9 end
 end
 local FORCE = type(flags.force) == "string" and flags.force or nil
+local BACKGROUND = type(flags.background) == "string" and flags.background or nil
+if BACKGROUND then assert(require("src.core.backgrounds").defs[BACKGROUND], "unknown background " .. BACKGROUND) end
 if flags.merchant then require("src.core.merchant").CHANCE = tonumber(flags.merchant) end
 if flags.nothrow then Bot.THROW = false end
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
@@ -114,7 +117,7 @@ local function runBot(kind)
   local t0 = os.clock()
   for seed = FIRST, FIRST + GAMES - 1 do
     local ok, err = xpcall(function()
-      local g = Game.new(seed)
+      local g = Game.new(seed, BACKGROUND)
       local steps = 0
       while not g.dead and g.depth < MAX_DEPTH and g.turn < MAX_TURNS and steps < MAX_TURNS * 3 do
         if FORCE and g.shrine and #g.blessings == 0 then g.shrine.offer = { FORCE } end

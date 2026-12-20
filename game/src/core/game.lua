@@ -15,6 +15,7 @@ local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
 local Perks = require("src.core.perks")
+local Backgrounds = require("src.core.backgrounds")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -37,8 +38,10 @@ Game.Items = Items
 Game.Status = Status
 Game.Traps = Traps
 Game.Perks = Perks
+Game.Backgrounds = Backgrounds
 
-function Game.new(seed)
+-- background: a hero background id (src/core/backgrounds.lua); the Bass Player if left out.
+function Game.new(seed, background)
   local self = setmetatable({}, Game)
   self.seed = math.floor(tonumber(seed) or os.time())
   self.rng = RNG.new(self.seed)
@@ -65,12 +68,20 @@ function Game.new(seed)
   self.perkPending = 0    -- more level ups still to choose for (several at once)
   self.omen = nil         -- { id, turns } while an omen hangs over the floor (src/core/omens.lua)
   self.omenNext = Omens.EVERY
+  local bg = Backgrounds.get(background)
+  self.background = bg.id
   local p = Entities.player()
-  p.weapon = Items.create("cudgel")
-  local kit = Items.create(Throwing.START_KIT.id)
-  kit.count = Throwing.START_KIT.count
-  p.inventory[1] = kit
+  p.base = {}
+  for k, v in pairs(Game.HERO_BASE) do p.base[k] = v + ((bg.stats or {})[k] or 0) end
+  p.weapon = Items.create(bg.weapon or "cudgel")
+  for _, e in ipairs(bg.kit or {}) do
+    local it = Items.create(e[1])
+    it.count = e[2]
+    p.inventory[#p.inventory + 1] = it
+  end
   self.player = p
+  self:refreshStats()
+  p.hp = p.maxHp
   self.dead = false
   self:newFloor(1)
   return self
@@ -180,6 +191,12 @@ end
 ---------------------------------------------------------------------------
 -- level-up perks (src/core/perks.lua)
 ---------------------------------------------------------------------------
+
+-- A number from the hero's background (0 if it has none).
+function Game:bgMod(key)
+  local v = Backgrounds.get(self.background)[key]
+  return type(v) == "number" and v or 0
+end
 
 -- Sum of a perk modifier over everything taken (or true/false for a flag).
 function Game:perk(key)
@@ -475,7 +492,7 @@ function Game:newFloor(depth)
       and not (mc and mc.x == x and mc.y == y)
   end, self.boss ~= nil)
 
-  self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch")
+  self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
   self.overtime = false
   self.stats.floorKills = 0
   self.stats.floorTonics = 0
@@ -517,7 +534,8 @@ end
 function Game:updateFOV()
   local map = self.map
   map:clearVisible()
-  FOV.compute(map, self.player.x, self.player.y, self.VIEW_RADIUS + self:omenMod("sight"), function(x, y)
+  local radius = math.max(2, self.VIEW_RADIUS + self:omenMod("sight") + self:bgMod("sight"))
+  FOV.compute(map, self.player.x, self.player.y, radius, function(x, y)
     map:markVisible(x, y)
   end)
   -- the player remembers items they have laid eyes on (shown on the map screen)
@@ -1794,6 +1812,7 @@ function Game:attack(a, d)
 
   if not rng:chance(hitChance) then
     if byPlayer then
+      p.groove = 0      -- (a miss is off the beat)
       self:message("You miss the " .. d.name .. ".", "info")
     else
       self:message("The " .. a.name .. " misses you.", "info")
@@ -1805,6 +1824,16 @@ function Game:attack(a, d)
   local lo, hi = self:damageRange(a)
   local dmg = rng:int(lo, hi)
   local crit = rng:chance(self:stat("crit", a) / 100)
+  -- the Bass Player's groove: every Nth hit in a row lands on the beat
+  local beat = false
+  local groove = byPlayer and self:bgMod("groove") or 0
+  if groove > 0 then
+    p.groove = (p.groove or 0) + 1
+    if p.groove >= groove then
+      p.groove = 0
+      beat, crit = true, true
+    end
+  end
   if crit then dmg = dmg * 2 end
   local armor = self:armorOf(d)
   if armor > 0 then dmg = dmg - rng:int(0, armor) end
@@ -1815,6 +1844,7 @@ function Game:attack(a, d)
     self.stats.damageDealt = self.stats.damageDealt + dmg
     if dmg > self.stats.maxHit then self.stats.maxHit = dmg end
     self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
+    if beat then self:emit("beat", { x = d.x, y = d.y }) end
   else
     self.stats.damageTaken = self.stats.damageTaken + dmg
     self.stats.cleanKills = 0
@@ -1839,7 +1869,8 @@ function Game:attack(a, d)
     if af and not a.ranging and rng:chance(af.chance) then self:inflict(p, af.id, af.turns, af.dmg, a.name) end
   else
     -- a crushing blow from a blunt weapon leaves it reeling
-    if crit and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
+    -- (a crit that only came from the groove doesn't: the beat is for damage)
+    if crit and not beat and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
     if d.def.splits then self:split(d) end
   end
 end
