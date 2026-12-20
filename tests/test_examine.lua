@@ -34,7 +34,8 @@ function t.threat_falls_as_you_get_stronger()
   local before = Examine.threat(g, troll)
   local p = g.player
   p.level, p.maxHp, p.hp = 9, 60, 60
-  p.weapon = Items.create("short_sword")
+  p.weapon = Items.create("longsword")
+  g.perks = { "heavy_hands", "heavy_hands", "calluses", "calluses" }   -- (a level 9 hero's knacks)
   local after = Examine.threat(g, troll)
   assert(after < before, ("better kit and more HP should lower the threat (%d -> %d)"):format(before, after))
 end

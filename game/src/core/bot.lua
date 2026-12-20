@@ -672,8 +672,28 @@ function Bot.chooseShop(game, kind)
   return { type = "leave" }
 end
 
+-- Level-up perks, best first, for the clever bot; the dumb bot takes whatever is on the left.
+Bot.PERK_ORDER = { "heavy_hands", "calluses", "light_feet", "second_wind", "thick_skin", "iron_gut", "hard_head",
+  "keen_eye", "steady_hand", "strong_stomach", "knife_hand", "long_wick" }
+
+function Bot.choosePerk(game, kind)
+  local offer = game.perkOffer.offer
+  if (kind or Bot.DEFAULT) == "dumb" then return { type = "perk", index = 1 } end
+  for _, want in ipairs(Bot.PERK_ORDER) do
+    for i, id in ipairs(offer) do
+      if id == want then return { type = "perk", index = i } end
+    end
+  end
+  return { type = "perk", index = 1 }
+end
+
 -- Plays one turn. Falls back to waiting if the chosen action didn't use a turn.
 function Bot.step(game, kind)
+  if game.perkOffer then
+    local action = Bot.choosePerk(game, kind)
+    game:playerAction(action)
+    return action
+  end
   if game.shrine then
     local action = Bot.chooseBlessing(game, kind)
     game:playerAction(action)

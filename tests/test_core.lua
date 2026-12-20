@@ -605,6 +605,7 @@ function t.sealed_hatch_blocks_descending_and_opens_on_boss_kill()
   assert(box == "chest_silver" or box == "chest_gold", "boss drops a silver or gold chest")
   assert(g.achievements.unlocked.headliner, "Headliner achievement")
   assert(g.achievements.unlocked.no_notes, "No Notes (no tonic drunk on this floor)")
+  while g.perkOffer do g:choosePerk(1) end      -- (the boss's XP brought a level up or two)
   g:playerAction({ type = "interact" })
   eq(g.depth, 4, "descends once the boss is gone")
 end

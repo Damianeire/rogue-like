@@ -323,7 +323,19 @@ Do these first, in this order, before Phase 1.
   9 40%, 7 16%. No re-tune needed. Also: Pell says "an Imp", not "a Imp".) Hidden trapdoors
   (drop a floor), spike plates, alarm runes that wake the whole floor. Revealed when adjacent
   with some chance.
-- [ ] **Perks on level up.** Choose one of three perks (e.g. +max HP, crit chance, heal on kill).
+- [x] **Perks on level up.** (v0.27.0: `src/core/perks.lua`, `Game:queuePerk` / `choosePerk`, main.lua
+  "perk" mode and `Render.drawPerks`. Every level up offers three of twelve knacks (game RNG): Thick
+  Skin +5 Max HP, Heavy Hands +1 Attack, Keen Eye +4% Crit, Light Feet +1 Evasion, Steady Hand +1
+  Accuracy, Calluses +1 Defence, Second Wind (kill heals 1), Strong Stomach (potions +4), Long Wick
+  (torch +40 a floor), Knife Hand (knives +2), Iron Gut (no poison, once), Hard Head (no stun,
+  once). Each at most twice (`MAX_STACK`). No turn passes; several level ups queue; the cards come
+  up 0.6 s after the level up. The old automatic +1 Attack every second level is gone
+  (`Game.LEVEL_ATTACK`): Heavy Hands replaces it. Knacks listed under the pack's character sheet.
+  Bots: clever by `Bot.PERK_ORDER`, dumb takes the first card. Measured on seeds 1-300: perks on
+  top of the old Attack 98%; every second level with it kept 94%; every level in its place with
+  a cap of 2, 86%. Re-tuned hpGrowth 0.12 -> 0.14: clever 81.8% over seeds 1-600 (82 / 82 per
+  300), deaths before floor 10: floor 8 45%, 9 39%, 7 12%.) Choose one of three perks (e.g. +max HP,
+  crit chance, heal on kill).
 - [ ] **Hero backgrounds.** Pick at start: Sellsword (tough), Bass Player (rhythm-based crits),
   Lamplighter (longer torch). Different starting kit.
 - [ ] **Floor themes.** Every 5 floors the palette and wall/floor sprites change

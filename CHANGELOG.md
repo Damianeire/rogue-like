@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.27.0 (2026-12-20)
+- Every level up now offers three knacks to choose from: more Attack, Defence, Evasion, Accuracy,
+  Crit or Max HP, healing on kills, stronger potions, a longer torch, better knife throws, or
+  (once each) immunity to poison or to stuns. Each knack can be taken twice at most.
+- Levels no longer hand out +1 Attack every second level on their own: take Heavy Hands for that.
+- Your knacks are listed under the character sheet in the pack.
+- Monsters toughen a little faster with depth again, to match.
+- Try it: kill things on floor 1 until "LEVEL UP", then pick a card with Left/Right and A.
+Sim: clever bot reaches floor 10 in 81.8% (seeds 1 to 600: 82%, 82% per 300), dumb bot 0.25% with
+66% of its deaths on floors 3 to 6. Clever deaths before floor 10: floor 8 45%, floor 9 39%, floor 7 12%.
+
 ## v0.26.0 (2026-12-20)
 - Traps, from floor 2. They're hidden: spike plates (they hurt), alarm runes (every monster on the
   floor wakes up) and the odd trapdoor (you fall to the next floor and land somewhere random).

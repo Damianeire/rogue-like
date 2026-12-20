@@ -58,6 +58,8 @@ local state = {
   aim = nil,          -- { index = pack index, list = targets, idx = n, kinds = n } while aiming a throw
   aimLast = nil,      -- the monster last thrown at (aiming starts on it again if it's still there)
   shrineSel = 1,      -- shrine screen: 1-3 a blessing, 4 walk on by
+  perkSel = 2,        -- level-up screen: 1-3 a perk (starts on the middle card)
+  perkWait = 0,       -- seconds since a level up's offer appeared (the screen opens after a beat)
   chest = nil,        -- the chest reveal playing (src/ui/chestreveal.lua), mode "chest"
   chestReturn = "inventory",
   chestSeen = 0,      -- id of the last game event checked for an opened chest
@@ -389,6 +391,11 @@ function love.load(args)
       end
       state.legendsReturn = "gameover"
     end
+    if state.mode == "perk" then
+      -- screenshot helper: a level up waiting for its perk
+      if not g.perkOffer then g:queuePerk() end
+      state.perkSel = opts.sel or 2
+    end
     if state.mode == "shrine" then
       -- screenshot helper: a shrine on the current floor
       if not g.shrine then g:offerShrine() end
@@ -606,6 +613,34 @@ function handlers.shrine(b)
     if love.timer.getTime() - (state.shrineOpened or 0) < 0.4 then return end
     g:playerAction({ type = "bless", index = (sel <= n) and sel or 0 })
     state.mode = "play"
+    Input.cancelRepeat()
+  end
+end
+
+-- A level up: left/right picks one of three perks, A takes it. There's no walking away from
+-- this one: every level brings a knack.
+function handlers.perk(b)
+  local g = state.game
+  if not g.perkOffer then state.mode = "play"; return end
+  local n = #g.perkOffer.offer
+  local sel = math.min(state.perkSel, n)
+  if b == "left" then
+    state.perkSel = sel > 1 and sel - 1 or n
+    Sfx.play("menu")
+  elseif b == "right" then
+    state.perkSel = sel < n and sel + 1 or 1
+    Sfx.play("menu")
+  elseif b == "start" then
+    state.mode = "pause"
+    state.pauseSel = 1
+    Input.cancelRepeat()
+  elseif b == "a" then
+    -- a beat to read the cards first, so a press meant for the fight can't take one blind
+    if love.timer.getTime() - (state.perkOpened or 0) < 0.4 then return end
+    g:playerAction({ type = "perk", index = sel })
+    state.perkSel = 2
+    state.perkOpened = love.timer.getTime()
+    if not g.perkOffer then state.mode = "play" end
     Input.cancelRepeat()
   end
 end
@@ -865,6 +900,19 @@ function love.update(dt)
     state.shrineOpened = love.timer.getTime()
     Input.cancelRepeat()
   end
+  -- a level up: after a beat (so "LEVEL UP" can be seen), the perk cards come up
+  if g and g.perkOffer and state.mode == "play" and not g.dead then
+    state.perkWait = state.perkWait + dt
+    if state.perkWait >= 0.6 then
+      state.mode = "perk"
+      state.perkSel = 2
+      state.perkOpened = love.timer.getTime()
+      state.perkWait = 0
+      Input.cancelRepeat()
+    end
+  else
+    state.perkWait = 0
+  end
   -- walked into the merchant: open her stall
   if g and g.shop and state.mode == "play" and not g.dead then
     state.mode = "shop"
@@ -909,6 +957,7 @@ function love.draw()
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
     elseif state.mode == "aim" then Render.drawAim(g, state.aim, L)
     elseif state.mode == "shrine" then Render.drawShrine(g, state.shrineSel, L)
+    elseif state.mode == "perk" then Render.drawPerks(g, state.perkSel, L)
     elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then

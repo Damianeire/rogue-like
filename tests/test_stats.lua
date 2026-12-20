@@ -31,14 +31,20 @@ function t.a_fresh_hero_has_the_old_numbers()
   eq(lo, 1, "cudgel low") ; eq(hi, 4, "cudgel high")
 end
 
-function t.levels_add_attack_every_second_level_and_five_hp_each()
+function t.levels_add_five_hp_each_and_attack_comes_from_perks()
   local g = fresh()
   local p = g.player
   for level = 1, 9 do
     p.level = level
-    eq(g:stat("attack"), math.floor((level - 1) / 2), "attack at level " .. level)
+    eq(g:stat("attack"), 0, "no automatic attack at level " .. level .. " (Heavy Hands is a perk now)")
     eq(g:stat("maxHp"), 20 + 5 * (level - 1), "max HP at level " .. level)
   end
+  -- the old rule is still there behind its switch
+  Game.LEVEL_ATTACK = true
+  p.level = 5
+  local atk = g:stat("attack")
+  Game.LEVEL_ATTACK = false
+  eq(atk, 2, "the pre-v0.27 +1 Attack every second level")
 end
 
 function t.levelling_up_keeps_max_hp_and_heal_as_before()

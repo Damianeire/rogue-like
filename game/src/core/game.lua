@@ -14,6 +14,7 @@ local Omens = require("src.core.omens")
 local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
+local Perks = require("src.core.perks")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -35,6 +36,7 @@ Game.MAX_EVENTS = 200
 Game.Items = Items
 Game.Status = Status
 Game.Traps = Traps
+Game.Perks = Perks
 
 function Game.new(seed)
   local self = setmetatable({}, Game)
@@ -58,6 +60,9 @@ function Game.new(seed)
   self.achievements = Achievements.newTracker()
   self.blessings = {}     -- ids of shrine blessings taken, in order
   self.shrine = nil       -- { offer = {ids} } while a shrine waits for the hero's choice
+  self.perks = {}         -- ids of level-up perks taken, in order (src/core/perks.lua)
+  self.perkOffer = nil    -- { offer = {ids}, level } while a level up waits for the hero's choice
+  self.perkPending = 0    -- more level ups still to choose for (several at once)
   self.omen = nil         -- { id, turns } while an omen hangs over the floor (src/core/omens.lua)
   self.omenNext = Omens.EVERY
   local p = Entities.player()
@@ -169,6 +174,46 @@ function Game:chooseBlessing(index)
   end
   self:message(("%s blesses you: %s. %s."):format(d.god:gsub("^%l", string.upper), d.name, d.boon), "good")
   self:emit("blessed", { id = id })
+  return true
+end
+
+---------------------------------------------------------------------------
+-- level-up perks (src/core/perks.lua)
+---------------------------------------------------------------------------
+
+-- Sum of a perk modifier over everything taken (or true/false for a flag).
+function Game:perk(key)
+  return Perks.total(self.perks, key)
+end
+
+-- A level up: offer three perks now, or queue the choice if one is already waiting.
+function Game:queuePerk()
+  self.perkPending = (self.perkPending or 0) + 1
+  if not self.perkOffer then self:offerPerk() end
+end
+
+function Game:offerPerk()
+  if (self.perkPending or 0) <= 0 then return end
+  self.perkPending = self.perkPending - 1
+  local offer = Perks.offer(self.rng, self.perks)
+  if #offer == 0 then return end
+  self.perkOffer = { offer = offer, level = self.player.level }
+  self:emit("perk_offer", { offer = offer })
+end
+
+-- index 1..3 takes that perk. Returns true if a choice was made (no turn passes).
+function Game:choosePerk(index)
+  local po = self.perkOffer
+  local id = po and index and po.offer[index]
+  if not id then return false end
+  self.perkOffer = nil
+  local d = Perks.byId[id]
+  self.perks[#self.perks + 1] = id
+  self:refreshStats(true)
+  if d.noPoison then Status.clear(self.player, "poison") end
+  self:message(("New knack: %s. %s."):format(d.name, d.text), "good")
+  self:emit("perk", { id = id })
+  if (self.perkPending or 0) > 0 then self:offerPerk() end
   return true
 end
 
@@ -430,7 +475,7 @@ function Game:newFloor(depth)
       and not (mc and mc.x == x and mc.y == y)
   end, self.boss ~= nil)
 
-  self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0)
+  self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch")
   self.overtime = false
   self.stats.floorKills = 0
   self.stats.floorTonics = 0
@@ -620,9 +665,11 @@ Game.STAT_LABELS = {
 Game.HERO_BASE = { attack = 0, defence = 0, accuracy = 0, evasion = 0, crit = 8, maxHp = 20 }
 Game.MONSTER_CRIT = 5
 
--- What levelling adds: +1 Attack every second level, +5 Max HP a level.
+-- What levelling adds: +5 Max HP a level, and a perk (src/core/perks.lua). Before v0.27 it also
+-- added +1 Attack every second level; Heavy Hands is that now, if you want it (LEVEL_ATTACK).
+Game.LEVEL_ATTACK = false
 local function levelBonus(name, level)
-  if name == "attack" then return math.floor((level - 1) / 2) end
+  if name == "attack" then return Game.LEVEL_ATTACK and math.floor((level - 1) / 2) or 0 end
   if name == "maxHp" then return 5 * (level - 1) end
   return 0
 end
@@ -646,7 +693,7 @@ function Game:stat(name, e)
     local it = e[slot]
     if it then v = v + (Items.statsOf(it)[name] or 0) end
   end
-  v = v + Blessings.stat(self.blessings, name)
+  v = v + Blessings.stat(self.blessings, name) + Perks.stat(self.perks, name)
   if name == "accuracy" then v = v + self:omenMod("acc")
   elseif name == "attack" then v = v + self:omenMod("heroDmg")
   elseif name == "crit" then v = v + self:omenMod("crit") end
@@ -727,6 +774,11 @@ function Game:playerAction(action)
   -- a shrine is waiting: choosing is the only thing to do (no turn passes)
   if self.shrine then
     if action.type == "bless" then return self:chooseBlessing(action.index) end
+    return false
+  end
+  -- a level up waits for a perk to be chosen (no turn passes)
+  if self.perkOffer then
+    if action.type == "perk" then return self:choosePerk(action.index) end
     return false
   end
   -- at the merchant's stall: buying and leaving are all there is (no turn passes)
@@ -915,7 +967,7 @@ function Game:useItem(index)
   if d.effect == "heal" then
     self.stats.floorTonics = self.stats.floorTonics + 1
     local before = p.hp
-    p.hp = math.min(p.maxHp, p.hp + d.amount)
+    p.hp = math.min(p.maxHp, p.hp + d.amount + self:perk("tonic"))
     self.stats.tonicsDrunk = self.stats.tonicsDrunk + 1
     if Status.has(p, "poison") then
       Status.clear(p, "poison")
@@ -973,7 +1025,7 @@ end
 -- Damage range of a thrown item: a knife adds the hero's Attack, a flask burns the same for all.
 function Game:throwDamage(def)
   if def.burns then return def.dmg[1], def.dmg[2] end
-  local bonus = self:stat("attack")
+  local bonus = self:stat("attack") + self:perk("knife")
   return def.dmg[1] + bonus, def.dmg[2] + bonus
 end
 
@@ -1670,6 +1722,9 @@ local MONSTER_HIT = {
 function Game:inflict(e, id, turns, dmg, from, quiet)
   local p = self.player
   if id == "stun" and ((e.boss and e ~= p) or (e.stunSafe or -1) >= self.turn) then return false end
+  if e == p and ((id == "poison" and self:perk("noPoison") == true) or (id == "stun" and self:perk("noStun") == true)) then
+    return false
+  end
   if not Status.apply(e, id, turns, dmg, from) then return false end
   local key = (e == p) and "afflicted" or "inflicted"
   self.stats[key] = (self.stats[key] or 0) + 1
@@ -1810,7 +1865,7 @@ function Game:killMonster(m)
   -- a run of kills without a scratch (Pell notices at five)
   self.stats.cleanKills = (self.stats.cleanKills or 0) + 1
   if self.stats.cleanKills == Game.CLEAN_STREAK then self:emit("untouched", { kills = self.stats.cleanKills }) end
-  local heal, p = self:bless("killHeal"), self.player
+  local heal, p = self:bless("killHeal") + self:perk("killHeal"), self.player
   if heal > 0 and p.hp > 0 and p.hp < p.maxHp then p.hp = math.min(p.maxHp, p.hp + heal) end
   self:gainXp(m.xp * self:omenMod("xpMult", 1))
   if m.boss then
@@ -1836,6 +1891,7 @@ function Game:gainXp(n)
     p.hp = math.min(p.maxHp, p.hp + math.ceil(p.maxHp * 0.3))
     self:message("You reach level " .. p.level .. "!", "good")
     self:emit("level_up", { level = p.level })
+    if p.level % Perks.EVERY == 0 then self:queuePerk() end
   end
 end
 

@@ -16,6 +16,7 @@ local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
+local Perks = require("src.core.perks")
 
 local T = Map.T
 local R = {}
@@ -839,6 +840,55 @@ function R.drawShrine(game, sel, labels)
   shadowText(labels.move .. ": choose      " .. labels.a .. ": accept", R.font.body, 0, wy + 58, R.W, "center", "y")
 end
 
+-- A level up: three perks as cards. sel: 1-3.
+function R.drawPerks(game, sel, labels)
+  local po = game.perkOffer
+  if not po then return end
+  love.graphics.setColor(0, 0, 0, 0.78)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  shadowText("LEVEL " .. (po.level or game.player.level), R.font.big, 0, 74, R.W, "center", "l")
+  shadowText("Pick a knack. Pell will claim he taught you it.", R.font.body, 0, 134, R.W, "center", "G")
+  local counts = Perks.counts(game.perks)
+  local n = #po.offer
+  local cw, ch, gap = 372, 300, 26
+  local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
+  local y = 188
+  for i, id in ipairs(po.offer) do
+    local d = Perks.byId[id]
+    local x = x0 + (i - 1) * (cw + gap)
+    local on = (sel == i)
+    panel(x, y, cw, ch, on and "l" or "K")
+    if on then
+      love.graphics.setColor(col("l", 0.08))
+      love.graphics.rectangle("fill", x + 3, y + 3, cw - 6, ch - 6)
+    end
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(on and { 1, 1, 1 } or { col("w", 0.85) })
+    love.graphics.printf(d.name, x + 12, y + 22, cw - 24, "center")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("l"))
+    love.graphics.printf(d.text, x + 20, y + 76, cw - 40, "center")
+    love.graphics.setColor(col("C"))
+    love.graphics.printf(d.flavour, x + 24, y + 134, cw - 48, "center")
+    -- what it does to the stat sheet, in numbers
+    local py = y + 214
+    for _, row in ipairs(blessingPreview(game, d)) do
+      local fmt = (row[1] == "Crit") and "%s  %d%% > %d%%" or "%s  %d > %d"
+      love.graphics.setColor(col(row[4] and "l" or "R"))
+      love.graphics.printf(fmt:format(row[1], row[2], row[3]), x + 20, py, cw - 40, "center")
+      py = py + 28
+    end
+    if (counts[id] or 0) > 0 then
+      love.graphics.setColor(col("G"))
+      local n = counts[id]
+      love.graphics.printf(n == 1 and "Taken once already" or ("Taken %d times already"):format(n),
+        x + 20, y + ch - 40, cw - 40, "center")
+    end
+  end
+  local more = (game.perkPending or 0) > 0 and ("      (" .. game.perkPending .. " more to come)") or ""
+  shadowText(labels.move .. ": choose      " .. labels.a .. ": take it" .. more, R.font.body, 0, y + ch + 30, R.W, "center", "y")
+end
+
 -- Big HP bar across the top of the play view while the floor boss is in view.
 function R.drawBossBar(game)
   local b = game.boss
@@ -1147,6 +1197,26 @@ function R.drawInventory(game, sel, labels)
   love.graphics.setFont(R.font.body)
   love.graphics.setColor(col("g"))
   love.graphics.print(("Kills %d   Turn %d   Feats %d/%d"):format(game.stats.kills, game.turn, #game.achievements.order, #Achievements.defs), dx, after + 6)
+  -- the knacks picked at level ups, as many as fit on one line
+  if #game.perks > 0 then
+    local counts, order = Perks.counts(game.perks), {}
+    for _, id in ipairs(game.perks) do
+      if counts[id] then
+        local name = Perks.byId[id].name
+        order[#order + 1] = counts[id] > 1 and (name .. " x" .. counts[id]) or name
+        counts[id] = nil
+      end
+    end
+    local font, line = R.font.body, "Knacks: " .. order[1]
+    for i = 2, #order do
+      local try = line .. ", " .. order[i]
+      if font:getWidth(try .. ", ...") > 410 and i < #order then line = line .. ", ..."; break end
+      if font:getWidth(try) > 410 then line = line .. ", ..."; break end
+      line = try
+    end
+    love.graphics.setColor(col("l"))
+    love.graphics.print(line, dx, after + 34)
+  end
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
