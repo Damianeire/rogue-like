@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.28.0 (2026-12-21)
+- Choose who fell through the tavern floor when a new descent starts. Each has a strength and a catch:
+- Sellsword: +5 Max HP and a Short Sword, but no throwing knives.
+- Duellist: every 4th hit in a row on the same foe is a sure crit (gold pips on the HUD count them),
+  but no ordinary crit chance to start, and a miss or a new foe breaks the rhythm.
+- Lamplighter: torch lasts 100 turns longer, sees 2 tiles further, 2 Oil Flasks, but 5 less Max HP.
+- Your last pick is remembered. Pell opens the ballad differently for each.
+- Try it: title screen, New descent, then Left/Right to pick and A to go down.
+Sim: clever bot (plays the Duellist) reaches floor 10 in 83.5% (seeds 1 to 600: 83%, 84% per 300);
+Sellsword 83.5%, Lamplighter 86% over 600 seeds each. Dumb bot 0/300, 67% of its deaths on floors 3 to 6.
+
 ## v0.27.1 (2026-12-20)
 - Pure fantasy now: the hero is no longer a bass player. You were having a quiet pint when the
   tavern floor gave way. Pell's lines and the knack cards no longer mention bands or basses.

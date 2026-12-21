@@ -106,6 +106,27 @@ function t.the_beat_hits_hard_but_never_stuns()
   eq(require("src.core.status").has(m, "stun"), false, "a crit from the rhythm alone doesn't stun")
 end
 
+function t.the_rhythm_is_for_one_foe()
+  local g, m = duel("duellist")
+  local m2 = Entities.monster(Entities.byId.cave_troll, 3, 2, 9)
+  m2.hp, m2.maxHp = 999, 999
+  g.monsters[2] = m2
+  g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
+  local function beats(target, n)
+    local c = 0
+    for _ = 1, n do
+      local before = #g.events
+      g:attack(g.player, target)
+      for i = before + 1, #g.events do if g.events[i].name == "beat" then c = c + 1 end end
+    end
+    return c
+  end
+  eq(beats(m, 3), 0, "three on the troll")
+  eq(beats(m2, 1), 0, "turning to another foe starts again")
+  eq(g.player.groove, 1)
+  eq(beats(m2, 3), 1, "four on the second one")
+end
+
 function t.the_opening_multiplies_the_hit()
   local g, m = duel("duellist")
   g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }

@@ -1828,6 +1828,9 @@ function Game:attack(a, d)
   local beat = false
   local groove = byPlayer and self:bgMod("groove") or 0
   if groove > 0 then
+    -- (a duellist reads one foe at a time: turning to another starts the count again)
+    if Backgrounds.get(self.background).oneFoe and p.grooveFoe ~= d then p.groove = 0 end
+    p.grooveFoe = d
     p.groove = (p.groove or 0) + 1
     if p.groove >= groove then
       p.groove = 0

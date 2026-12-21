@@ -8,6 +8,7 @@
 --   kit      starting pack: list of { id, count }
 --   groove   every Nth melee hit in a row finds an opening (a miss breaks the run)
 --   opening  what an opening multiplies the hit by (a natural crit on the beat still doubles)
+--   oneFoe   only hits on the same foe count (turning to another starts the count again)
 --   torch    extra torch turns on every floor
 --   sight    extra tiles of sight
 -- Each has a strength and a weakness, so none is simply best (see the sim's --background).
@@ -30,10 +31,10 @@ Backgrounds.defs = {
   duellist = {
     name = "Duellist", sprite = "dagger",
     tagline = "Fought for honour. Left the rapier upstairs.",
-    good = { "Every 4th hit in a row finds an opening: a sure crit", "Starts with two throwing knives" },
-    bad = { "No crit chance to start. Luck is for amateurs.", "A miss breaks your rhythm" },
+    good = { "Every 4th hit in a row on the same foe is a sure crit", "Starts with two throwing knives" },
+    bad = { "No crit chance to start. Luck is for amateurs.", "A miss or a new foe breaks it" },
     stats = { crit = -8 },
-    weapon = "cudgel", kit = { { "throwing_knife", 2 } }, groove = 4, opening = 2,
+    weapon = "cudgel", kit = { { "throwing_knife", 2 } }, groove = 4, opening = 2, oneFoe = true,
     intro = "I'm Pell, your bard. A duellist, down a hole, with a borrowed cudgel. The ballad writes itself.",
   },
   lamplighter = {

@@ -336,24 +336,18 @@ Do these first, in this order, before Phase 1.
   a cap of 2, 86%. Re-tuned hpGrowth 0.12 -> 0.14: clever 81.8% over seeds 1-600 (82 / 82 per
   300), deaths before floor 10: floor 8 45%, 9 39%, 7 12%.) Choose one of three perks (e.g. +max HP,
   crit chance, heal on kill).
-- [ ] **Hero backgrounds.** Pick at start: Sellsword (tough), Duellist (rhythm-based crits),
-  Lamplighter (longer torch). Different starting kit.
-  In progress on branch `wip/backgrounds` (20 Dec): `src/core/backgrounds.lua`, `Game.new(seed,
-  background)`, a picker after "New descent" / "delve again" (remembered in settings), the
-  lantern sprite, a row of crossed-blade pips on the HUD, Pell's intro per background, "Hero:
-  Level N <background>" on the end screen, sim `--background`, tests. The bots play the default,
-  the Duellist (it was the Bass Player until the owner asked for pure fantasy on 20 Dec: same
-  mechanic, now with the cudgel; re-measure it). All that's left is balance. Clever bot, seeds 1-300, against 82% for v0.27's
-  plain hero (a control run of the branch with the plain hero matches main exactly):
-  Duellist, as the Bass Player (a sure crit every 4th hit in a row; rhythm crits don't stun) 89%,
-  with every 5th hit 91% (so the groove is strong at any spacing); Sellsword (+5 Max HP, +1
-  Defence, Short Sword, no knives) 87%; Lamplighter (torch +100, sight +2, 2 flasks) 90%, with
-  sight +1 and 1 flask 87%. Monster knobs barely move the Duellist (hpGrowth 0.16: 89% over
-  seeds 1-600; dmgEvery 2: 87%) but sink the Lamplighter (dmgEvery 2: 78%), so tune the
-  backgrounds, not the monsters. Next: a gentler groove (the beat adds half again rather than
-  doubling, or only hits on the same monster count), small nerfs to the other two, each aimed at
-  80 +/- 3 with the monsters as they are; then 600 seeds for the Duellist and 300 each for the
-  others, and the dumb bot.
+- [x] **Hero backgrounds.** (v0.28.0: `src/core/backgrounds.lua`, `Game.new(seed, background)`, a picker
+  after "New descent" / "delve again" (remembered in settings), HUD pips for the Duellist's rhythm,
+  Pell's intro per background, "Hero: Level N <background>" on the end screen, sim `--background`.
+  Sellsword: +5 Max HP, Short Sword, no knives. Duellist (the bots' default): every 4th hit in a row
+  on the same foe is a sure crit (`groove`, `opening` multiplier, `oneFoe`), base crit 0 instead of
+  8%. Lamplighter: torch +100, sight +2, 2 flasks as well, 5 less Max HP. Measured (clever, seeds
+  1-300 unless noted; plain v0.27 hero 82%): any extra damage on the beat is worth about +8
+  (opening x1.25 87%, x1.5 90%, x2 90%, x1.0 82%); Max HP -5 and Defence -1 barely move the
+  Duellist; no lucky crits 85% / 90% (seeds 301-600); one foe only 83% / 84% = 83.5% over 600, every
+  5th on one foe 81% (301-600). Sellsword without the old +1 Defence 83% / 84%; Lamplighter -1 Attack
+  74% (far too much), -5 Max HP 83% / 89% = 86% over 600. Dumb 0/300, 67% of deaths on floors 3-6.)
+  Pick at start: Sellsword (tough), Duellist (rhythm-based crits), Lamplighter (longer torch).
 - [ ] **Floor themes.** Every 5 floors the palette and wall/floor sprites change
   (crypt, fungal caverns, flooded halls).
 - [ ] **New monsters (batch 2).** Three more for floors 10 to 15.
@@ -374,6 +368,8 @@ Do these first, in this order, before Phase 1.
 - [ ] Write five new feats. (The feat gallery is a 3 x 8 grid and holds exactly 24, which v0.22 filled:
   make it scroll, or go to 4 columns, before adding any.)
 - [ ] Profile on a large map and fix any frame time spikes.
+- [ ] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
+  keeping old legends.txt lines readable.
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
   If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.
