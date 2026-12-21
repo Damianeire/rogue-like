@@ -361,7 +361,18 @@ Do these first, in this order, before Phase 1.
   are part of each theme's tiles. Walls on the minimap and map screen take the region's stone;
   floors stay blue so the map reads.) A matching door and stairs per region, and the map screen
   and minimap tinted to the region's stone.
-- [ ] **New monsters (batch 2).** Three more for floors 10 to 15.
+- [x] **New monsters (batch 2), part 1: the Bloatcap.** (v0.30.0: floors 10-16, weight 5, `def.bursts`
+  and `Game:burst`: when it dies, everything on the eight tiles round it, hero included, is poisoned
+  (5 turns, 2 a turn; Iron Gut protects). 30 HP, 4-7, armour 1. Examine line, green spore cloud and
+  SPORES! floater, burst sound, Pell lines, sprite. Clever bot counts the spores in a melee fight's
+  cost. Before it the pool on floors 13-15 was only wisps and trolls. Measured (clever, seeds 1-100,
+  sim depth 15): at speed 50 it made the deep game easier (died before floor 15 80/100, was 96);
+  at speed 100 92/100, 11 deaths to it. Floors 1-9 only change when the torch runs out on floor 9
+  (the darkness wave draws from floor 10's pool).)
+- [ ] **New monsters (batch 2), part 2.** Two more for floors 10 to 15, so the deep floors aren't
+  only trolls, wisps and Bloatcaps. Ideas: a crypt creature that rises again once unless finished
+  with fire or a crit; a fast, frail thing from the flooded halls that drags you a tile toward it.
+  Keep the deep game at least as hard (sim: clever "died" before floor 15 around 90+/100).
 - [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
   elsewhere), shrine (trade HP for a gift).
 

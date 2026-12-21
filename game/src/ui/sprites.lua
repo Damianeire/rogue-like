@@ -128,6 +128,26 @@ D.wall_top = {
   "GKKKKKKKKKKKKKKK",
 }
 
+-- the Bloatcap: a grumpy, spotted toadstool full of spores
+D.bloatcap = {
+  "................",
+  ".....kkkkkk.....",
+  "...kkllelelkk...",
+  "..klleyeeeyelk..",
+  ".kleyeeeeeeeyek.",
+  ".keeeeeyeeeeeek.",
+  "kleeyeeeeeeyeeek",
+  "keEeeeeeeeeeeEek",
+  "kkEEEEEEEEEEEEkk",
+  ".kkkGGGGGGGGkkk.",
+  "...kGrkGGkrGk...",
+  "...kGGGGGGGGk...",
+  "..kGGGGkkGGGGk..",
+  "..kGGGkGGkGGGk..",
+  "..kGkGGGGGGkGk..",
+  "...kkk.kk.kkk...",
+}
+
 -- themed floors and walls (src/core/themes.lua), one set per region below the cellars
 D.floor_crypt = {
   "JjjjjjjqJjjjjjjq",

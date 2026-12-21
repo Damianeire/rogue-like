@@ -9,6 +9,7 @@ local Entities = {}
 -- erratic = chance per action to stumble randomly instead of chasing
 -- afflicts = a melee hit that lands has `chance` of leaving a status on you (src/core/status.lua):
 --   { id = "poison" | "burning" | "stun", chance, turns, dmg (a turn, for poison and burning) }
+-- bursts = when it dies, every creature next to it (the hero too) gets this status: { id, turns, dmg }
 -- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
 -- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
 Entities.defs = {
@@ -96,6 +97,16 @@ Entities.defs = {
     afflicts = { id = "burning", chance = 0.3, turns = 3, dmg = 2 },
     minDepth = 5, maxDepth = 15, weight = 5,
     desc = "A pretty light that wants you dead. Burns a bit.",
+  },
+  {
+    -- when it dies it bursts: everything next to it (you too) breathes in its spores and is
+    -- poisoned. Kill it from a distance, or step in and take the dose. (v0.30: at speed 50 it
+    -- made floors 10-14 easier, diluting the trolls and wisps; at 100 the deep game stays as hard.)
+    id = "bloatcap", name = "Bloatcap", sprite = "bloatcap",
+    hp = 30, dmg = { 4, 7 }, acc = 0, eva = -2, armor = 1, speed = 100, xp = 12,
+    bursts = { id = "poison", turns = 5, dmg = 2 },
+    minDepth = 10, maxDepth = 16, weight = 5,
+    desc = "A mushroom the size of a barrel and twice as full of itself. Don't be next to it when it goes.",
   },
   {
     id = "cave_troll", name = "Cave Troll", sprite = "troll",

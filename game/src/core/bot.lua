@@ -251,6 +251,9 @@ local function fightCost(game, list)
     local c = monsterDpt(game, m) * turnsToKill(game, m)
     -- a splitter turns into two of itself partway through: allow for the second mouth
     if m.def.splits and m.hp >= 6 then c = c * 1.6 end
+    -- killing a burster up close means a lungful of whatever it bursts with
+    local b = m.def.bursts
+    if b and not (b.id == "poison" and game:perk("noPoison") == true) then c = c + b.turns * (b.dmg or 1) end
     cost = cost + c
   end
   return cost

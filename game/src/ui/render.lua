@@ -325,6 +325,9 @@ function R.update(dt, game)
       elseif ev.name == "trap" and not d.jumped then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.5, text = "TRAP!", c = "R", t = 0, life = 1.2 }
         if d.id == "spikes" then shake(6, 0.2) end
+      elseif ev.name == "spores" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, spores = true, life = 0.8 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.7, text = "SPORES!", c = "l", t = 0, life = 1.1 }
       elseif ev.name == "beat" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
@@ -399,7 +402,7 @@ function R.updateMissiles(dt)
   i = 1
   while i <= #fl do
     fl[i].t = fl[i].t + dt
-    if fl[i].t >= R.FLAME_TIME then table.remove(fl, i) else i = i + 1 end
+    if fl[i].t >= (fl[i].life or R.FLAME_TIME) then table.remove(fl, i) else i = i + 1 end
   end
 end
 
@@ -415,23 +418,37 @@ end
 function R.drawMissiles()
   local TS = R.TS
   for _, f in ipairs(R.flames) do
-    local k = f.t / R.FLAME_TIME
+    local k = f.t / (f.life or R.FLAME_TIME)
     local a = (1 - k) ^ 1.5
     local cx, cy = (f.x - 0.5) * TS, (f.y - 0.5) * TS
-    love.graphics.setColor(col("R", 0.35 * a))
-    love.graphics.rectangle("fill", (f.x - 2) * TS + 4, (f.y - 2) * TS + 4, TS * 3 - 8, TS * 3 - 8, 10, 10)
-    love.graphics.setColor(col("R", 0.75 * a))
-    love.graphics.circle("fill", cx, cy, TS * (0.4 + 0.7 * k))
-    love.graphics.setColor(col("y", 0.9 * a))
-    love.graphics.circle("fill", cx, cy, TS * (0.22 + 0.3 * k))
-    -- tongues of flame licking up from each tile of the splash
-    for dy = -1, 1 do
-      for dx = -1, 1 do
-        local fx = cx + dx * TS + ((dx * 7 + dy * 13) % 9 - 4) * 2
-        local fy = cy + dy * TS - k * TS * 0.6 + 8
-        local sz = math.floor(14 * (1 - k)) + 2
-        love.graphics.setColor(col((dx + dy) % 2 == 0 and "y" or "R", a))
-        love.graphics.rectangle("fill", fx - sz / 2, fy - sz, sz, sz * 2)
+    if f.spores then
+      -- a Bloatcap's last breath: a green cloud over the eight tiles round it, puffs drifting up
+      love.graphics.setColor(col("l", 0.3 * a))
+      love.graphics.rectangle("fill", (f.x - 2) * TS + 4, (f.y - 2) * TS + 4, TS * 3 - 8, TS * 3 - 8, 14, 14)
+      for dy = -1, 1 do
+        for dx = -1, 1 do
+          local px = cx + dx * TS * (0.5 + 0.5 * k) + ((dx * 5 + dy * 11) % 7 - 3) * 2
+          local py = cy + dy * TS * (0.5 + 0.5 * k) - k * TS * 0.4
+          love.graphics.setColor(col((dx + dy) % 2 == 0 and "y" or "l", 0.85 * a))
+          love.graphics.circle("fill", px, py, TS * (0.12 + 0.18 * k))
+        end
+      end
+    else
+      love.graphics.setColor(col("R", 0.35 * a))
+      love.graphics.rectangle("fill", (f.x - 2) * TS + 4, (f.y - 2) * TS + 4, TS * 3 - 8, TS * 3 - 8, 10, 10)
+      love.graphics.setColor(col("R", 0.75 * a))
+      love.graphics.circle("fill", cx, cy, TS * (0.4 + 0.7 * k))
+      love.graphics.setColor(col("y", 0.9 * a))
+      love.graphics.circle("fill", cx, cy, TS * (0.22 + 0.3 * k))
+      -- tongues of flame licking up from each tile of the splash
+      for dy = -1, 1 do
+        for dx = -1, 1 do
+          local fx = cx + dx * TS + ((dx * 7 + dy * 13) % 9 - 4) * 2
+          local fy = cy + dy * TS - k * TS * 0.6 + 8
+          local sz = math.floor(14 * (1 - k)) + 2
+          love.graphics.setColor(col((dx + dy) % 2 == 0 and "y" or "R", a))
+          love.graphics.rectangle("fill", fx - sz / 2, fy - sz, sz, sz * 2)
+        end
       end
     end
   end

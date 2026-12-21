@@ -106,6 +106,7 @@ function Examine.traits(m)
   if d.id == "kobold_skulker" then out[#out + 1] = "Takes the long way round to flank you" end
   if d.splits then out[#out + 1] = "Splits in two when struck" end
   if d.splits then out[#out + 1] = "Fire stops it splitting" end
+  if d.bursts then out[#out + 1] = "Bursts when slain: poisons all nearby" end
   if m.loot then out[#out + 1] = "Has your " .. m.loot.name
   elseif d.thief then out[#out + 1] = "Steals from your pack, then runs" end
   if (m.armor or 0) >= 2 then out[#out + 1] = "Thick hide: shrugs off a little damage" end

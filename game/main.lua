@@ -182,6 +182,7 @@ local function parseArgs(args)
     elseif a == "--throw" then opts.throw = args[i + 1]; i = i + 1
     elseif a == "--status" then opts.status = args[i + 1]; i = i + 1
     elseif a == "--traps" then opts.traps = true
+    elseif a == "--spores" then opts.spores = true
     end
     i = i + 1
   end
@@ -361,6 +362,20 @@ function love.load(args)
         handlers.aim("a")
         local dt = 1 / 60
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
+      end
+    end
+    if opts.spores then
+      -- screenshot helper: the nearest Bloatcap in view bursts beside you, --at seconds in (0.25)
+      local p, cap, best = g.player, nil, 99
+      for _, m in ipairs(g:visibleMonsters()) do
+        local d = math.max(math.abs(m.x - p.x), math.abs(m.y - p.y))
+        if m.def.bursts and d < best then cap, best = m, d end
+      end
+      if cap then
+        cap.hp = 0
+        g:killMonster(cap)
+        local dt = 1 / 60
+        for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
       end
     end
     if opts.omen then

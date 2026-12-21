@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.30.0 (2026-12-21)
+- New monster from floor 10: the Bloatcap, a grumpy barrel-sized toadstool. When it dies it bursts,
+  poisoning everything next to it, you included. Knives and flasks from a distance are your friends.
+- The Iron Gut knack makes you immune to the spores. Examine (L1) warns you.
+- Try it: on floors 10 to 16, find a green-capped mushroom with a frown, and don't stand next to it.
+Sim: clever bot reaches floor 10 in 83.3% over seeds 1 to 300 (unchanged: the Bloatcap lives below
+that), and 89% of its runs end before floor 15, 32 of them to a Bloatcap. Dumb bot 0/100.
+
 ## v0.29.1 (2026-12-21)
 - Doors and stairs match each region's stone, and the map's walls take the region's colour too.
 - Try it: on floor 6 or deeper, look at a door, then press R1 for the map.

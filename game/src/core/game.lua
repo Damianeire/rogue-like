@@ -1894,6 +1894,7 @@ function Game:killMonster(m)
   self.stats.floorKills = self.stats.floorKills + 1
   self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
+  if m.def.bursts then self:burst(m) end
   if m.loot then
     -- a thief caught: whatever it took lands where it fell
     local it = m.loot
@@ -1920,6 +1921,26 @@ function Game:killMonster(m)
   elseif m.carrying or self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
   end
+end
+
+-- A bursting monster's last gift (def.bursts): everything on the eight tiles around it, the hero
+-- included, gets the status. Returns how many it caught.
+function Game:burst(m)
+  local b = m.def.bursts
+  local p, caught = self.player, 0
+  if self.map:isVisible(m.x, m.y) then
+    self:message(("The %s bursts in a cloud of spores!"):format(m.name), "bad")
+    self:emit("spores", { monster = m, x = m.x, y = m.y })
+  end
+  local near = {}
+  if not self.dead and math.abs(p.x - m.x) <= 1 and math.abs(p.y - m.y) <= 1 then near[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and math.abs(o.x - m.x) <= 1 and math.abs(o.y - m.y) <= 1 then near[#near + 1] = o end
+  end
+  for _, e in ipairs(near) do
+    if self:inflict(e, b.id, b.turns, b.dmg, m.name) then caught = caught + 1 end
+  end
+  return caught
 end
 
 function Game:gainXp(n)

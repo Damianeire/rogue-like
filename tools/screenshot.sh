@@ -5,6 +5,7 @@
 #         chest takes --chest bronze|silver|gold and --at SECONDS into the reveal
 #         aim plays on until something is in throwing range and aims at it (--throw oil_flask for a
 #         flask, --sel N for the Nth target); with --at SECONDS it throws and shows the flight
+#   --spores (any play mode): the nearest Bloatcap in view bursts, shown --at SECONDS in (0.25)
 # Needs: love (11.x) and xvfb-run.  apt-get install -y love xvfb
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

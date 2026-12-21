@@ -102,6 +102,7 @@ local function onEvent(game, name, d)
   elseif name == "ranged" then Sfx.play("arrow")
   elseif name == "stolen" then Sfx.play("steal")
   elseif name == "split" then Sfx.play("split")
+  elseif name == "spores" then Sfx.play("burst")
   elseif name == "trap" then
     if d.id == "spikes" then Sfx.play("clank") elseif d.id == "alarm" then Sfx.play("bell") end
   elseif name == "trap_spotted" then Sfx.play("spot")
