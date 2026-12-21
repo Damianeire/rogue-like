@@ -1509,6 +1509,22 @@ D.pip = {
   "................",
 }
 
+-- Each region below the cellars (src/core/themes.lua) gets its own doors, stairs and grate:
+-- the same drawings with the cellars' stone and floor colours swapped for the region's.
+S.THEME_SWAPS = {
+  crypt = { G = "H", g = "h", K = "q", f = "j", F = "J", d = "q" },
+  fungal = { G = "U", g = "u", K = "z", f = "v", F = "V", d = "z" },
+  flooded = { G = "O", g = "o", K = "x", f = "a", F = "A", d = "x" },
+}
+S.THEMED = { "door", "door_open", "stairs", "grate" }
+for id, swap in pairs(S.THEME_SWAPS) do
+  for _, base in ipairs(S.THEMED) do
+    local rows = {}
+    for i, row in ipairs(D[base]) do rows[i] = row:gsub(".", swap) end
+    D[base .. "_" .. id] = rows
+  end
+end
+
 -- Build a single texture atlas. Requires LOVE; not called by tests.
 function S.buildAtlas()
   local names = {}

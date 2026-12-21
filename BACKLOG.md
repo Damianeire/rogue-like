@@ -356,8 +356,11 @@ Do these first, in this order, before Phase 1.
   and a Pell line (`region_<id>`) on a region's first floor. Looks only: the sim is bit-identical
   to v0.28.0. The minimap and map screen keep their colours.)
   Every 5 floors the palette and wall/floor sprites change (crypt, fungal caverns, flooded halls).
-- [ ] Floor themes, part 2: a matching door and stairs per region, and the map screen and minimap
-  tinted to the region's stone.
+- [x] Floor themes, part 2: (v0.29.1: doors, open doors, stairs and the boss grate are derived per
+  region in `sprites.lua` by swapping the cellars' stone and floor colours (`S.THEME_SWAPS`), and
+  are part of each theme's tiles. Walls on the minimap and map screen take the region's stone;
+  floors stay blue so the map reads.) A matching door and stairs per region, and the map screen
+  and minimap tinted to the region's stone.
 - [ ] **New monsters (batch 2).** Three more for floors 10 to 15.
 - [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
   elsewhere), shrine (trade HP for a gift).

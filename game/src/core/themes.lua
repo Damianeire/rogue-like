@@ -1,8 +1,8 @@
 -- Floor themes: every five floors the dungeon changes its stone. Pure Lua, no LOVE.
 -- Cosmetic only: a theme never touches the game RNG or the rules, so runs play out the same.
 --
--- id      key for the tile sprites (src/ui/sprites.lua: floor_<id>, floor2_<id>, wall_<id>,
---         wall_top_<id>; the cellars use the plain floor / floor2 / wall / wall_top); see t.tiles
+-- id      key for the tile sprites (src/ui/sprites.lua: floor_<id>, wall_<id>, door_<id> and so
+--         on for each of Themes.KINDS; the cellars use the plain names); see t.tiles
 -- name    shown in the log when you first set foot in it
 -- from    first floor of the theme (each runs until the next one starts)
 
@@ -19,7 +19,7 @@ Themes.byId = {}
 for _, t in ipairs(Themes.list) do Themes.byId[t.id] = t end
 
 -- Sprite names for each tile kind, worked out once (the renderer looks them up every frame).
-Themes.KINDS = { "floor", "floor2", "wall", "wall_top" }
+Themes.KINDS = { "floor", "floor2", "wall", "wall_top", "door", "door_open", "stairs", "grate" }
 for _, t in ipairs(Themes.list) do
   t.tiles = {}
   for _, kind in ipairs(Themes.KINDS) do

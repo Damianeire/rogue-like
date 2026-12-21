@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.29.1 (2026-12-21)
+- Doors and stairs match each region's stone, and the map's walls take the region's colour too.
+- Try it: on floor 6 or deeper, look at a door, then press R1 for the map.
+Sim: unchanged (looks only).
+
 ## v0.29.0 (2026-12-21)
 - The dungeon changes every five floors. Floors 6 to 10 are the Crypt (purple stone, old bones),
   11 to 15 the Fungal Caverns (mossy rock, glowing mushrooms), 16 and down the Flooded Halls.

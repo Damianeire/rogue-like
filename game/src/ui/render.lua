@@ -554,9 +554,9 @@ function R.drawWorld(game)
         local name
         if t == T.WALL then
           name = (map:get(x, y + 1) == T.WALL) and tiles.wall_top or tiles.wall
-        elseif t == T.STAIRS then name = game.stairsSealed and "grate" or "stairs"
-        elseif t == T.DOOR then name = "door"
-        elseif t == T.OPEN_DOOR then name = "door_open"
+        elseif t == T.STAIRS then name = game.stairsSealed and tiles.grate or tiles.stairs
+        elseif t == T.DOOR then name = tiles.door
+        elseif t == T.OPEN_DOOR then name = tiles.door_open
         else name = floorVariant(x, y, tiles) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -1703,6 +1703,8 @@ local MAP_COLOURS = {
   [CELL.STAIRS] = { "y", "y" },
   [CELL.DOOR] = { "n", "N" },
 }
+-- walls on the map take the region's stone (src/core/themes.lua); floors stay blue so it reads
+local MAP_WALLS = { cellars = { "g", "G" }, crypt = { "h", "H" }, fungal = { "u", "U" }, flooded = { "o", "O" } }
 local mapCache = { data = nil, image = nil, map = nil, rev = -1, info = nil }
 
 local function mapImage(game)
@@ -1717,9 +1719,11 @@ local function mapImage(game)
     mapCache.image = nil
   end
   local cells, lit, w = info.cells, info.lit, info.w
+  local walls = MAP_WALLS[Themes.forDepth(game.depth).id] or MAP_COLOURS[CELL.WALL]
   for i = 1, w * info.h do
     local x, y = (i - 1) % w, math.floor((i - 1) / w)
-    local pair = MAP_COLOURS[cells[i]]
+    local cell = cells[i]
+    local pair = (cell == CELL.WALL) and walls or MAP_COLOURS[cell]
     if pair then
       local c = P[pair[lit[i] and 2 or 1]]
       data:setPixel(x, y, c[1] / 255, c[2] / 255, c[3] / 255, 1)
