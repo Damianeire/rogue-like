@@ -47,7 +47,7 @@ function t.sellsword_is_tougher_and_carries_no_knives()
   local g = Game.new(1, "sellsword")
   eq(g.player.weapon.id, "short_sword")
   eq(g.player.maxHp, 25); eq(g.player.hp, 25)
-  eq(g:stat("defence"), 1)
+  eq(g:stat("defence"), 0)
   eq(count(g, "throwing_knife"), 0)
   eq(g:bgMod("groove"), 0, "no groove")
 end
@@ -55,6 +55,7 @@ end
 function t.lamplighter_sees_further_and_burns_longer()
   local a, b = Game.new(4), Game.new(4, "lamplighter")
   eq(b.floorTimer, a.floorTimer + 100, "a longer torch")
+  eq(b.player.maxHp, 15, "and frailer"); eq(b.player.hp, 15)
   eq(count(b, "oil_flask"), 2)
   local seenA, seenB = 0, 0
   for i = 1, a.map.w * a.map.h do
@@ -103,6 +104,23 @@ function t.the_beat_hits_hard_but_never_stuns()
   g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
   for _ = 1, 4 do g:attack(g.player, m) end
   eq(require("src.core.status").has(m, "stun"), false, "a crit from the rhythm alone doesn't stun")
+end
+
+function t.the_opening_multiplies_the_hit()
+  local g, m = duel("duellist")
+  g.player.buffs.test = { stat = "accuracy", amount = 50, turns = 99 }
+  g.damageRange = function() return 10, 10 end
+  g.armorOf = function() return 0 end
+  local hits = {}
+  for k = 1, 4 do
+    local before = m.hp
+    g:attack(g.player, m)
+    hits[k] = before - m.hp
+  end
+  eq(hits[3], 10, "an ordinary hit")
+  local mult = Backgrounds.defs.duellist.opening
+  eq(hits[4], math.floor(10 * mult + 0.5), "the opening")
+  assert(mult > 1, "an opening is worth having")
 end
 
 function t.no_groove_for_the_others()

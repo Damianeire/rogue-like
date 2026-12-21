@@ -1831,10 +1831,11 @@ function Game:attack(a, d)
     p.groove = (p.groove or 0) + 1
     if p.groove >= groove then
       p.groove = 0
-      beat, crit = true, true
+      beat = true
     end
   end
-  if crit then dmg = dmg * 2 end
+  if crit then dmg = dmg * 2
+  elseif beat then dmg = math.floor(dmg * Backgrounds.get(self.background).opening + 0.5) end
   local armor = self:armorOf(d)
   if armor > 0 then dmg = dmg - rng:int(0, armor) end
   dmg = math.max(1, dmg)
@@ -1843,7 +1844,11 @@ function Game:attack(a, d)
   if byPlayer then
     self.stats.damageDealt = self.stats.damageDealt + dmg
     if dmg > self.stats.maxHit then self.stats.maxHit = dmg end
-    self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
+    if beat and not crit then
+      self:message(("You find an opening: the %s takes %d."):format(d.name, dmg), "good")
+    else
+      self:message(("You %s the %s for %d."):format(crit and "CRUSH" or "hit", d.name, dmg), crit and "good" or "info")
+    end
     if beat then self:emit("beat", { x = d.x, y = d.y }) end
   else
     self.stats.damageTaken = self.stats.damageTaken + dmg
@@ -1869,8 +1874,8 @@ function Game:attack(a, d)
     if af and not a.ranging and rng:chance(af.chance) then self:inflict(p, af.id, af.turns, af.dmg, a.name) end
   else
     -- a crushing blow from a blunt weapon leaves it reeling
-    -- (a crit that only came from the rhythm doesn't: the opening is for damage)
-    if crit and not beat and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
+    -- (an opening from the rhythm isn't a crit, so it doesn't)
+    if crit and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
     if d.def.splits then self:split(d) end
   end
 end

@@ -708,9 +708,9 @@ function R.drawHUD(game)
     local n = p.groove or 0
     for k = 1, groove do
       if k <= n then love.graphics.setColor(1, 1, 1)
-      elseif k == groove then love.graphics.setColor(col("y", 0.45))
-      else love.graphics.setColor(col("g", 0.6)) end
-      sprite("pip", 456 + (k - 1) * 22, 10, 1.5)
+      elseif k == groove then love.graphics.setColor(col("y", 0.8))
+      else love.graphics.setColor(1, 1, 1, 0.28) end
+      sprite("pip", 458 + (k - 1) * 27, 10, 1.5)
     end
   end
 

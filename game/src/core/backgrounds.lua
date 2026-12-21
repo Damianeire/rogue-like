@@ -6,7 +6,8 @@
 --   stats    changes to the hero's base stats (attack, defence, accuracy, evasion, crit, maxHp)
 --   weapon   the starting weapon's item id
 --   kit      starting pack: list of { id, count }
---   groove   every Nth melee hit in a row finds an opening: a sure crit (a miss breaks the run)
+--   groove   every Nth melee hit in a row finds an opening (a miss breaks the run)
+--   opening  what an opening multiplies the hit by (a natural crit on the beat still doubles)
 --   torch    extra torch turns on every floor
 --   sight    extra tiles of sight
 -- Each has a strength and a weakness, so none is simply best (see the sim's --background).
@@ -20,9 +21,9 @@ Backgrounds.defs = {
   sellsword = {
     name = "Sellsword", sprite = "sword",
     tagline = "Paid to be here. Not enough.",
-    good = { "+5 Max HP and +1 Defence", "Starts with a Short Sword" },
+    good = { "+5 Max HP", "Starts with a Short Sword" },
     bad = { "No throwing knives" },
-    stats = { maxHp = 5, defence = 1 },
+    stats = { maxHp = 5 },
     weapon = "short_sword", kit = {},
     intro = "I'm Pell, your bard. You're a sellsword, I'm told. The tavern floor gave way under you all the same.",
   },
@@ -30,17 +31,17 @@ Backgrounds.defs = {
     name = "Duellist", sprite = "dagger",
     tagline = "Fought for honour. Left the rapier upstairs.",
     good = { "Every 4th hit in a row finds an opening: a sure crit", "Starts with two throwing knives" },
-    bad = { "A miss breaks your rhythm", "Starts with a borrowed cudgel" },
-    stats = {},
-    weapon = "cudgel", kit = { { "throwing_knife", 2 } }, groove = 4,
+    bad = { "No crit chance to start. Luck is for amateurs.", "A miss breaks your rhythm" },
+    stats = { crit = -8 },
+    weapon = "cudgel", kit = { { "throwing_knife", 2 } }, groove = 4, opening = 2,
     intro = "I'm Pell, your bard. A duellist, down a hole, with a borrowed cudgel. The ballad writes itself.",
   },
   lamplighter = {
     name = "Lamplighter", sprite = "lantern",
     tagline = "Lit the tavern's lamps. Brought one down.",
     good = { "Your torch lasts 100 turns longer", "You see 2 tiles further", "Starts with 2 Oil Flasks as well" },
-    bad = { "Only a cudgel to hit things with" },
-    stats = {},
+    bad = { "5 less Max HP. Lamps rarely hit back." },
+    stats = { maxHp = -5 },
     weapon = "cudgel", kit = { { "throwing_knife", 2 }, { "oil_flask", 2 } }, torch = 100, sight = 2,
     intro = "I'm Pell, your bard. A lamplighter, down a hole. At least one of us thought to bring a light.",
   },
