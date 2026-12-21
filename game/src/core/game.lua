@@ -16,6 +16,7 @@ local Status = require("src.core.status")
 local Traps = require("src.core.traps")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
+local Themes = require("src.core.themes")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -499,6 +500,8 @@ function Game:newFloor(depth)
   self.stats.floorStartTurn = self.turn
   self.stats.idleTurns = 0
   self:updateFOV()
+  -- every five floors the stone changes (src/core/themes.lua; looks only)
+  if Themes.entering(depth) then self:message("You enter " .. Themes.forDepth(depth).name .. ".", "good") end
   self:emit("floor_start", { depth = depth })
 end
 

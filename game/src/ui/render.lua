@@ -14,6 +14,7 @@ local Bot = require("src.core.bot")
 local Skip = require("src.core.skip")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
+local Themes = require("src.core.themes")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
 local Perks = require("src.core.perks")
@@ -521,8 +522,10 @@ end
 
 R.BOSS_MOVE_TEXT = { summon = "GOBLINS!", charge = "CHARGE!", shout = "WAIL!" }
 
-local function floorVariant(x, y)
-  return ((x * 7 + y * 13 + x * y) % 11 == 0) and "floor2" or "floor"
+-- tiles: a theme's sprite names (Themes.list[n].tiles); the cellars' when left out
+local function floorVariant(x, y, tiles)
+  tiles = tiles or Themes.list[1].tiles
+  return ((x * 7 + y * 13 + x * y) % 11 == 0) and tiles.floor2 or tiles.floor
 end
 
 ---------------------------------------------------------------------------
@@ -542,6 +545,7 @@ function R.drawWorld(game)
   local x1 = math.min(map.w, x0 + math.ceil(R.W / TS) + 1)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
+  local tiles = Themes.forDepth(game.depth).tiles
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -549,11 +553,11 @@ function R.drawWorld(game)
         local t = map.tiles[i]
         local name
         if t == T.WALL then
-          name = (map:get(x, y + 1) == T.WALL) and "wall_top" or "wall"
+          name = (map:get(x, y + 1) == T.WALL) and tiles.wall_top or tiles.wall
         elseif t == T.STAIRS then name = game.stairsSealed and "grate" or "stairs"
         elseif t == T.DOOR then name = "door"
         elseif t == T.OPEN_DOOR then name = "door_open"
-        else name = floorVariant(x, y) end
+        else name = floorVariant(x, y, tiles) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
         else

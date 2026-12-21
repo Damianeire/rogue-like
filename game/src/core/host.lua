@@ -1,6 +1,8 @@
 -- Pell, the bard who follows you down. Reacts to game events with commentary.
 -- Uses the game's flavour RNG so changing lines never changes gameplay for a seed.
 
+local Themes = require("src.core.themes")
+
 local Host = {}
 
 Host.NAME = "Pell"
@@ -8,6 +10,22 @@ Host.NAME = "Pell"
 Host.lines = {
   intro = {
     "I'm Pell, your bard. You go down, I write it up. You were having a quiet pint until the tavern floor gave way.",
+  },
+  -- first floor of each region below the cellars (src/core/themes.lua)
+  region_crypt = {
+    "The Crypt. Everyone down here is very quiet. In a crowd, I find that suspicious.",
+    "Floor {depth}, and the Crypt. Mind the bones. Some of them still have opinions.",
+    "A crypt. Lovely acoustics. Terrible audience.",
+  },
+  region_fungal = {
+    "The Fungal Caverns. Don't lick anything. I say that as a friend and a witness.",
+    "Mushrooms that glow. In my experience, that's never the good kind.",
+    "Floor {depth}. It smells like a damp cellar had ambitions.",
+  },
+  region_flooded = {
+    "The Flooded Halls. Wet boots, wet lute, wet ballad. Marvellous.",
+    "Floor {depth}: knee-deep and rising. I'll narrate from the stairs.",
+    "Water everywhere. At least the blood rinses off.",
   },
   floor_start = {
     "Floor {depth}. The air smells of mildew and poor decisions.",
@@ -420,6 +438,10 @@ function Host.onEvent(game, name, data)
   end
   local lines = Host.lines[name]
   if not lines then return end
+  -- the first floor of a new region gets a remark about the place instead
+  if name == "floor_start" and Themes.entering(game.depth) then
+    lines = Host.lines["region_" .. Themes.forDepth(game.depth).id] or lines
+  end
   if name == "floor_start" and game.depth == 1 then
     -- the first words depend on who fell (src/core/backgrounds.lua)
     local bg = game.Backgrounds and game.Backgrounds.get(game.background)

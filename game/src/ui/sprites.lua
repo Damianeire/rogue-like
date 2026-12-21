@@ -28,6 +28,23 @@ S.palette = {
   f = { 0x3b, 0x41, 0x60 }, -- floor
   F = { 0x4b, 0x52, 0x76 }, -- floor highlight
   d = { 0x2b, 0x2f, 0x47 }, -- floor grout
+  -- floor themes (src/core/themes.lua): crypt, fungal caverns, flooded halls
+  h = { 0x57, 0x4c, 0x6b }, -- crypt stone
+  H = { 0x80, 0x73, 0x96 }, -- crypt stone highlight
+  q = { 0x28, 0x23, 0x36 }, -- crypt mortar
+  j = { 0x35, 0x2f, 0x44 }, -- crypt flagstone
+  J = { 0x44, 0x3c, 0x56 }, -- crypt flagstone highlight
+  I = { 0x8e, 0x86, 0x78 }, -- old bone (dim, so it never passes for an item)
+  u = { 0x5c, 0x55, 0x45 }, -- cave rock
+  U = { 0x82, 0x79, 0x5e }, -- cave rock highlight
+  z = { 0x2c, 0x2a, 0x22 }, -- cave crack
+  v = { 0x2f, 0x38, 0x2c }, -- mossy earth
+  V = { 0x3e, 0x4b, 0x39 }, -- moss highlight
+  o = { 0x4a, 0x66, 0x80 }, -- wet stone
+  O = { 0x74, 0x96, 0xb4 }, -- wet stone highlight
+  x = { 0x1f, 0x30, 0x44 }, -- wet mortar
+  a = { 0x24, 0x3d, 0x58 }, -- shallow water
+  A = { 0x3c, 0x62, 0x86 }, -- ripple
 }
 
 local D = {}
@@ -110,6 +127,236 @@ D.wall_top = {
   "GggggggggggggGGK",
   "GKKKKKKKKKKKKKKK",
 }
+
+-- themed floors and walls (src/core/themes.lua), one set per region below the cellars
+D.floor_crypt = {
+  "JjjjjjjqJjjjjjjq",
+  "jjjjjjjqjjjjjjjq",
+  "jjjjqjjqjjjjjjjq",
+  "jjjjjqjqjjjjJjjq",
+  "jjjjjjjqjjjjjjjq",
+  "jjjjjjjqjjjjjjjq",
+  "jjjjjjjqjjjjjjjq",
+  "qqqqqqqqqqqqqqqq",
+  "jjjqJjjjjjjqJjjj",
+  "jjjqjjjjjjjqjjjj",
+  "jjjqjjjjjjjqjjjj",
+  "jjjqjjjJjjjqjjjj",
+  "jjjqjjjjjjjqjjqj",
+  "jjjqjjjjjjjqjqjj",
+  "jjjqjjjjjjjqjjjj",
+  "qqqqqqqqqqqqqqqq",
+}
+
+D.floor2_crypt = {
+  "JjjjjjjqJjjjjjjq",
+  "jjjjjjjqjjjjjjjq",
+  "jjjjqjjqjIjjIjjq",
+  "jjjjjqjqjjIIJjjq",
+  "jjjjjjjqjjIIjjjq",
+  "jjjjjjjqjIjjIjjq",
+  "jjjjjjjqjjjjjjjq",
+  "qqqqqqqqqqqqqqqq",
+  "jjjqJjjjjjjqJjjj",
+  "jjjqjjjjjjjqjjjj",
+  "jjjqjIIIjjjqjjjj",
+  "jjjqjIkIjjjqjjjj",
+  "jjjqjjIjjjjqjjqj",
+  "jjjqjjjjjjjqjqjj",
+  "jjjqjjjjjjjqjjjj",
+  "qqqqqqqqqqqqqqqq",
+}
+
+D.wall_crypt = {
+  "HHHHHHHHHHHHHHHH",
+  "hHhhhhhqhHhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "qqqqqqqqqqqqqqqq",
+  "hhhqhHhhhhhhqhHh",
+  "hhhqhhhhhhhhqhhh",
+  "hhhqhhhhhqhhqhhh",
+  "hhhqhhhhhhqhqhhh",
+  "qqqqqqqqqqqqqqqq",
+  "hHhhhhhqhHhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "hhhhhhhqhhhhhhhq",
+  "kkkkkkkkkkkkkkkk",
+}
+
+D.wall_top_crypt = {
+  "HHHHHHHHHHHHHHHH",
+  "Hhhhhqhhhhhhhhhq",
+  "Hhhhhhhhhhhhqhhq",
+  "Hhhhqhhhhhhhhhhq",
+  "HhhhhhHHhhhhhhhq",
+  "Hhhhhhhhhhhqhhhq",
+  "HhhhhHhhhhhHhhhq",
+  "HhhhhhhhhhhhHHhq",
+  "HhhhqhhhqqhhhHhq",
+  "HhhhhhhhhhhHhhhq",
+  "HhhHhhhhhhqhhhhq",
+  "Hhhhhhqhhhhhhhhq",
+  "HhhhhhhhqhhhHhhq",
+  "HhhqhhhhhhHhHhhq",
+  "HhhhhhhhhhhhhHHq",
+  "Hqqqqqqqqqqqqqqq",
+}
+
+D.floor_fungal = {
+  "vvvvvvvvvvvvvvvv",
+  "vvVvvvvvvvvvzvvv",
+  "vvvvvvvzvvvvvvvv",
+  "vvvvvvvvvvVvvvvv",
+  "vzvvvvvvvvvvvvvv",
+  "vvvvvVvvvvvvvvzv",
+  "vvvvvvvvvzvvvvvv",
+  "vvvvvvvvvvvvvvvv",
+  "vvVvvvvvvvvvvVvv",
+  "vvvvvvvzvvvvvvvv",
+  "vvvvvvvvvvvvvvvv",
+  "vvvvzvvvvvVvvvvv",
+  "vvvvvvvvvvvvvvvv",
+  "vVvvvvvvvvvvzvvv",
+  "vvvvvvvzvvvvvvvv",
+  "vvvvvvvvvvvvvvvv",
+}
+
+D.floor2_fungal = {
+  "vvvvvvvvvvvvvvvv",
+  "vvVvvvvvvvvvzvvv",
+  "vvvvvvvvvvvvvvvv",
+  "vvvvvvvvvvVvvvvv",
+  "vvvvvvvvvvvvvvvv",
+  "vvvvmmmvvvvvvvzv",
+  "vvvmmwmmvvvvvvvv",
+  "vvvmmmmmvvvvvvvv",
+  "vvvvvsvvvvvvvVvv",
+  "vvvvvsvvvvlllvvv",
+  "vvvvvsvvvvlClvvv",
+  "vvvvzszvvvvGvvvv",
+  "vvvvvvvvvvzGzvvv",
+  "vVvvvvvvvvvvvvvv",
+  "vvvvvvvzvvvvvvvv",
+  "vvvvvvvvvvvvvvvv",
+}
+
+D.wall_fungal = {
+  "UUUUUUUUUUUUUUUU",
+  "uUUuuuzuUUuuuuuu",
+  "uuuuuuzuuuuuzuuu",
+  "uuuuuzzuuuuuzuuu",
+  "zuuuzuuuuuuzzzuu",
+  "uzzzuuUUuuzuuuzz",
+  "uuuuuUuuuzuuuuuu",
+  "uUuuuuuuzuuUUuuu",
+  "uuuuuuuzzuuuuuuu",
+  "uuuzzzzuuzuuuuzz",
+  "uuzuuuuuuuzzzzuu",
+  "zzuuUUuuuuuuuzuu",
+  "uuuUuuuuuuUuuzuu",
+  "uuuuuuuuuuuuzuuu",
+  "ueeuuuuueluuuuee",
+  "kkkkkkkkkkkkkkkk",
+}
+
+D.wall_top_fungal = {
+  "UUUUUUUUUUUUUUUU",
+  "Uuuuuzuuuuuuuuuz",
+  "Uuuuuuuuuuuuzuuz",
+  "Uuuuzuuuuuuuuuuz",
+  "UuuuuuUUuuuuuuuz",
+  "Uuuuuuuuuuuzuuuz",
+  "UuueeUuuuuuUuuuz",
+  "UuuuuuuuuuuuUUuz",
+  "UuuuzuuuzzuuuUuz",
+  "UuuuuuuuuuuUuuuz",
+  "UuuUuuuuuuzeuuuz",
+  "Uuuuuuzuuuuleuuz",
+  "UuuuuuuuzuuuUuuz",
+  "UuuzuuuuuuUuUuuz",
+  "UuuuuuuuuuuuuUUz",
+  "Uzzzzzzzzzzzzzzz",
+}
+
+D.floor_flooded = {
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaaaaaaax",
+  "aAAAaaaxaaaaaaax",
+  "aaaaaaaxaaaaAAAa",
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaaaaaaax",
+  "aaaaAAAaaaaaaaax",
+  "xxxaxxxxxxxxaxxx",
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaaAAAaax",
+  "aaaaaaaxaaaaaaax",
+  "aAAaaaaxaaaaaaax",
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaaaaaaaaax",
+  "aaaaAAAxaaaaaaax",
+  "xxxxxxxxxxxaxxxx",
+}
+
+D.floor2_flooded = {
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaaaaaaax",
+  "aAAAaaaxaaaaaaax",
+  "aaaaaaaxaaaaAAAa",
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaaaaaaax",
+  "aaaaAAAaaaaaaaax",
+  "xxxaxxxxxxxxaxxx",
+  "aaaaaaaxaaaaaaax",
+  "aaaaaaaxaACAaaax",
+  "aaaaaaaxaAaAaaax",
+  "aAAaaaaxAaaaAaax",
+  "aaaaaaaxaAAAaaax",
+  "aaaaaaaaaaaaaaax",
+  "aaaaAAAxaaaaaaax",
+  "xxxxxxxxxxxaxxxx",
+}
+
+D.wall_flooded = {
+  "OOOOOOOOOOOOOOOO",
+  "oooooooxoooocoox",
+  "oOoooooxoOoocoox",
+  "oooooooxoooocoox",
+  "xxxxxxxxxxxxxxxx",
+  "oooxoooooooxoooo",
+  "oooxoOoooooxoOoo",
+  "oooxoooooooxoooo",
+  "xxxxxxxxxxxxxxxx",
+  "ooocoooxooooooox",
+  "oOocoooxoOooooox",
+  "oooooooxooooooox",
+  "xxxxxxxxxxxxxxxx",
+  "oooxoooooEExoooo",
+  "oEExooooEEExooEo",
+  "kkkkkkkkkkkkkkkk",
+}
+
+D.wall_top_flooded = {
+  "OOOOOOOOOOOOOOOO",
+  "Oooooxooooooooox",
+  "Ooooooooooooxoox",
+  "Ooooxoooooooooox",
+  "OoooooOOooooooox",
+  "Oooooooooooxooox",
+  "OooooOoooooOooox",
+  "OoooooooooooOOox",
+  "OoooxoooxxoooOox",
+  "OooooooooooOooox",
+  "OooOooooooxoooox",
+  "Ooooooxoooooooox",
+  "OoooooooxoooOoox",
+  "OooxooooooOoOoox",
+  "OooooooooooooOOx",
+  "Oxxxxxxxxxxxxxxx",
+}
+
 
 D.stairs = {
   "kkkkkkkkkkkkkkkk",

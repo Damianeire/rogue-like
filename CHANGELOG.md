@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.29.0 (2026-12-21)
+- The dungeon changes every five floors. Floors 6 to 10 are the Crypt (purple stone, old bones),
+  11 to 15 the Fungal Caverns (mossy rock, glowing mushrooms), 16 and down the Flooded Halls.
+- The log tells you when you enter a new region, and Pell has something to say about each.
+- Try it: reach floor 6 (or use Skip ahead to floor 6 from the title screen).
+Sim: unchanged, bit-identical to v0.28.0 (looks only).
+
 ## v0.28.0 (2026-12-21)
 - Choose who fell through the tavern floor when a new descent starts. Each has a strength and a catch:
 - Sellsword: +5 Max HP and a Short Sword, but no throwing knives.

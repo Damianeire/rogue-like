@@ -348,8 +348,16 @@ Do these first, in this order, before Phase 1.
   5th on one foe 81% (301-600). Sellsword without the old +1 Defence 83% / 84%; Lamplighter -1 Attack
   74% (far too much), -5 Max HP 83% / 89% = 86% over 600. Dumb 0/300, 67% of deaths on floors 3-6.)
   Pick at start: Sellsword (tough), Duellist (rhythm-based crits), Lamplighter (longer torch).
-- [ ] **Floor themes.** Every 5 floors the palette and wall/floor sprites change
-  (crypt, fungal caverns, flooded halls).
+- [x] **Floor themes.** (v0.29.0: `src/core/themes.lua`. Floors 1-5 the Cellars (the old tiles), 6-10
+  the Crypt (purple ashlar, flagstones, the odd dim bone), 11-15 the Fungal Caverns (mossy rock,
+  earth, glowing mushrooms), 16+ the Flooded Halls (wet blue brick, shallow water). Four sprites a
+  theme (`floor_<id>`, `floor2_<id>`, `wall_<id>`, `wall_top_<id>`) and 16 new palette keys; tile
+  names worked out once per theme so drawing allocates nothing. "You enter the Crypt." in the log
+  and a Pell line (`region_<id>`) on a region's first floor. Looks only: the sim is bit-identical
+  to v0.28.0. The minimap and map screen keep their colours.)
+  Every 5 floors the palette and wall/floor sprites change (crypt, fungal caverns, flooded halls).
+- [ ] Floor themes, part 2: a matching door and stairs per region, and the map screen and minimap
+  tinted to the region's stone.
 - [ ] **New monsters (batch 2).** Three more for floors 10 to 15.
 - [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
   elsewhere), shrine (trade HP for a gift).

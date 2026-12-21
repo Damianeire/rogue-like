@@ -48,6 +48,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      traps (spike plates, alarm runes, trapdoors: kinds and placement),
                      perks (level-up knacks: one of three every level),
                      backgrounds (Sellsword / Duellist / Lamplighter, picked at a new descent),
+                     themes (every five floors the stone changes: cellars, crypt, fungal, flooded),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
