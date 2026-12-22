@@ -775,6 +775,7 @@ function Game:evasionOf(e) return self:stat("evasion", e) end
 
 -- Chance that a hits d, 35% to 97%.
 function Game:hitChance(a, d)
+  if d.heap then return 1 end   -- (a heap of bones doesn't dodge)
   local c = 0.85 + 0.05 * (self:stat("accuracy", a) - self:stat("evasion", d))
   return math.max(0.35, math.min(0.97, c))
 end
@@ -1072,7 +1073,7 @@ function Game:burn(e, dmg, splash)
     or ("The flask bursts over the %s. It burns for %d!"):format(e.name, dmg), "info")
   self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = true, ranged = true, thrown = true, monster = e })
   if e.hp <= 0 then
-    self:killMonster(e)
+    self:killMonster(e, "fire")
     self:emit("throw_kill", { monster = e, item = "oil_flask" })
     return true
   end
@@ -1140,8 +1141,8 @@ function Game:throw(index, tx, ty)
         monster = m })
       if crit then self:emit("crit", { monster = m }) end
       if m.hp <= 0 then
-        self:killMonster(m)
-        self:emit("throw_kill", { monster = m, item = it.id })
+        self:killMonster(m, crit and "crit" or nil)
+        if m.hp <= 0 then self:emit("throw_kill", { monster = m, item = it.id }) end
       else
         self:split(m)
       end
@@ -1350,6 +1351,12 @@ end
 
 function Game:monsterAct(m)
   local p, map = self.player, self.map
+  if m.heap then
+    -- a heap of bones only lies there, counting down to getting up again
+    m.heap = m.heap - 1
+    if m.heap <= 0 then self:rise(m) end
+    return
+  end
   if m.loot then return self:thiefFlee(m) end
   if map:isVisible(m.x, m.y) then
     if not m.awake then self:alertNearby(m) end
@@ -1742,6 +1749,7 @@ local MONSTER_HIT = {
 -- and nobody can be stunned on the turn straight after a stun. Returns true if it took.
 function Game:inflict(e, id, turns, dmg, from, quiet)
   local p = self.player
+  if e.heap then return false end   -- (a heap of bones feels nothing; a blow scatters it)
   if id == "stun" and ((e.boss and e ~= p) or (e.stunSafe or -1) >= self.turn) then return false end
   if e == p and ((id == "poison" and self:perk("noPoison") == true) or (id == "stun" and self:perk("noStun") == true)) then
     return false
@@ -1792,7 +1800,8 @@ function Game:tickStatuses(e)
           self:die({ name = v.from or Status.defs[id].name, status = id })
           if self.dead then return true end
         else
-          self:killMonster(e)
+          self:killMonster(e, id == "burning" and "fire" or nil)
+          if e.hp > 0 then return false end     -- (it only collapsed: see Game:collapse)
           self:emit("status_kill", { monster = e, id = id })
           return true
         end
@@ -1871,7 +1880,8 @@ function Game:attack(a, d)
     if d == p then
       self:die(a)
     else
-      self:killMonster(d)
+      -- (a crit or an opening is a telling blow: it keeps a Grudgebones down)
+      self:killMonster(d, (crit or beat) and "crit" or nil)
     end
   elseif d == p then
     if a.def and a.def.thief and not a.loot then self:steal(a) end
@@ -1886,7 +1896,15 @@ function Game:attack(a, d)
   end
 end
 
-function Game:killMonster(m)
+-- cause: "fire" or "crit" for a killing blow by flame or a telling hit (nil otherwise). A monster
+-- that rises (def.rises) and dies the ordinary way for the first time only collapses (Game:collapse).
+function Game:killMonster(m, cause)
+  if m.def.rises and not m.risen and not m.heap and cause ~= "fire" and cause ~= "crit" then
+    return self:collapse(m)
+  end
+  -- (a heap smashed: Pell has a word, then it's slain like anything else)
+  if m.heap and self.map:isVisible(m.x, m.y) then self:emit("scattered", { monster = m, x = m.x, y = m.y }) end
+  m.heap = nil
   for i, o in ipairs(self.monsters) do
     if o == m then table.remove(self.monsters, i) break end
   end
@@ -1920,6 +1938,34 @@ function Game:killMonster(m)
     self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
   elseif m.carrying or self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
+  end
+end
+
+-- A rising monster's first death: it falls into a heap of bones that does nothing but count down
+-- (Game:monsterAct) and then gets up again. Any blow on the heap finishes it (see Game:hitChance).
+function Game:collapse(m)
+  local r = m.def.rises
+  m.heap = r.turns
+  m.hp = 1
+  m.status = nil
+  m.energy = 0
+  m.sprite = "bone_heap"
+  if self.map:isVisible(m.x, m.y) then
+    self:message(("The %s falls apart. The bones twitch."):format(m.name), "info")
+    self:emit("collapse", { monster = m, x = m.x, y = m.y })
+  end
+end
+
+-- The heap pulls itself back together: back on its feet with part of its HP, never to rise again.
+function Game:rise(m)
+  m.heap = nil
+  m.risen = true
+  m.sprite = m.def.sprite
+  m.hp = math.max(1, math.floor(m.maxHp * m.def.rises.hp + 0.5))
+  m.awake = true
+  if self.map:isVisible(m.x, m.y) then
+    self:message(("The %s pulls itself back together. It looks annoyed."):format(m.name), "bad")
+    self:emit("rise", { monster = m, x = m.x, y = m.y })
   end
 end
 

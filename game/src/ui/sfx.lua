@@ -19,7 +19,7 @@ local PRIORITY = {
   death = 10, feat = 9, levelup = 8, boss = 8, stairs = 7, dark = 7, chest = 6, rattle = 6, kill = 5, door = 3,
   crit = 5, boss_move = 5, hurt = 4, drink = 4, equip = 4, pickup = 3, warn = 3, hit = 2,
   arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6, split = 5,
-  sting = 5, sizzle = 4, daze = 5, clank = 6, bell = 7, spot = 4,
+  sting = 5, sizzle = 4, daze = 5, clatter = 5, reform = 6, clank = 6, bell = 7, spot = 4,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -103,6 +103,8 @@ local function onEvent(game, name, d)
   elseif name == "stolen" then Sfx.play("steal")
   elseif name == "split" then Sfx.play("split")
   elseif name == "spores" then Sfx.play("burst")
+  elseif name == "collapse" then Sfx.play("clatter")
+  elseif name == "rise" then Sfx.play("reform")
   elseif name == "trap" then
     if d.id == "spikes" then Sfx.play("clank") elseif d.id == "alarm" then Sfx.play("bell") end
   elseif name == "trap_spotted" then Sfx.play("spot")

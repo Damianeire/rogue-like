@@ -254,6 +254,8 @@ local function fightCost(game, list)
     -- killing a burster up close means a lungful of whatever it bursts with
     local b = m.def.bursts
     if b and not (b.id == "poison" and game:perk("noPoison") == true) then c = c + b.turns * (b.dmg or 1) end
+    -- one that gets up again costs a turn more: the blow that scatters its bones
+    if m.def.rises and not m.risen and not m.heap then c = c + monsterDpt(game, m) end
     cost = cost + c
   end
   return cost

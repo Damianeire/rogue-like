@@ -195,6 +195,21 @@ Synth.sounds = {
     { wave = "sine", f = 420, to = 160, dur = 0.16, vol = 0.40, decay = 2 },
     { wave = "sine", f = 260, to = 520, dur = 0.08, vol = 0.30, at = 0.15, decay = 3 },
   },
+  -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
+  clatter = {
+    { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },
+    { wave = "square", f = 620, to = 520, dur = 0.03, vol = 0.12, duty = 0.2, at = 0.05, decay = 6 },
+    { wave = "noise", f = 2600, to = 1800, dur = 0.03, vol = 0.26, at = 0.10, decay = 6 },
+    { wave = "square", f = 480, to = 400, dur = 0.03, vol = 0.10, duty = 0.2, at = 0.17, decay = 6 },
+    { wave = "noise", f = 2000, to = 1200, dur = 0.04, vol = 0.22, at = 0.25, decay = 6 },
+  },
+  -- and pulling itself back together: knocks climbing up, then a low groan
+  reform = {
+    { wave = "square", f = 400, dur = 0.03, vol = 0.12, duty = 0.2, decay = 6 },
+    { wave = "square", f = 520, dur = 0.03, vol = 0.12, duty = 0.2, at = 0.06, decay = 6 },
+    { wave = "square", f = 680, dur = 0.03, vol = 0.12, duty = 0.2, at = 0.12, decay = 6 },
+    { wave = "saw", f = 110, to = 82, dur = 0.40, vol = 0.22, at = 0.18, decay = 2 },
+  },
   -- a knife leaving the hand: a quick rising whoosh
   throw = {
     { wave = "noise", f = 1800, to = 6500, dur = 0.10, vol = 0.24, decay = 2 },

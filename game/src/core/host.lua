@@ -295,6 +295,20 @@ Host.lines = {
     "It burst. As mushrooms go, that was a very passive-aggressive death.",
     "Poisoned by a toadstool's last breath. The ballad will need a delicate rhyme.",
   },
+  collapse = {
+    "Down it goes. Into a heap. A heap that is, I can't help noticing, still twitching.",
+    "Skeletons. They never know when they're beaten. Smash the pile, would you?",
+    "It fell apart. Don't turn your back on a pile of bones; they hold grudges.",
+  },
+  rise = {
+    "It's up again. Some people can't take a hint.",
+    "The {monster} reassembles itself. Bit of a knee on backwards, but it's keen.",
+    "Back from the dead, and in a mood. I did say smash the pile.",
+  },
+  scattered = {
+    "And stay down. Finally, a skeleton that listens.",
+    "Bones everywhere. Someone else can sweep up.",
+  },
   split = {
     "The {monster} has split in two. Twice the jelly, half the dignity.",
     "Now there are two of them. I'd call that a setback.",
@@ -410,7 +424,7 @@ Host.chance = {
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
-  stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5,
+  stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }

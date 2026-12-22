@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.31.0 (2026-12-22)
+- New monster from floor 10: the Grudgebones, a big scowling skeleton with a rusty cleaver.
+  Kill it and it falls into a heap of bones that gets back up 3 turns later with half its HP.
+- One blow on the heap scatters it for good (it can't dodge). Fire, or a crit (or the Duellist's
+  opening) on the killing blow, keeps it down from the start. A number over the heap counts down.
+- Try it: on floors 10 to 16, kill a Grudgebones with a knife from range and watch it get up.
+Sim: clever bot reaches floor 10 in 82.7% over seeds 1 to 300 (was 83.3%); deep game a bit harder,
+93% of its runs end before floor 15 (was 89%), 46 of them to a Grudgebones. Dumb bot 0/100.
+
 ## v0.30.0 (2026-12-21)
 - New monster from floor 10: the Bloatcap, a grumpy barrel-sized toadstool. When it dies it bursts,
   poisoning everything next to it, you included. Knives and flasks from a distance are your friends.

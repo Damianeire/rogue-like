@@ -369,10 +369,19 @@ Do these first, in this order, before Phase 1.
   sim depth 15): at speed 50 it made the deep game easier (died before floor 15 80/100, was 96);
   at speed 100 92/100, 11 deaths to it. Floors 1-9 only change when the torch runs out on floor 9
   (the darkness wave draws from floor 10's pool).)
-- [ ] **New monsters (batch 2), part 2.** Two more for floors 10 to 15, so the deep floors aren't
-  only trolls, wisps and Bloatcaps. Ideas: a crypt creature that rises again once unless finished
-  with fire or a crit; a fast, frail thing from the flooded halls that drags you a tile toward it.
-  Keep the deep game at least as hard (sim: clever "died" before floor 15 around 90+/100).
+- [x] **New monsters (batch 2), part 2: the Grudgebones.** (v0.31.0: floors 10-16, weight 5, `def.rises`.
+  The first ordinary death leaves a heap (`Game:collapse`: sprite `bone_heap`, 1 HP, no statuses, a
+  turn countdown over it) that gets up after 3 of its turns with half its HP (`Game:rise`), once. A
+  blow on the heap always lands and finishes it; fire (flask, burning) or a crit / the Duellist's
+  opening on the killing blow keeps it down from the start. Examine lines, DOWN... / RISES! floaters,
+  clatter and reform sounds, Pell lines, `--grudge stand|heap|rise` screenshot helper. Measured
+  (clever, depth 15): at 24 HP, 4-8 it made floors 10-14 easier (died before floor 15 78% on seeds
+  1-150, 93% without it); 36 HP 6-10 87%; 46 HP 6-10 acc 2 92%; 40 HP 7-11 acc 3 91% (chosen,
+  then 95% on 151-300). The clever bot smashes heaps at once, so rise time and HP barely move it.)
+  A crypt creature that rises again once unless finished with fire or a crit.
+- [ ] **New monsters (batch 2), part 3.** One more for floors 10 to 15: a fast, frail thing from the
+  flooded halls that drags you a tile toward it (a hooked line, a tongue, a net: invent it).
+  Keep the deep game at least as hard (sim: clever "died" before floor 15 around 90/100).
 - [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
   elsewhere), shrine (trade HP for a gift).
 

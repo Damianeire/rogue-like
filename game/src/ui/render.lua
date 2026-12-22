@@ -328,6 +328,11 @@ function R.update(dt, game)
       elseif ev.name == "spores" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, spores = true, life = 0.8 }
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.7, text = "SPORES!", c = "l", t = 0, life = 1.1 }
+      elseif ev.name == "collapse" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "DOWN...", c = "G", t = -throwDelay, life = 1.1 }
+      elseif ev.name == "rise" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "RISES!", c = "R", t = 0, life = 1.2 }
+        shake(4, 0.15)
       elseif ev.name == "beat" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
@@ -642,7 +647,12 @@ function R.drawWorld(game)
       love.graphics.setColor(1, 1, 1)
       sprite(m.sprite, mx, my)
       drawFlash(m, m.sprite, mx, my)
-      if m.hp < m.maxHp then
+      if m.heap then
+        -- a heap of bones: how many turns until it gets up again, twitching above it
+        love.graphics.setFont(R.font.small)
+        love.graphics.setColor(col("R", 0.9))
+        love.graphics.print(tostring(m.heap), mx + TS - 14, my + 2 + math.floor(math.sin(R.time * 6) * 2))
+      elseif m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
       if m.status then R.drawStatusIcons(m, mx, my) end
@@ -1830,6 +1840,7 @@ function R.drawExamine(game, target, labels, count)
     local extra = (e.bonusDmg or 0) + game:omenMod("monDmg")
     local lo, hi = e.dmg[1] + extra, e.dmg[2] + extra
     local stats = ("HP %d/%d    Hits %d-%d"):format(e.hp, e.maxHp, lo, hi)
+    if e.heap then stats = ("A heap of bones    Hits %d-%d when up"):format(lo, hi) end
     if e.rangedDmg then stats = stats .. ("    Arrows %d-%d"):format(e.rangedDmg[1], e.rangedDmg[2]) end
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end

@@ -107,6 +107,17 @@ function Examine.traits(m)
   if d.splits then out[#out + 1] = "Splits in two when struck" end
   if d.splits then out[#out + 1] = "Fire stops it splitting" end
   if d.bursts then out[#out + 1] = "Bursts when slain: poisons all nearby" end
+  if m.heap then
+    out[#out + 1] = "One blow scatters it for good"
+    out[#out + 1] = ("Gets up again in %d turn%s"):format(m.heap, m.heap == 1 and "" or "s")
+    return out
+  end
+  if d.rises and not m.risen then
+    out[#out + 1] = "Gets up again once after it falls"
+    out[#out + 1] = "Fire or a crit keeps it down"
+  elseif d.rises then
+    out[#out + 1] = "Already rose once: stays down now"
+  end
   if m.loot then out[#out + 1] = "Has your " .. m.loot.name
   elseif d.thief then out[#out + 1] = "Steals from your pack, then runs" end
   if (m.armor or 0) >= 2 then out[#out + 1] = "Thick hide: shrugs off a little damage" end

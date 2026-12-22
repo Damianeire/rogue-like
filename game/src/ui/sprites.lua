@@ -148,6 +148,46 @@ D.bloatcap = {
   "...kkk.kk.kkk...",
 }
 
+-- the Grudgebones: a big-boned, scowling skeleton with ember eyes and a rusty cleaver
+D.grudgebones = {
+  "................",
+  "....kkkkkkk.....",
+  "...kGwwwwwGk....",
+  "..kGkkkwkkkGk...",
+  "..kwwRkwkRwwk.k.",
+  "..kGwwwkwwwGkkGk",
+  "...kwkwkwkwk.kGk",
+  "....kkkkkkk.kGgk",
+  "..kkwwkwkwwkkGk.",
+  ".kGkkGGGGGkkNk..",
+  ".kwkwkkkkkwkNk..",
+  ".kGkkGGGGGkkkk..",
+  "..k.kwkkkwk.....",
+  ".....kGwGk......",
+  "....kwk.kwk.....",
+  "...kkkk.kkkk....",
+}
+
+-- what a Grudgebones leaves the first time it falls: a heap that is still sulking
+D.bone_heap = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "......kkkkk.....",
+  ".....kGwwwGk....",
+  ".....kRkwkRk....",
+  "...kkkwkkkwkkk..",
+  "..kGwkkwwwkkGwk.",
+  ".kwGkwGkkGwkkwk.",
+  "kwwkIkwwGkwGkIGk",
+  "kkkkkkkkkkkkkkkk",
+  "................",
+}
+
 -- themed floors and walls (src/core/themes.lua), one set per region below the cellars
 D.floor_crypt = {
   "JjjjjjjqJjjjjjjq",

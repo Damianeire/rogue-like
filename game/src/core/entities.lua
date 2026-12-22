@@ -10,6 +10,7 @@ local Entities = {}
 -- afflicts = a melee hit that lands has `chance` of leaving a status on you (src/core/status.lua):
 --   { id = "poison" | "burning" | "stun", chance, turns, dmg (a turn, for poison and burning) }
 -- bursts = when it dies, every creature next to it (the hero too) gets this status: { id, turns, dmg }
+-- rises = the first death leaves a heap that gets up again: { turns (its actions), hp (fraction) }
 -- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
 -- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
 Entities.defs = {
@@ -107,6 +108,20 @@ Entities.defs = {
     bursts = { id = "poison", turns = 5, dmg = 2 },
     minDepth = 10, maxDepth = 16, weight = 5,
     desc = "A mushroom the size of a barrel and twice as full of itself. Don't be next to it when it goes.",
+  },
+  {
+    -- the first time it dies it collapses into a heap of bones instead (`Game:collapse`), and after
+    -- `turns` of its own actions it pulls itself back together with `hp` of its full HP. One blow
+    -- on the heap (it always lands) scatters it for good, and so does fire or a crit (or the
+    -- Duellist's opening) on the killing blow. Only once: the second time it stays down.
+    -- (v0.31: at 24 HP, 4-8 it diluted the trolls and wisps and made floors 10-14 easier: clever
+    -- died before floor 15 in 78% of seeds 1-150 against 93% without it. At 40 HP, 7-11, acc 3: 91%.
+    -- The clever bot nearly always smashes the heap at once, so the rise itself barely shows there.)
+    id = "grudgebones", name = "Grudgebones", sprite = "grudgebones",
+    hp = 40, dmg = { 7, 11 }, acc = 3, eva = 0, armor = 1, speed = 100, xp = 12,
+    rises = { turns = 3, hp = 0.5 },
+    minDepth = 10, maxDepth = 16, weight = 5,
+    desc = "A skeleton with unfinished business, mostly with you. It doesn't stay dead without help.",
   },
   {
     id = "cave_troll", name = "Cave Troll", sprite = "troll",

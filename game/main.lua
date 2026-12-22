@@ -183,6 +183,7 @@ local function parseArgs(args)
     elseif a == "--status" then opts.status = args[i + 1]; i = i + 1
     elseif a == "--traps" then opts.traps = true
     elseif a == "--spores" then opts.spores = true
+    elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     end
     i = i + 1
   end
@@ -363,6 +364,36 @@ function love.load(args)
         local dt = 1 / 60
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
       end
+    end
+    if opts.grudge then
+      -- screenshot helper: a Grudgebones beside you (the nearest in view, or a new one);
+      -- "heap" knocks it down, "rise" knocks it down and lets it get up, --at seconds in (0.25)
+      local p, gb = g.player, nil
+      for _, m in ipairs(g:visibleMonsters()) do if m.def.rises then gb = m; break end end
+      if not gb then
+        local Entities = require("src.core.entities")
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 } }) do
+          local x, y = p.x + d[1], p.y + d[2]
+          if g.map:isWalkable(x, y) and not g:monsterAt(x, y) then
+            gb = Entities.monster(Entities.byId.grudgebones, x, y, g.depth)
+            gb.awake = true
+            g.monsters[#g.monsters + 1] = gb
+            break
+          end
+        end
+      end
+      if gb and (opts.grudge == "heap" or opts.grudge == "rise") then
+        gb.hp = 0
+        g:killMonster(gb)
+        if opts.grudge == "rise" then
+          for _ = 1, gb.heap or 0 do g:monsterAct(gb) end
+        end
+      end
+      Render.update(0, g)
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      -- (examining: look at it, not at whatever was nearest before it turned up)
+      if state.mode == "examine" then startExamine(g) end
     end
     if opts.spores then
       -- screenshot helper: the nearest Bloatcap in view bursts beside you, --at seconds in (0.25)
