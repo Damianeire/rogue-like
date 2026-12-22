@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.32.0 (2026-12-22)
+- New monster from floor 10: the Gaffling, a goggle-eyed fish-thing with a boathook. It lurks
+  beside other monsters, and from up to 3 tiles away in a straight line it hooks you (a small bite)
+  and hauls you a tile closer: out of a doorway, off the stairs, into its friends' reach.
+- It can't hook round corners, through a shut door or past another monster. Frail: one or two hits.
+- Try it: on floors 10 to 16, stand in a corridor in line with one and see where you end up.
+Sim: clever bot reaches floor 10 in 82.7% over seeds 1 to 300 (unchanged); 94% of its runs end
+before floor 15 (was 93%). Dumb bot 0/100.
+
 ## v0.31.0 (2026-12-22)
 - New monster from floor 10: the Grudgebones, a big scowling skeleton with a rusty cleaver.
   Kill it and it falls into a heap of bones that gets back up 3 turns later with half its HP.

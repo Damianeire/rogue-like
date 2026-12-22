@@ -10,6 +10,10 @@ local Entities = {}
 -- afflicts = a melee hit that lands has `chance` of leaving a status on you (src/core/status.lua):
 --   { id = "poison" | "burning" | "stun", chance, turns, dmg (a turn, for poison and burning) }
 -- bursts = when it dies, every creature next to it (the hero too) gets this status: { id, turns, dmg }
+-- hooks = from 2 to `range` tiles away in a straight, clear line it casts a hook that hauls you a
+--   tile toward it (if it hits), then waits `reload` of its own actions: { range, reload }
+-- escort = never picked on its own: with this chance it joins each monster (or pack) placed on a floor
+--   in its depth range, beside them and on top of the floor's count
 -- rises = the first death leaves a heap that gets up again: { turns (its actions), hp (fraction) }
 -- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
 -- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
@@ -124,6 +128,19 @@ Entities.defs = {
     desc = "A skeleton with unfinished business, mostly with you. It doesn't stay dead without help.",
   },
   {
+    -- casts a boathook along a straight, clear line and hauls you a tile toward it (Game:hookAct):
+    -- out of a doorway, off the stairs, into the middle of its friends. Quick, but made of very little.
+    -- It never turns up on its own (weight 0): it tags along beside other monsters (`escort`), on top
+    -- of the floor's count. (v0.32: in the pool at weight 4 it took the place of trolls and wisps and
+    -- made floors 10-14 much easier: clever died before floor 15 in 83% of seeds 1-300, was 93%.)
+    id = "gaffling", name = "Gaffling", sprite = "gaffling",
+    hp = 12, dmg = { 2, 5 }, acc = 2, eva = 3, armor = 0, speed = 150, xp = 4,
+    hooks = { range = 3, reload = 3 },
+    escort = 0.3,         -- chance it tags along with each monster (or pack) placed on its floors
+    minDepth = 10, maxDepth = 16, weight = 0,
+    desc = "Small, slimy and armed with a boathook. It thinks you're the catch of the day.",
+  },
+  {
     id = "cave_troll", name = "Cave Troll", sprite = "troll",
     hp = 41, dmg = { 5, 9 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 14,
     minDepth = 6, maxDepth = 99, weight = 5,
@@ -154,7 +171,11 @@ Entities.TUNING = {
 }
 
 Entities.byId = {}
-for _, d in ipairs(Entities.defs) do Entities.byId[d.id] = d end
+Entities.escorts = {}
+for _, d in ipairs(Entities.defs) do
+  Entities.byId[d.id] = d
+  if d.escort then Entities.escorts[#Entities.escorts + 1] = d end
+end
 
 -- Floor bosses: one guards the stairs room on every BOSS_EVERY-th floor and the hatch stays
 -- sealed until it is beaten. They cycle in this order, coming back tougher each lap.

@@ -21,6 +21,7 @@ local Version = require("src.core.version")
 
 local T = Map.T
 local DIRS = Map.DIRS
+local DIRS8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }
 
 local Game = {}
 Game.__index = Game
@@ -444,6 +445,21 @@ function Game:newFloor(depth)
             self.monsters[#self.monsters + 1] = Entities.monster(def, fx, fy, depth)
             placed = placed + 1
             friends = friends - 1
+          end
+        end
+      end
+      -- and some lurk beside others (a Gaffling with a troll to haul you to), over the count
+      if not def.solo then
+        for _, e in ipairs(Entities.escorts) do
+          if depth >= e.minDepth and depth <= e.maxDepth and self.rng:chance(e.escort) then
+            for _, d in ipairs(DIRS8) do
+              local fx, fy = pos[1] + d[1], pos[2] + d[2]
+              local fi = map:idx(fx, fy)
+              if map.tiles[fi] == T.FLOOR and startDist[fi] and startDist[fi] >= 7 and not self:monsterAt(fx, fy) then
+                self.monsters[#self.monsters + 1] = Entities.monster(e, fx, fy, depth)
+                break
+              end
+            end
           end
         end
       end
@@ -1376,6 +1392,7 @@ function Game:monsterAct(m)
 
   if m.boss and self:bossMove(m) then return end
   if m.def.ranged and self:rangedAct(m) then return end
+  if m.def.hooks and self:hookAct(m) then return end
 
   if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
     self:attack(m, p)
@@ -1576,6 +1593,65 @@ function Game:rangedAct(m)
     self:attack(m, p)
     m.ranging = nil
   end
+  return true
+end
+
+-- Whether m could hook the hero from where it stands: same row or column, 2 to range tiles off,
+-- and nothing but open floor between (no wall, closed door, monster or Mother Gannet).
+function Game:canHook(m)
+  local h, p, map = m.def.hooks, self.player, self.map
+  if not h then return false end
+  local dx, dy = p.x - m.x, p.y - m.y
+  if dx ~= 0 and dy ~= 0 then return false end
+  local d = math.abs(dx) + math.abs(dy)
+  if d < 2 or d > h.range then return false end
+  local sx, sy = (dx > 0 and 1) or (dx < 0 and -1) or 0, (dy > 0 and 1) or (dy < 0 and -1) or 0
+  local mc = self.merchant
+  for k = 1, d - 1 do
+    local x, y = m.x + sx * k, m.y + sy * k
+    if not map:isWalkable(x, y) or map:get(x, y) == T.DOOR or self:monsterAt(x, y) then return false end
+    if mc and mc.x == x and mc.y == y then return false end
+  end
+  return true
+end
+
+-- A hooker's go (def.hooks): if the line is clear and the hook is ready, it casts. On a hit the
+-- hero is hauled one tile toward it. Returns true if that used its action.
+function Game:hookAct(m)
+  local h, p = m.def.hooks, self.player
+  m.hookWait = (m.hookWait or 0) - 1
+  if m.hookWait > 0 or not self.map:isVisible(m.x, m.y) or not self:canHook(m) then return false end
+  m.hookWait = h.reload
+  local fx, fy = p.x, p.y
+  local caught = self.rng:chance(self:hitChance(m, p))
+  local tx = caught and fx + ((m.x > fx and 1) or (m.x < fx and -1) or 0) or fx
+  local ty = caught and fy + ((m.y > fy and 1) or (m.y < fy and -1) or 0) or fy
+  -- (the line is drawn to where you end up)
+  self:emit("hook", { monster = m, x = m.x, y = m.y, hx = tx, hy = ty, caught = caught })
+  if not caught then
+    self:message(("The %s's hook clatters past you."):format(m.name), "info")
+    return true
+  end
+  p.x, p.y = tx, ty
+  self.stats.hooked = (self.stats.hooked or 0) + 1
+  -- the hook bites as well (armour helps, as against any blow)
+  local dmg = self.rng:int(m.dmg[1], m.dmg[2])
+  local armor = self:armorOf(p)
+  if armor > 0 then dmg = dmg - self.rng:int(0, armor) end
+  dmg = math.max(1, dmg)
+  p.hp = p.hp - dmg
+  self.stats.damageTaken = self.stats.damageTaken + dmg
+  self.stats.cleanKills = 0
+  self:message(("The %s's hook bites for %d and hauls you in!"):format(m.name, dmg), "bad")
+  self:emit("damage", { x = p.x, y = p.y, amount = dmg, byPlayer = false, ax = m.x, ay = m.y, ranged = true })
+  self:emit("hooked", { monster = m, x = p.x, y = p.y, fx = fx, fy = fy })
+  if p.hp <= 0 then
+    self:die(m)
+    if self.dead then return true end
+  end
+  -- the world from where you've landed (and the others close in on that, not where you were)
+  self:updateFOV()
+  self.playerDist = self.map:distances(p.x, p.y, 30)
   return true
 end
 

@@ -295,6 +295,12 @@ Host.lines = {
     "It burst. As mushrooms go, that was a very passive-aggressive death.",
     "Poisoned by a toadstool's last breath. The ballad will need a delicate rhyme.",
   },
+  hooked = {
+    "Reeled in by a {monster}. I'll put it in the ballad as a daring leap.",
+    "You've been landed. Don't flop about, it only encourages them.",
+    "Hauled in like a herring. The tavern would love this one.",
+    "A boathook. In a dungeon. Someone down here has a sense of humour.",
+  },
   collapse = {
     "Down it goes. Into a heap. A heap that is, I can't help noticing, still twitching.",
     "Skeletons. They never know when they're beaten. Smash the pile, would you?",
@@ -424,7 +430,7 @@ Host.chance = {
   boss_seen = 1, boss_kill = 1, resume = 1, shrine = 1, blessed = 1, shrine_skip = 1,
   omen = 1, omen_end = 0.6, merchant_seen = 1, buy = 0.6, shop_poor = 1,
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
-  stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, scattered = 0.4,
+  stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }

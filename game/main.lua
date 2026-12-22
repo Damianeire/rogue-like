@@ -184,6 +184,7 @@ local function parseArgs(args)
     elseif a == "--traps" then opts.traps = true
     elseif a == "--spores" then opts.spores = true
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
+    elseif a == "--hook" then opts.hook = true
     end
     i = i + 1
   end
@@ -393,6 +394,31 @@ function love.load(args)
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
       -- (examining: look at it, not at whatever was nearest before it turned up)
+      if state.mode == "examine" then startExamine(g) end
+    end
+    if opts.hook then
+      -- screenshot helper: a Gaffling three tiles off in a clear line hooks you (a sure hit),
+      -- shown --at seconds in (0.1); without --at it stands there, ready to cast
+      local Entities = require("src.core.entities")
+      local p, gf = g.player, nil
+      for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local x, y = p.x + 3 * d[1], p.y + 3 * d[2]
+        if g.map:isWalkable(x, y) and not g:monsterAt(x, y) then
+          gf = Entities.monster(Entities.byId.gaffling, x, y, g.depth)
+          gf.awake = true
+          g.monsters[#g.monsters + 1] = gf
+          if g:canHook(gf) then break end
+          table.remove(g.monsters)
+          gf = nil
+        end
+      end
+      if gf and opts.at then
+        g.hitChance = function() return 1 end
+        g:hookAct(gf)
+        g.hitChance = nil
+        local dt = 1 / 60
+        for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
+      end
       if state.mode == "examine" then startExamine(g) end
     end
     if opts.spores then

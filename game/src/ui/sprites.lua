@@ -168,6 +168,26 @@ D.grudgebones = {
   "...kkkk.kkkk....",
 }
 
+-- the Gaffling: a scrawny, goggle-eyed fish-thing with a boathook twice its size
+D.gaffling = {
+  "...........kkk..",
+  "..........kGGGk.",
+  "..........kGkkGk",
+  "...kkkk...kGk.k.",
+  "..keeeEk..kNk...",
+  ".keywyeEk.kNk...",
+  ".keykyeeEkNk....",
+  ".keeeeeeEkNk....",
+  "kEwkwkwkEkNk....",
+  ".kEkkkkkEsk.....",
+  "..kEEEEEkNk.....",
+  ".kekEeEkekk.....",
+  ".kEkeeekEk......",
+  "..kkEkEkk.......",
+  "..kek.kek.......",
+  ".kkk...kkk......",
+}
+
 -- what a Grudgebones leaves the first time it falls: a heap that is still sulking
 D.bone_heap = {
   "................",

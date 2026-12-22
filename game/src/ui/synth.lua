@@ -195,6 +195,12 @@ Synth.sounds = {
     { wave = "sine", f = 420, to = 160, dur = 0.16, vol = 0.40, decay = 2 },
     { wave = "sine", f = 260, to = 520, dur = 0.08, vol = 0.30, at = 0.15, decay = 3 },
   },
+  -- a boathook cast and yanked: a whip of line out, a thunk, a heave back
+  hook = {
+    { wave = "noise", f = 2500, to = 6000, dur = 0.10, vol = 0.20, decay = 2 },
+    { wave = "square", f = 300, to = 180, dur = 0.05, vol = 0.18, duty = 0.3, at = 0.10, decay = 5 },
+    { wave = "saw", f = 140, to = 220, dur = 0.14, vol = 0.16, at = 0.15, decay = 3 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },

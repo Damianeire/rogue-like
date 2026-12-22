@@ -100,6 +100,7 @@ function Examine.traits(m)
     out[#out + 1] = "Bars the stairs while it lives"
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end
+  if d.hooks then out[#out + 1] = ("Hooks you in from %d tiles, in a line"):format(d.hooks.range) end
   if (m.speed or 100) > 100 then out[#out + 1] = "Fast: acts more often than you"
   elseif (m.speed or 100) < 100 then out[#out + 1] = "Slow: you can outpace it" end
   if d.erratic and d.erratic >= 0.3 then out[#out + 1] = "Flits about at random" end

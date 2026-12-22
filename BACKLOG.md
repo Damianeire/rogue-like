@@ -379,9 +379,16 @@ Do these first, in this order, before Phase 1.
   1-150, 93% without it); 36 HP 6-10 87%; 46 HP 6-10 acc 2 92%; 40 HP 7-11 acc 3 91% (chosen,
   then 95% on 151-300). The clever bot smashes heaps at once, so rise time and HP barely move it.)
   A crypt creature that rises again once unless finished with fire or a crit.
-- [ ] **New monsters (batch 2), part 3.** One more for floors 10 to 15: a fast, frail thing from the
-  flooded halls that drags you a tile toward it (a hooked line, a tongue, a net: invent it).
-  Keep the deep game at least as hard (sim: clever "died" before floor 15 around 90/100).
+- [x] **New monsters (batch 2), part 3: the Gaffling.** (v0.32.0: floors 10-16, `def.hooks`
+  (`Game:canHook`, `Game:hookAct`): from 2-3 tiles in a straight, clear line (no wall, shut door,
+  monster or merchant between) it casts a boathook; a hit bites for its damage and hauls the hero one
+  tile toward it, then it waits 3 of its actions. 12 HP, 2-5, speed 150, eva 3, xp 4. Never drawn from
+  the pool (weight 0): `def.escort` 0.3, it joins each monster or pack placed on its floors, beside
+  them and over the count. Hook line and HOOKED! floater, hook sound, Pell lines, `--hook` helper.
+  Measured (clever, seeds 1-300, depth 15; v0.31.0: died before 15 93%, floor 10 82.7%): in the pool
+  at weight 4, no bite, 83% (it replaced trolls and wisps); escort 0.2, no bite, xp 9 88% (frail XP
+  and loot); escort 0.3 with the bite, xp 4 94% (chosen), floor 10 unchanged at 82.7%.)
+  A fast, frail thing that drags you a tile toward it.
 - [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
   elsewhere), shrine (trade HP for a gift).
 
@@ -401,6 +408,8 @@ Do these first, in this order, before Phase 1.
 - [ ] Profile on a large map and fix any frame time spikes.
 - [ ] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
   keeping old legends.txt lines readable.
+- [ ] Clever bot and the Gaffling: it doesn't yet step out of a Gaffling's line or count the hook in
+  a fight's cost. Teach it, then re-measure (the deep game may need a touch more bite afterwards).
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
   If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.

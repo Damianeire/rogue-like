@@ -328,6 +328,12 @@ function R.update(dt, game)
       elseif ev.name == "spores" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, spores = true, life = 0.8 }
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.7, text = "SPORES!", c = "l", t = 0, life = 1.1 }
+      elseif ev.name == "hook" then
+        -- the line flies out from the Gaffling to where you stood
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, hx = d.hx, hy = d.hy, t = 0, hook = true, life = 0.5 }
+      elseif ev.name == "hooked" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "HOOKED!", c = "R", t = 0, life = 1.0 }
+        shake(4, 0.15)
       elseif ev.name == "collapse" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "DOWN...", c = "G", t = -throwDelay, life = 1.1 }
       elseif ev.name == "rise" then
@@ -426,7 +432,18 @@ function R.drawMissiles()
     local k = f.t / (f.life or R.FLAME_TIME)
     local a = (1 - k) ^ 1.5
     local cx, cy = (f.x - 0.5) * TS, (f.y - 0.5) * TS
-    if f.spores then
+    if f.hook then
+      -- a Gaffling's boathook: a taut line from it to you, with the hook on the end
+      local hx, hy = (f.hx - 0.5) * TS, (f.hy - 0.5) * TS
+      local reach = math.min(1, f.t / 0.12)
+      local ex, ey = cx + (hx - cx) * reach, cy + (hy - cy) * reach
+      love.graphics.setLineWidth(3)
+      love.graphics.setColor(col("N", 0.95 * a))
+      love.graphics.line(cx, cy, ex, ey)
+      love.graphics.setColor(col("G", a))
+      love.graphics.circle("line", ex, ey, 6)
+      love.graphics.setLineWidth(1)
+    elseif f.spores then
       -- a Bloatcap's last breath: a green cloud over the eight tiles round it, puffs drifting up
       love.graphics.setColor(col("l", 0.3 * a))
       love.graphics.rectangle("fill", (f.x - 2) * TS + 4, (f.y - 2) * TS + 4, TS * 3 - 8, TS * 3 - 8, 14, 14)
