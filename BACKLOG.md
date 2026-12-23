@@ -401,8 +401,18 @@ Do these first, in this order, before Phase 1.
   1-300, floor 10): 82.7% before; 85.3% with vaults (keeper anywhere, 1.0 opened a run); nearer
   keepers (1.2 a run) and hpGrowth 0.14 -> 0.15: 80.7% (chosen). The bot opens about half; the rest
   it mostly leaves shut because the torch is running down.)
-- [ ] **Special rooms, part 2: the armoury.** Lots of gear, lots of guards, behind doors marked with
-  crossed swords, never the only way to the stairs.
+- [x] **Special rooms, part 2: the armoury.** (v0.34.0: `src/core/armoury.lua`, own dice per floor. 35%
+  of non-boss floors from 4 that have no vault. Takes over an existing room of 20+ tiles without the
+  start, the stairs or Mother Gannet in it, where every way in can take a door (`A.sealable`) and the
+  stairs can still be reached without it (`A.avoidable`). Four pieces of gear along the walls (weapon,
+  armour, helmet, shield, from depth + 1) and 3 + depth/4 sleeping guards (at most 6) over the
+  floor's count (`m.guard`). Crossed-sword doors, racks on the back wall, a log warning on seeing the
+  door, examine entry, map marker until cleared, Pell lines, `--armoury door|in` helper,
+  `--armouries P` in the sim. The clever bot rests to full before opening one. Measured (clever, seeds
+  1-300, floor 10): 80.7% before, 78.3% with. It clears about one every other run and rarely dies in
+  one; most of the rest it never finds before the torch runs down.)
+- [ ] **Special rooms, part 3: a shrine room.** Trade HP for a gift, in a room of its own (the wayside
+  shrines already cover blessings, so this one should be a gamble rather than a choice of three).
 
 ## Phase 4: The deepest floor
 
@@ -425,3 +435,6 @@ Do these first, in this order, before Phase 1.
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
   If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.
+- [ ] A feat each for cracking a vault and clearing an armoury (needs the scrolling feat gallery first).
+- [ ] Vault variety: now and then something other than gear on the back wall (a chest that isn't a
+  chest, a sleeping guardian, a shelf of potions to pick one from).

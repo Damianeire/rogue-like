@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.34.0 (2026-12-23)
+- Armouries: from floor 4, some floors have a guard room behind red doors with crossed swords on them.
+  Inside: a weapon, armour, a helmet and a shield on the racks, and four to six sleeping guards.
+- It's a dare, not a toll. There's always another way to the stairs, and the doors warn you first.
+- The map (R1) shows crossed swords on an armoury you've found until you've cleared it.
+- Try it: from floor 4 (or Skip ahead), look for a red door. Rest up, open it, fight in the doorway.
+Sim: clever bot reaches floor 10 in 78.3% over seeds 1 to 300 (was 80.7%). Dumb bot 0/100.
+
 ## v0.33.0 (2026-12-23)
 - Vaults: some floors now hide a locked treasury behind an iron door. One monster on the floor
   wears the key round its neck (you'll see it swinging) and is tougher than its kind.

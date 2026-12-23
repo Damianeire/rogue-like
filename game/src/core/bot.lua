@@ -612,7 +612,16 @@ function Bot.decideClever(game)
 
   -- explore
   step = Bot.bfs(game, function(x, y) return Bot.isFrontier(map, x, y) end, false, occ)
-  if step then return stepTo(step) end
+  if step then
+    -- about to open an armoury: get your breath back first, there are guards behind that door
+    local a = game.armoury
+    local nx, ny = p.x + step[1], p.y + step[2]
+    if a and not a.entered and a.doors[map:idx(nx, ny)] and #visible == 0 and p.hp < p.maxHp
+        and budget > (p.maxHp - p.hp) * 6 then
+      return { type = "wait" }
+    end
+    return stepTo(step)
+  end
 
   -- floor done (on a boss floor that means going to meet the boss by the stairs)
   if known then

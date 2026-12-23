@@ -590,7 +590,7 @@ function R.drawWorld(game)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
   local tiles = Themes.forDepth(game.depth).tiles
-  local vault = game.vault
+  local vault, arms = game.vault, game.armoury
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -600,7 +600,7 @@ function R.drawWorld(game)
         if t == T.WALL then
           name = (map:get(x, y + 1) == T.WALL) and tiles.wall_top or tiles.wall
         elseif t == T.STAIRS then name = game.stairsSealed and tiles.grate or tiles.stairs
-        elseif t == T.DOOR then name = tiles.door
+        elseif t == T.DOOR then name = (arms and arms.doors[i]) and tiles.door_arms or tiles.door
         elseif t == T.OPEN_DOOR then
           name = (vault and vault.x == x and vault.y == y) and tiles.door_unlocked or tiles.door_open
         elseif t == T.LOCKED then name = tiles.door_locked
@@ -612,6 +612,10 @@ function R.drawWorld(game)
           love.graphics.setColor(0.36, 0.38, 0.52)
         end
         sprite(name, (x - 1) * TS, (y - 1) * TS)
+        -- an armoury's racks hang along its back wall (once you've seen the floor in front of them)
+        if t == T.WALL and arms and map.seen[i + map.w] and y == arms.y - 1 and x >= arms.x and x < arms.x + arms.w and (x - arms.x) % 2 == 0 then
+          sprite((x - arms.x) % 4 == 0 and "rack_swords" or "rack_shield", (x - 1) * TS, (y - 1) * TS)
+        end
         if t == T.STAIRS and map.visible[i] then
           local a = 0.18 + 0.12 * math.sin(R.time * 4)
           love.graphics.setColor(col(game.stairsSealed and "r" or "y", a))
@@ -1714,13 +1718,14 @@ function R.drawHelp(labels)
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
     "An iron door is a vault. Some monster on the floor has the key: take it off them.",
+    "Crossed swords on a door: an armoury, with guards. Fight in the doorway.",
     "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
     "Stings poison, flames burn, heavy blows stun. A Healing Potion cures poison.",
     "Traps hide from floor 2. Stand beside one and you may spot it.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 86 + (i - 1) * 28.5
+    local ly = y + 84 + (i - 1) * 27
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -1857,6 +1862,7 @@ end
 -- examine mode
 ---------------------------------------------------------------------------
 
+local ARMOURY_DOOR = { name = "Armoury Door", sprite = "door_arms" }
 local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
 -- target: an entry from Examine.targets; count: how many there are to cycle through.
@@ -1897,6 +1903,10 @@ function R.drawExamine(game, target, labels, count)
     add(target.ref.hasKey and "You have the key. Walk into the door to open it."
       or "Locked. One of this floor's monsters wears the key round its neck.", "w")
     add("Whatever is in there, somebody went to a lot of trouble over it.", "C", nil, 10)
+  elseif target.kind == "armoury" then
+    e = ARMOURY_DOOR
+    add("Good gear inside, and guards sleeping beside it. You can go round.", "w")
+    add("Fight from the doorway and they have to take turns.", "C", nil, 10)
   elseif target.kind == "merchant" then
     add("Walk into her to see her wares. She takes renown, not coin.", "w")
     add("She has been down here longer than the stairs. Nobody asks how.", "C", nil, 10)
@@ -1934,9 +1944,10 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
-    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault") or (target.kind == "trap" and "Trap") or "Item"
+    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
+      or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap") or "Item"
     love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R")
-      or (target.kind == "vault" and "C") or "G"))
+      or (target.kind == "vault" and "C") or (target.kind == "armoury" and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
   end
 
@@ -2154,6 +2165,11 @@ function R.drawMapScreen(game)
     love.graphics.rectangle("fill", vx - 2, vy - 2, s + 4, s + 4, 2, 2)
     love.graphics.setColor(1, 1, 1)
     sprite("door_locked", vx + off, vy + off, spr)
+  end
+  if info.armoury then
+    -- crossed swords in the middle of an armoury still to be taken
+    love.graphics.setColor(1, 1, 1)
+    sprite("pip", x + (info.armoury.x - 0.5) * s - 16, y + (info.armoury.y - 0.5) * s - 16, 2)
   end
   -- the player: a pulsing ring that is always there, and a blinking sprite
   local p = game.player

@@ -185,6 +185,7 @@ local function parseArgs(args)
     elseif a == "--spores" then opts.spores = true
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
+    elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
     end
     i = i + 1
@@ -421,6 +422,38 @@ function love.load(args)
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
       end
       if state.mode == "examine" then startExamine(g) end
+    end
+    if opts.armoury then
+      -- screenshot helper: an armoury on this floor (or the next that has one). "door": outside one of
+      -- its doors; "in": standing in the doorway
+      local d = g.depth
+      while not g.armoury and d < 40 do d = d + 1; g:newFloor(d) end
+      local a, p = g.armoury, g.player
+      if a then
+        for i in pairs(a.doors) do
+          local x, y = g.map:xy(i)
+          local ox = (x < a.x and -1) or (x >= a.x + a.w and 1) or 0
+          local oy = (y < a.y and -1) or (y >= a.y + a.h and 1) or 0
+          p.x, p.y = x + ox, y + oy
+        end
+        g:updateFOV()
+        Render.attach(g)
+        g.popups = {}
+        if opts.armoury == "in" then
+          for i in pairs(a.doors) do
+            local x, y = g.map:xy(i)
+            if math.abs(x - p.x) + math.abs(y - p.y) == 1 then g:playerAction({ type = "move", dx = x - p.x, dy = y - p.y }) break end
+          end
+        end
+        local dt = 1 / 60
+        for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+        if opts.mode == "examine" then
+          startExamine(g)
+          for i, e in ipairs(state.examine and state.examine.list or {}) do
+            if e.kind == "armoury" then state.examine.idx = i; Render.focus = e; break end
+          end
+        end
+      end
     end
     if opts.vault then
       -- screenshot helper: a vault on this floor (or the next that has one). "door": outside it;

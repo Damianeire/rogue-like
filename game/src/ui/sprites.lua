@@ -1652,6 +1652,62 @@ do
   D.door_unlocked = rows
 end
 
+-- armouries (src/core/armoury.lua): the door with crossed swords, and the racks on the back wall
+D.door_arms = {
+  "GGGGGGGGGGGGGGGG",
+  "ggggKkkkkkkkKggg",
+  "gggKkrrrrrrrkKgg",
+  "ggKkrrrrrrrrrkKg",
+  "gKkrwrrrrrrrwrkK",
+  "gKkrrwrrrrrwrrkK",
+  "gKkrrrwrrrwrrrkK",
+  "gKkrrrrwrwrrrrkK",
+  "gKkrrrrrwrrrrrkK",
+  "gKkrrrrwrwrrrrkK",
+  "gKkrrywrrrwyrrkK",
+  "gKkrrryrrryrrrkK",
+  "gKkrrNryrryrNrkK",
+  "gKkrrrrrrrrrrrkK",
+  "gKkpppppppppppkK",
+  "kkkkkkkkkkkkkkkk",
+}
+D.rack_swords = {
+  "................",
+  "................",
+  "..kk...kk...kk..",
+  "..kwk..kwk..kwk.",
+  "..kwk..kwk..kwk.",
+  "..kwk..kwk..kwk.",
+  "..kwk..kwk..kwk.",
+  "..kwk..kwk..kwk.",
+  "..kwk..kwk..kwk.",
+  ".kNNNNNNNNNNNNk.",
+  ".knnnnnnnnnnnnk.",
+  "..kyk..kyk..kyk.",
+  "..kNk..kNk..kNk.",
+  "..kkk..kkk..kkk.",
+  "................",
+  "................",
+}
+D.rack_shield = {
+  "................",
+  "................",
+  "...kkkkkkkkkk...",
+  "...krrrkkwwwk...",
+  "...krrrkkwwwk...",
+  "...krrryywwwk...",
+  "...krryyyywwk...",
+  "...kwwyyyyrrk...",
+  "...kwwwyyrrrk...",
+  "....kwwkkrrk....",
+  "....kwwkkrrk....",
+  ".....kwkkrk.....",
+  "......kkkk......",
+  "................",
+  "................",
+  "................",
+}
+
 -- Each region below the cellars (src/core/themes.lua) gets its own doors, stairs and grate:
 -- the same drawings with the cellars' stone and floor colours swapped for the region's.
 S.THEME_SWAPS = {
@@ -1659,7 +1715,7 @@ S.THEME_SWAPS = {
   fungal = { G = "U", g = "u", K = "z", f = "v", F = "V", d = "z" },
   flooded = { G = "O", g = "o", K = "x", f = "a", F = "A", d = "x" },
 }
-S.THEMED = { "door", "door_open", "door_locked", "door_unlocked", "stairs", "grate" }
+S.THEMED = { "door", "door_open", "door_locked", "door_unlocked", "door_arms", "stairs", "grate" }
 for id, swap in pairs(S.THEME_SWAPS) do
   for _, base in ipairs(S.THEMED) do
     local rows = {}

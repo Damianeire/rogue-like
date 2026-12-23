@@ -274,6 +274,22 @@ Host.lines = {
     "You've still got the vault key. The vault is back up there. A souvenir, then.",
     "Leaving with the key and without the treasure. Bold. Baffling, but bold.",
   },
+  -- armouries (src/core/armoury.lua)
+  armoury_seen = {
+    "Crossed swords on the door. Either an armoury or a very aggressive pub.",
+    "An armoury. Free swords, provided you can persuade the current owners.",
+    "That's an armoury. You don't have to go in. I'd like you to, but you don't have to.",
+  },
+  armoury_enter = {
+    "Good evening, gentlemen. Don't get up. Ah. They're getting up.",
+    "In we go. I'll be just behind you. Well behind you.",
+    "Stand in the doorway, that's my advice. They can only queue.",
+  },
+  armoury_cleared = {
+    "The guards are down. Help yourself. Mind the pointy end, it's all pointy end.",
+    "A whole armoury, taken single-handed. That's not a verse, that's a chapter.",
+    "Quiet at last. Try on a hat. Take two.",
+  },
   buy = {
     "Spent on credit of your name. I'll write you back up in the next verse.",
     "A fine purchase. Your fame is now slightly smaller and much better armed.",
@@ -457,6 +473,7 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_missed = 1,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }
@@ -465,7 +482,8 @@ Host.chance = {
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
-  trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true }
+  trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true,
+  armoury_enter = true, armoury_cleared = true }
 
 Host.COOLDOWN = 5
 

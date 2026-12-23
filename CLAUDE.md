@@ -50,6 +50,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      backgrounds (Sellsword / Duellist / Lamplighter, picked at a new descent),
                      themes (every five floors the stone changes: cellars, crypt, fungal, flooded),
                      vault (locked treasuries: where they go, what is in them, who has the key),
+                     armoury (guard rooms full of gear behind crossed-sword doors),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),

@@ -53,7 +53,7 @@ end
 
 -- Everything in view worth looking at: monsters first (nearest first), then the merchant,
 -- a vault's door, traps, then items (nearest first). Each entry is
--- { kind = "monster"|"merchant"|"vault"|"trap"|"item", ref = the table, x = , y = }.
+-- { kind = "monster"|"merchant"|"vault"|"armoury"|"trap"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -76,6 +76,16 @@ function Examine.targets(game)
   if mc and map:isVisible(mc.x, mc.y) then mons[#mons + 1] = { kind = "merchant", ref = mc, x = mc.x, y = mc.y } end
   local v = game.vault
   if v and v.locked and map:isVisible(v.x, v.y) then mons[#mons + 1] = { kind = "vault", ref = v, x = v.x, y = v.y } end
+  local a = game.armoury
+  if a and not a.entered then
+    for i in pairs(a.doors) do
+      if map.visible[i] then
+        local x, y = map:xy(i)
+        mons[#mons + 1] = { kind = "armoury", ref = a, x = x, y = y }
+        break
+      end
+    end
+  end
   -- traps you've found, nearest first, before the items
   local traps = {}
   for _, t in ipairs(game.traps or {}) do
@@ -132,6 +142,7 @@ function Examine.traits(m)
   for _, s in ipairs(Status.list(m)) do
     out[#out + 1] = s.id == "stun" and "Stunned: loses its next turn" or ("%s (%d)"):format(s.def.name, s.turns)
   end
+  if m.guard then out[#out + 1] = "Guards the armoury" end
   out[#out + 1] = m.awake and "Awake" or "Asleep"
   return out
 end

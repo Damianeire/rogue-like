@@ -15,6 +15,7 @@ local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
 local Vault = require("src.core.vault")
+local Armoury = require("src.core.armoury")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
@@ -360,7 +361,7 @@ end
 
 local VIEWER_DELTA = {
   crit = 80, descend = 250, achievement = 600, level_up = 300,
-  low_hp = 400, box_open = 100, timer_out = 200,
+  low_hp = 400, box_open = 100, timer_out = 200, armoury_cleared = 500, vault_open = 300,
 }
 
 function Game:addViewers(n)
@@ -520,6 +521,20 @@ function Game:newFloor(depth)
     for _, c in ipairs(contents or {}) do self:placeItem(c.item, c.x, c.y) end
   end
 
+  -- or an armoury: a room of good steel with guards in it (its own dice: see src/core/armoury.lua)
+  self.armoury = nil
+  if not self.boss and not self.vault then
+    local gear, guards
+    self.armoury, gear, guards = Armoury.place(self.seed, depth, map, rooms, start, stairs, function(x, y)
+      return not map:isBlocked(x, y) and not self:monsterAt(x, y) and not self:hasItemAt(x, y) and not self:trapAt(x, y)
+    end)
+    for _, c in ipairs(gear or {}) do self:placeItem(c.item, c.x, c.y) end
+    for _, m in ipairs(guards or {}) do
+      self:applyCatches(m)
+      self.monsters[#self.monsters + 1] = m
+    end
+  end
+
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
   self.overtime = false
   self.stats.floorKills = 0
@@ -597,6 +612,7 @@ function Game:updateFOV()
       end
     end
   end
+  self:lookForArmoury()
   -- a kind of monster that has killed you in recent runs (game.nemeses, set from outside):
   -- Pell remarks on it the first time one comes into view this run
   local nem = self.nemeses
@@ -633,6 +649,7 @@ Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, VAULT = 5 
 --   player    { x, y }
 --   stairs    { x, y } once the stairs tile has been seen, else nil
 --   vault     { x, y } of a vault's locked door once it has been seen, else nil
+--   armoury   { x, y } of an armoury's middle once a door of it has been seen, until it's cleared
 -- Pass the previous result as `out` to reuse its tables (no allocation per call).
 function Game:exploredMap(out)
   local map, C = self.map, Game.CELL
@@ -678,6 +695,13 @@ function Game:exploredMap(out)
     out.vault.x, out.vault.y = v.x, v.y
   else
     out.vault = nil
+  end
+  local a = self.armoury
+  if a and a.seen and not a.cleared then
+    out.armoury = out.armoury or {}
+    out.armoury.x, out.armoury.y = a.x + (a.w - 1) / 2, a.y + (a.h - 1) / 2
+  else
+    out.armoury = nil
   end
   local s = self.stairs
   if s and map:isSeen(s.x, s.y) then
@@ -1006,6 +1030,44 @@ function Game:tryVault()
   self:message("The key turns. The iron door swings open.", "good")
   self:emit("vault_open", { x = v.x, y = v.y })
   return true
+end
+
+---------------------------------------------------------------------------
+-- armouries (where they go, the gear and the guards: src/core/armoury.lua)
+---------------------------------------------------------------------------
+
+-- The first sight of one of its doors, and the first step inside.
+function Game:lookForArmoury()
+  local a = self.armoury
+  if not a or a.entered then return end
+  local map, p = self.map, self.player
+  if a.doors[map:idx(p.x, p.y)] or Armoury.inside(a, p.x, p.y) then
+    a.seen, a.entered = true, true
+    self:emit("armoury_enter", { x = p.x, y = p.y })
+    return
+  end
+  if a.seen then return end
+  for i in pairs(a.doors) do
+    if map.visible[i] then
+      a.seen = true
+      self:message("A door with crossed swords on it: an armoury. Armouries have guards.", "info")
+      self:emit("armoury_seen")
+      return
+    end
+  end
+end
+
+-- A guard has fallen: was that the last of them?
+function Game:guardDown(m)
+  local a = self.armoury
+  if not a or a.cleared then return end
+  for _, o in ipairs(self.monsters) do
+    if o.guard and o ~= m then return end
+  end
+  a.cleared = true
+  self.stats.armouries = (self.stats.armouries or 0) + 1
+  self:message("That was the last of the guards. The armoury is yours.", "good")
+  self:emit("armoury_cleared", { x = m.x, y = m.y })
 end
 
 ---------------------------------------------------------------------------
@@ -2094,6 +2156,7 @@ function Game:killMonster(m, cause)
     self:message("Its key clatters to the floor.", "loot")
     self:emit("key_dropped", { monster = m, x = m.x, y = m.y })
   end
+  if m.guard then self:guardDown(m) end
   -- a run of kills without a scratch (Pell notices at five)
   self.stats.cleanKills = (self.stats.cleanKills or 0) + 1
   if self.stats.cleanKills == Game.CLEAN_STREAK then self:emit("untouched", { kills = self.stats.cleanKills }) end

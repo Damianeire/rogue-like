@@ -125,6 +125,8 @@ local function onEvent(game, name, d)
   elseif name == "key_found" then Sfx.play("pickup")
   elseif name == "vault_locked" then Sfx.play("locked")
   elseif name == "vault_open" then Sfx.play("unlock")
+  elseif name == "armoury_enter" then Sfx.play("boss_move")
+  elseif name == "armoury_cleared" then Sfx.play("chest")
   elseif name == "shop_poor" then Sfx.play("warn")
   elseif name == "shop_open" then Sfx.play("pickup")
   end
