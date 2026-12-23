@@ -16,6 +16,7 @@ function L.entry(game, date)
     feats = #game.achievements.order,
     cause = game.deathCause or "?",
     date = date or "",
+    background = game.background,     -- who fell (src/core/backgrounds.lua); nil for runs before v0.34.1
   }
 end
 
@@ -47,12 +48,13 @@ local function clean(s)
   return (tostring(s):gsub("[|\r\n]", " "))
 end
 
--- One run per line, fields split by "|".
+-- One run per line, fields split by "|". The background came later, so it's an optional ninth field.
 function L.encode(list)
   local lines = {}
   for i, e in ipairs(list) do
     local parts = {}
     for k, f in ipairs(FIELDS) do parts[k] = NUMERIC[f] and tostring(math.floor(e[f] or 0)) or clean(e[f] or "") end
+    if e.background then parts[#parts + 1] = clean(e.background) end
     lines[i] = table.concat(parts, "|")
   end
   return table.concat(lines, "\n") .. "\n"
@@ -74,6 +76,8 @@ function L.decode(text)
           e[f] = parts[k]
         end
       end
+      local bg = parts[#FIELDS + 1]
+      if bg and bg ~= "" then e.background = bg end
       if ok then list[#list + 1] = e end
     end
   end

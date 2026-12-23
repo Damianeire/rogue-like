@@ -428,8 +428,8 @@ Do these first, in this order, before Phase 1.
 - [ ] Write five new feats. (The feat gallery is a 3 x 8 grid and holds exactly 24, which v0.22 filled:
   make it scroll, or go to 4 columns, before adding any.)
 - [ ] Profile on a large map and fix any frame time spikes.
-- [ ] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
-  keeping old legends.txt lines readable.
+- [x] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
+  keeping old legends.txt lines readable. (v0.34.1: an optional ninth field; older runs show "-".)
 - [ ] Clever bot and the Gaffling: it doesn't yet step out of a Gaffling's line or count the hook in
   a fight's cost. Teach it, then re-measure (the deep game may need a touch more bite afterwards).
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against

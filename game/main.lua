@@ -551,7 +551,7 @@ function love.load(args)
     if state.mode == "legends" then
       -- screenshot helper: the Hall after --sel N (default 5) quick runs by the dumb bot; the last lit
       for k = 1, opts.sel or 5 do
-        local run = Game.new((opts.seed or 1) * 100 + k)
+        local run = Game.new((opts.seed or 1) * 100 + k, Game.Backgrounds.ORDER[k % 3 + 1])
         local steps = 0
         while not run.dead and steps < 20000 do Bot.step(run, "dumb"); steps = steps + 1 end
         if run.dead then state.legendRank = LegendFile.record(run) end

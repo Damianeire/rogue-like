@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.34.1 (2026-12-23)
+- The Hall of Legends now shows who fell: Sellsword, Duellist or Lamplighter. Your older runs stay
+  in the list, with a dash where the hero wasn't recorded.
+- Try it: title screen, Hall of Legends, after your next run ends.
+Sim: unchanged (records only).
+
 ## v0.34.0 (2026-12-23)
 - Armouries: from floor 4, some floors have a guard room behind red doors with crossed swords on them.
   Inside: a weapon, armour, a helmet and a shield on the racks, and four to six sleeping guards.

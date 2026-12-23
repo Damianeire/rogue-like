@@ -52,6 +52,18 @@ function t.text_round_trips()
   assert(back[1].date == "18 Dec 2026" and back[1].kills == 20)
 end
 
+function t.the_background_is_remembered_and_old_lines_still_read()
+  local g = Game.new(4, "lamplighter")
+  g.deathCause = "Imp"
+  local e = L.entry(g, "23 Dec 2026")
+  assert(e.background == "lamplighter")
+  local back = L.decode(L.encode({ e, run(100) }))
+  assert(#back == 2 and back[1].background == "lamplighter" and back[1].cause == "Imp")
+  assert(back[2].background == nil, "a run from before backgrounds were recorded")
+  local old = L.decode("9000|9|8|70|4000|12|Cave Troll|18 Dec 2026\n")
+  assert(#old == 1 and old[1].background == nil and old[1].date == "18 Dec 2026")
+end
+
 function t.damaged_text_keeps_the_good_lines()
   local good = L.encode({ run(3000, 3) })
   local back = L.decode("rubbish\n1|2|3\n" .. good .. "x|1|1|1|1|1|a|b\n")

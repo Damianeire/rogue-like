@@ -1565,15 +1565,21 @@ end
 -- the Hall of Legends: the ten best runs by peak renown (src/core/legends.lua)
 ---------------------------------------------------------------------------
 
+-- Who fell, for a run that recorded it (runs before v0.34.1 didn't).
+local function legendHero(e)
+  return e.background and Game.Backgrounds.defs[e.background]
+end
+
 -- Columns: header, x offset, width, alignment, and how to show an entry's value.
 local LEGEND_COLS = {
   { "", 0, 44, "right", function(e, i) return i .. "." end },
-  { "Renown", 64, 120, "right", function(e) return R.formatViewers(e.renown) end },
-  { "Floor", 204, 80, "right", function(e) return tostring(e.floor) end },
-  { "Level", 300, 80, "right", function(e) return tostring(e.level) end },
-  { "Kills", 396, 80, "right", function(e) return tostring(e.kills) end },
-  { "Slain by", 516, 300, "left", function(e) return e.cause end },
-  { "", 820, 300, "right", function(e) return e.date end },
+  { "Renown", 52, 110, "right", function(e) return R.formatViewers(e.renown) end },
+  { "Floor", 176, 70, "right", function(e) return tostring(e.floor) end },
+  { "Level", 260, 70, "right", function(e) return tostring(e.level) end },
+  { "Kills", 344, 70, "right", function(e) return tostring(e.kills) end },
+  { "Hero", 446, 200, "left", function(e) return legendHero(e) and ("      " .. legendHero(e).name) or "-" end },
+  { "Slain by", 652, 270, "left", function(e) return e.cause end },
+  { "", 910, 210, "right", function(e) return e.date end },
 }
 
 -- list: the Hall; fresh: the rank of the run that just ended (lit up), or nil.
@@ -1606,6 +1612,11 @@ function R.drawLegends(list, fresh, labels)
       if i == fresh and k ~= 2 then colour = "w" end
       love.graphics.setColor(col(colour))
       love.graphics.printf(c[5](e, i), tx + c[2], ry, c[3], c[4])
+    end
+    local hero = legendHero(e)
+    if hero then
+      love.graphics.setColor(1, 1, 1)
+      sprite(hero.sprite, tx + 442, ry - 5, 2)
     end
   end
   shadowText(labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
