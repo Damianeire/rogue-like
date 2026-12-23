@@ -4,7 +4,8 @@ local Map = {}
 Map.__index = Map
 
 -- DOOR is a closed door (blocks sight, opens when anyone walks into it); OPEN_DOOR stays open.
-local T = { WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, OPEN_DOOR = 5 }
+-- LOCKED is a vault's iron door: as good as a wall until the hero turns the key (src/core/vault.lua).
+local T = { WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, OPEN_DOOR = 5, LOCKED = 6 }
 Map.T = T
 
 -- 4-directional movement throughout the game (suits a D-pad).
@@ -44,7 +45,8 @@ end
 
 function Map:isWalkable(x, y)
   if self.blocked and self.blocked[(y - 1) * self.w + x] then return false end
-  return self:get(x, y) ~= T.WALL
+  local t = self:get(x, y)
+  return t ~= T.WALL and t ~= T.LOCKED
 end
 
 -- A floor tile something stands on for good (the merchant): you can see past it but not walk it.
@@ -59,7 +61,15 @@ end
 
 function Map:blocksSight(x, y)
   local t = self:get(x, y)
-  return t == T.WALL or t == T.DOOR
+  return t == T.WALL or t == T.DOOR or t == T.LOCKED
+end
+
+-- Turns the key in a locked door at x, y: it swings open and stays open. Returns true if there was one.
+function Map:unlock(x, y)
+  if self:get(x, y) ~= T.LOCKED then return false end
+  self:set(x, y, T.OPEN_DOOR)
+  self.rev = self.rev + 1
+  return true
 end
 
 -- Opens a closed door at x, y. Returns true if there was one.

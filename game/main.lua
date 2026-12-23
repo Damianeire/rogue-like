@@ -185,6 +185,7 @@ local function parseArgs(args)
     elseif a == "--spores" then opts.spores = true
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
+    elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
     end
     i = i + 1
   end
@@ -420,6 +421,42 @@ function love.load(args)
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
       end
       if state.mode == "examine" then startExamine(g) end
+    end
+    if opts.vault then
+      -- screenshot helper: a vault on this floor (or the next that has one). "door": outside it;
+      -- "key": the same with the key in hand; "open": just opened; "keeper": beside the keeper
+      local d = g.depth
+      while not g.vault and d < 40 do d = d + 1; g:newFloor(d) end
+      local v, p = g.vault, g.player
+      if v then
+        local x, y = v.ox, v.oy
+        if opts.vault == "keeper" then
+          for _, m in ipairs(g.monsters) do
+            if m.vaultKey then
+              for _, dir in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                local nx, ny = m.x + 2 * dir[1], m.y + 2 * dir[2]
+                if g.map:isWalkable(nx, ny) and g.map:isWalkable(m.x + dir[1], m.y + dir[2]) and not g:monsterAt(nx, ny) then x, y = nx, ny end
+              end
+            end
+          end
+        end
+        local there = g:monsterAt(x, y)
+        for i, m in ipairs(g.monsters) do if m == there then table.remove(g.monsters, i) break end end
+        p.x, p.y = x, y
+        v.hasKey = opts.vault == "key" or opts.vault == "open"
+        g:updateFOV()
+        Render.attach(g)
+        g.popups = {}
+        if opts.vault == "open" then g:playerAction({ type = "move", dx = v.x - x, dy = v.y - y }) end
+        local dt = 1 / 60
+        for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+        if opts.mode == "examine" then
+          startExamine(g)
+          for i, e in ipairs(state.examine and state.examine.list or {}) do
+            if e.kind == "vault" or e.ref.vaultKey then state.examine.idx = i; Render.focus = e; break end
+          end
+        end
+      end
     end
     if opts.spores then
       -- screenshot helper: the nearest Bloatcap in view bursts beside you, --at seconds in (0.25)

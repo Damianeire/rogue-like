@@ -249,6 +249,31 @@ Host.lines = {
     "A shop! Down here! Commerce finds a way.",
     "Mother Gannet's set up shop. Business must be dead. Literally.",
   },
+  -- vaults (src/core/vault.lua)
+  vault_seen = {
+    "A vault. Iron door, big lock. Nobody locks up rubbish. Well, my uncle did.",
+    "Ooh, a locked door. Every good ballad has one. The bad ones never open it.",
+    "Solid iron. Kicking it would make a fine comic verse, if you'd like to try.",
+  },
+  keeper_seen = {
+    "That {monster} is wearing a key. I expect it's attached to it. Emotionally.",
+    "Spot the {monster} with the key. Somebody trusted it with that. Somebody was wrong.",
+    "A {monster} with a job title. Keeper of the keys. Not for long, I'd imagine.",
+  },
+  key_found = {
+    "Finders keepers. The keeper's past objecting.",
+    "One vault key, slightly bloody. Shall we see what it opens?",
+    "You have the key. I have a good feeling. I've been wrong before.",
+  },
+  vault_open = {
+    "Behold! Treasure, dust, and the smell of somebody else's savings.",
+    "Open at last. Take everything. It's what they'd have wanted. It isn't.",
+    "A vault, cracked. The ballad gets a heist verse. I do love a heist verse.",
+  },
+  vault_missed = {
+    "You've still got the vault key. The vault is back up there. A souvenir, then.",
+    "Leaving with the key and without the treasure. Bold. Baffling, but bold.",
+  },
   buy = {
     "Spent on credit of your name. I'll write you back up in the next verse.",
     "A fine purchase. Your fame is now slightly smaller and much better armed.",
@@ -432,6 +457,7 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_missed = 1,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }
 
@@ -439,7 +465,7 @@ Host.chance = {
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
-  trap_alarm = true, trap_trapdoor = true }
+  trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true }
 
 Host.COOLDOWN = 5
 

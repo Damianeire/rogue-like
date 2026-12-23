@@ -51,8 +51,9 @@ function Examine.threat(game, m)
   return #Examine.LEVELS, Examine.LEVELS[#Examine.LEVELS], cost
 end
 
--- Everything in view worth looking at: monsters first (nearest first), then the merchant, then
--- items (nearest first). Each entry is { kind = "monster"|"merchant"|"item", ref = the table, x = , y = }.
+-- Everything in view worth looking at: monsters first (nearest first), then the merchant,
+-- a vault's door, traps, then items (nearest first). Each entry is
+-- { kind = "monster"|"merchant"|"vault"|"trap"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -73,6 +74,8 @@ function Examine.targets(game)
   table.sort(items, byDistance)
   local mc = game.merchant
   if mc and map:isVisible(mc.x, mc.y) then mons[#mons + 1] = { kind = "merchant", ref = mc, x = mc.x, y = mc.y } end
+  local v = game.vault
+  if v and v.locked and map:isVisible(v.x, v.y) then mons[#mons + 1] = { kind = "vault", ref = v, x = v.x, y = v.y } end
   -- traps you've found, nearest first, before the items
   local traps = {}
   for _, t in ipairs(game.traps or {}) do
@@ -93,6 +96,7 @@ local AFFLICTS = {
 -- A few short facts about a monster's habits, for the examine panel.
 function Examine.traits(m)
   local d, out = m.def, {}
+  if m.vaultKey then out[#out + 1] = "Has the vault key: tougher than its kind" end
   if m.boss then
     local moves = { summon = "Calls for reinforcements", charge = "Charges in a straight line",
       shout = "Her wail stuns" }

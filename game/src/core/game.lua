@@ -14,6 +14,7 @@ local Omens = require("src.core.omens")
 local Throwing = require("src.core.throwing")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
+local Vault = require("src.core.vault")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
@@ -509,6 +510,16 @@ function Game:newFloor(depth)
       and not (mc and mc.x == x and mc.y == y)
   end, self.boss ~= nil)
 
+  -- a locked vault, its key on some monster's belt (its own dice: see src/core/vault.lua)
+  self.vault = nil
+  if not self.boss then
+    local contents
+    self.vault, contents = Vault.place(self.seed, depth, map, rooms, self.monsters, function(x, y)
+      return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y)
+    end)
+    for _, c in ipairs(contents or {}) do self:placeItem(c.item, c.x, c.y) end
+  end
+
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
   self.overtime = false
   self.stats.floorKills = 0
@@ -566,6 +577,26 @@ function Game:updateFOV()
     mc.seen = true
     self:emit("merchant_seen", { merchant = mc })
   end
+  -- the vault's door, and the monster with its key, the first time each comes into view
+  local v = self.vault
+  if v and v.locked then
+    if not v.seen and map:isVisible(v.x, v.y) then
+      v.seen = true
+      if not v.hasKey then
+        self:message("A locked iron door. Something on this floor will have the key.", "info")
+      end
+      self:emit("vault_seen", { x = v.x, y = v.y })
+    end
+    if not v.holderSeen then
+      for _, m in ipairs(self.monsters) do
+        if m.vaultKey and map:isVisible(m.x, m.y) then
+          v.holderSeen = true
+          self:message(("The %s has a big iron key round its neck."):format(m.name), "info")
+          self:emit("keeper_seen", { monster = m, x = m.x, y = m.y })
+        end
+      end
+    end
+  end
   -- a kind of monster that has killed you in recent runs (game.nemeses, set from outside):
   -- Pell remarks on it the first time one comes into view this run
   local nem = self.nemeses
@@ -592,7 +623,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Cell codes returned by Game:exploredMap.
-Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4 }
+Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, VAULT = 5 }
 
 -- What the player knows about this floor, flattened for the renderer.
 -- Returns { w, h, depth, rev, cells, lit, items, player, stairs } where
@@ -601,6 +632,7 @@ Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4 }
 --   items     list of { x, y, sprite } for items seen and still lying on the floor
 --   player    { x, y }
 --   stairs    { x, y } once the stairs tile has been seen, else nil
+--   vault     { x, y } of a vault's locked door once it has been seen, else nil
 -- Pass the previous result as `out` to reuse its tables (no allocation per call).
 function Game:exploredMap(out)
   local map, C = self.map, Game.CELL
@@ -611,7 +643,8 @@ function Game:exploredMap(out)
   for i = 1, n do
     if seen[i] then
       local t = tiles[i]
-      cells[i] = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or (t == T.DOOR and C.DOOR) or C.FLOOR
+      cells[i] = (t == T.WALL and C.WALL) or (t == T.STAIRS and C.STAIRS) or (t == T.DOOR and C.DOOR)
+        or (t == T.LOCKED and C.VAULT) or C.FLOOR
     else
       cells[i] = C.UNKNOWN
     end
@@ -638,6 +671,13 @@ function Game:exploredMap(out)
     out.merchant.x, out.merchant.y = mc.x, mc.y
   else
     out.merchant = nil
+  end
+  local v = self.vault
+  if v and v.locked and map:isSeen(v.x, v.y) then
+    out.vault = out.vault or {}
+    out.vault.x, out.vault.y = v.x, v.y
+  else
+    out.vault = nil
   end
   local s = self.stairs
   if s and map:isSeen(s.x, s.y) then
@@ -847,6 +887,8 @@ function Game:playerAction(action)
     elseif m then
       self:attack(p, m)
       acted = true
+    elseif self.map:get(nx, ny) == T.LOCKED then
+      acted = self:tryVault()
     elseif self.map:isWalkable(nx, ny) then
       p.x, p.y = nx, ny
       acted = true
@@ -899,11 +941,15 @@ function Game:onPlayerEnter()
     local it = self.items[i]
     if it.x == p.x and it.y == p.y then
       table.remove(self.items, i)
-      local entry = self:addToInventory(it)
-      self.stats.itemsPicked = self.stats.itemsPicked + 1
-      local suffix = entry.count > 1 and (" (x" .. entry.count .. ")") or ""
-      self:message("You pick up the " .. it.name .. suffix .. ".", "loot")
-      self:emit("pickup", { item = it })
+      if it.def.effect == "key" then
+        self:takeKey()
+      else
+        local entry = self:addToInventory(it)
+        self.stats.itemsPicked = self.stats.itemsPicked + 1
+        local suffix = entry.count > 1 and (" (x" .. entry.count .. ")") or ""
+        self:message("You pick up the " .. it.name .. suffix .. ".", "loot")
+        self:emit("pickup", { item = it })
+      end
     end
   end
   if self.map:get(p.x, p.y) == T.STAIRS then
@@ -923,6 +969,43 @@ end
 function Game:sealedText()
   local name = self.boss and ("the " .. self.boss.name) or "the boss"
   return "Iron bars block the stairs. Beat " .. name .. " first."
+end
+
+---------------------------------------------------------------------------
+-- vaults (where they go and what's in them: src/core/vault.lua)
+---------------------------------------------------------------------------
+
+Game.Vault = Vault
+
+-- The key goes on the hero's belt, not in the pack: it's no use anywhere but this floor.
+function Game:takeKey()
+  local v = self.vault
+  if not v then return end
+  v.hasKey, v.floorKey = true, false
+  self:message(v.seen and "You take the vault key. You know just the door." or
+    "You take the vault key. Somewhere on this floor is a door it fits.", "loot")
+  self:emit("key_found", { x = self.player.x, y = self.player.y })
+end
+
+-- Walking into the vault's door: with the key it swings open (that's your turn); without, it
+-- doesn't, and no turn passes. Returns true if a turn was used.
+function Game:tryVault()
+  local v = self.vault
+  if not v or not v.locked then return false end
+  if not v.hasKey then
+    local text = v.floorKey and "Locked. You left the key lying on the floor somewhere."
+      or "Locked, and solid iron. Something on this floor has the key."
+    local last = self.log[#self.log]
+    if not (last and last.text == text) then self:message(text, "bad") end
+    self:emit("vault_locked", { x = v.x, y = v.y })
+    return false
+  end
+  v.locked, v.hasKey = false, false
+  self.map:unlock(v.x, v.y)
+  self.stats.vaults = (self.stats.vaults or 0) + 1
+  self:message("The key turns. The iron door swings open.", "good")
+  self:emit("vault_open", { x = v.x, y = v.y })
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -1184,6 +1267,7 @@ function Game:teleportPlayer()
   for _ = 1, 500 do
     local x, y = self.rng:int(2, map.w - 1), self.rng:int(2, map.h - 1)
     if map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+        and not (self.vault and self.vault.locked and Vault.inside(self.vault, x, y))   -- (no way out of there)
         and math.abs(x - p.x) + math.abs(y - p.y) > 10 then
       p.x, p.y = x, y
       self:updateFOV()
@@ -1219,6 +1303,7 @@ function Game:descend(dropped)
   }
   self:message((dropped and "You drop to Floor " or "You descend to Floor ") .. (self.depth + 1) .. ".", "info")
   self:emit("descend", data)
+  if self.vault and self.vault.hasKey then self:emit("vault_missed") end
   self.turn = self.turn + 1
   if self.omen then self:endOmen(true) end
   self:newFloor(self.depth + 1)
@@ -1998,6 +2083,16 @@ function Game:killMonster(m, cause)
     self:message(("It drops your %s."):format(it.name), "loot")
     self:emit("recovered", { monster = m, item = it })
     self.stats.recovered = (self.stats.recovered or 0) + 1
+  end
+  if m.vaultKey then
+    -- the vault's keeper: the key lands where it fell
+    m.vaultKey = nil
+    local key = Items.create("vault_key")
+    self:placeItem(key, m.x, m.y)
+    if self.map:isVisible(m.x, m.y) then key.seen = true end
+    if self.vault then self.vault.floorKey = true end
+    self:message("Its key clatters to the floor.", "loot")
+    self:emit("key_dropped", { monster = m, x = m.x, y = m.y })
   end
   -- a run of kills without a scratch (Pell notices at five)
   self.stats.cleanKills = (self.stats.cleanKills or 0) + 1

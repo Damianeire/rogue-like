@@ -7,6 +7,7 @@
 #         flask, --sel N for the Nth target); with --at SECONDS it throws and shows the flight
 #   --spores (any play mode): the nearest Bloatcap in view bursts, shown --at SECONDS in (0.25)
 #   --hook: a Gaffling three tiles off in a line; with --at SECONDS it hooks you and shows that moment
+#   --vault door|key|open|keeper: a vault on this floor or the next with one, seen from there
 #   --grudge stand|heap|rise: a Grudgebones beside you (stand), knocked down (heap), or getting up (rise)
 # Needs: love (11.x) and xvfb-run.  apt-get install -y love xvfb
 set -e

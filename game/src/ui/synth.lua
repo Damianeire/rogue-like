@@ -151,6 +151,28 @@ Synth.sounds = {
     { wave = "saw", f = 70, to = 140, dur = 0.22, vol = 0.18, decay = 1.5 },
     { wave = "noise", f = 500, to = 200, dur = 0.08, vol = 0.25, at = 0.16, decay = 5 },
   },
+  -- a vault key landing: a bright jingle
+  jingle = {
+    { wave = "square", f = note(22), dur = 0.05, vol = 0.12, duty = 0.25, decay = 3 },
+    { wave = "square", f = note(27), dur = 0.05, vol = 0.12, duty = 0.25, at = 0.06, decay = 3 },
+    { wave = "square", f = note(24), dur = 0.05, vol = 0.12, duty = 0.25, at = 0.12, decay = 3 },
+    { wave = "sine", f = note(31), dur = 0.18, vol = 0.14, at = 0.18, decay = 3 },
+  },
+  -- a vault door shut fast: two dull iron thumps
+  locked = {
+    { wave = "square", f = 150, to = 90, dur = 0.07, vol = 0.22, duty = 0.4, decay = 4 },
+    { wave = "square", f = 150, to = 90, dur = 0.07, vol = 0.20, duty = 0.4, at = 0.11, decay = 4 },
+  },
+  -- and opening: tumblers clicking over, a bolt drawn back, a long iron groan and a glint of gold
+  unlock = {
+    { wave = "noise", f = 5000, to = 3000, dur = 0.03, vol = 0.28, decay = 6 },
+    { wave = "noise", f = 4500, to = 2500, dur = 0.03, vol = 0.30, at = 0.09, decay = 6 },
+    { wave = "square", f = 190, to = 80, dur = 0.12, vol = 0.30, duty = 0.4, at = 0.18, decay = 4 },
+    { wave = "saw", f = 60, to = 120, dur = 0.40, vol = 0.18, at = 0.28, decay = 1.5 },
+    { wave = "sine", f = note(15), dur = 0.12, vol = 0.18, at = 0.60, decay = 2 },
+    { wave = "sine", f = note(19), dur = 0.12, vol = 0.18, at = 0.70, decay = 2 },
+    { wave = "sine", f = note(22), dur = 0.35, vol = 0.20, at = 0.80, decay = 2 },
+  },
   stairs = {
     { wave = "triangle", f = note(3), dur = 0.09, vol = 0.40, decay = 1 },
     { wave = "triangle", f = note(-2), dur = 0.09, vol = 0.40, decay = 1 },

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.33.0 (2026-12-23)
+- Vaults: some floors now hide a locked treasury behind an iron door. One monster on the floor
+  wears the key round its neck (you'll see it swinging) and is tougher than its kind.
+- Beat it, pick up the key, walk into the door. Inside: a Fine or Masterwork piece of gear, a second
+  piece, and two Healing Potions. The key only fits that floor, so mind your torch.
+- The map (R1) marks a vault you've found in cyan, and examine (L1) tells you who has the key.
+- Monsters lower down have slightly more HP to balance the extra loot.
+- Try it: from floor 2 down, look for an iron door with a yellow lock. About one floor in three.
+Sim: clever bot reaches floor 10 in 80.7% over seeds 1 to 300 (was 82.7%). Dumb bot 0/100.
+
 ## v0.32.0 (2026-12-22)
 - New monster from floor 10: the Gaffling, a goggle-eyed fish-thing with a boathook. It lurks
   beside other monsters, and from up to 3 tiles away in a straight line it hooks you (a small bite)

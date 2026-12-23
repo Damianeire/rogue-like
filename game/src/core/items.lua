@@ -182,6 +182,12 @@ Items.defs = {
     desc = "Carved from a very patient oak.", weight = 1, minDepth = 6,
   },
 
+  -- a vault's key (src/core/vault.lua): dropped by its keeper, never goes in the pack
+  vault_key = {
+    name = "Vault Key", sprite = "vault_key", kind = "key", effect = "key",
+    desc = "Heavy, cold and important. Somewhere on this floor is the door it fits.", weight = 0, minDepth = 99,
+  },
+
   -- treasure chests (rewarded for feats, occasionally found)
   chest_bronze = {
     name = "Wooden Chest", sprite = "chest_wood", kind = "consumable", effect = "box", tier = "bronze",

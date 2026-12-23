@@ -19,7 +19,7 @@ Themes.byId = {}
 for _, t in ipairs(Themes.list) do Themes.byId[t.id] = t end
 
 -- Sprite names for each tile kind, worked out once (the renderer looks them up every frame).
-Themes.KINDS = { "floor", "floor2", "wall", "wall_top", "door", "door_open", "stairs", "grate" }
+Themes.KINDS = { "floor", "floor2", "wall", "wall_top", "door", "door_open", "door_locked", "door_unlocked", "stairs", "grate" }
 for _, t in ipairs(Themes.list) do
   t.tiles = {}
   for _, kind in ipairs(Themes.KINDS) do

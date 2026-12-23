@@ -52,7 +52,7 @@ end
 
 local function solid(game, x, y)
   local t = game.map:get(x, y)
-  if t == T.WALL or t == T.DOOR then return true end
+  if t == T.WALL or t == T.DOOR or t == T.LOCKED then return true end
   local mc = game.merchant
   return mc ~= nil and mc.x == x and mc.y == y
 end

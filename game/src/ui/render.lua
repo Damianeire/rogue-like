@@ -343,6 +343,11 @@ function R.update(dt, game)
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.3, text = "SPOTTED", c = "y", t = 0, life = 1.2 }
+      elseif ev.name == "key_dropped" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "KEY!", c = "y", t = -throwDelay, life = 1.4 }
+      elseif ev.name == "vault_open" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "UNLOCKED!", c = "y", t = 0, life = 1.3 }
+        shake(4, 0.2)
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
@@ -585,6 +590,7 @@ function R.drawWorld(game)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
   local tiles = Themes.forDepth(game.depth).tiles
+  local vault = game.vault
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -595,7 +601,10 @@ function R.drawWorld(game)
           name = (map:get(x, y + 1) == T.WALL) and tiles.wall_top or tiles.wall
         elseif t == T.STAIRS then name = game.stairsSealed and tiles.grate or tiles.stairs
         elseif t == T.DOOR then name = tiles.door
-        elseif t == T.OPEN_DOOR then name = tiles.door_open
+        elseif t == T.OPEN_DOOR then
+          name = (vault and vault.x == x and vault.y == y) and tiles.door_unlocked or tiles.door_open
+        elseif t == T.LOCKED then name = tiles.door_locked
+        elseif vault and x >= vault.x1 and x <= vault.x2 and y >= vault.y1 and y <= vault.y2 then name = "floor_vault"
         else name = floorVariant(x, y, tiles) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -677,6 +686,11 @@ function R.drawWorld(game)
         -- a thief holds your stolen thing up for all to see
         love.graphics.setColor(1, 1, 1)
         sprite(m.loot.sprite, mx + TS / 2 - 16, my - 36 + math.floor(math.sin(R.time * 8) * 2), 2)
+      end
+      if m.vaultKey then
+        -- the keeper of the vault: its key swings above its head
+        love.graphics.setColor(1, 1, 1)
+        sprite("vault_key", mx + TS / 2 - 16, my - 36 + math.floor(math.sin(R.time * 4) * 2), 2)
       end
       if not m.awake then
         love.graphics.setFont(R.font.small)
@@ -798,6 +812,12 @@ function R.drawHUD(game)
     sprite(st.def.icon, 14, by - 4, 2)
     local text = st.id == "stun" and st.def.short or (st.def.short .. " " .. st.turns)
     shadowText(text, R.font.body, 52, by, 300, "left", st.def.colour)
+    by = by + 34
+  end
+  if game.vault and game.vault.hasKey then
+    love.graphics.setColor(1, 1, 1)
+    sprite("vault_key", 12, by - 6, 2)
+    shadowText("VAULT KEY", R.font.body, 52, by, 300, "left", "y")
     by = by + 34
   end
   local omen = game.omen and Omens.byId[game.omen.id]
@@ -1693,13 +1713,14 @@ function R.drawHelp(labels)
     "Daring deeds grow your renown. Feats earn treasure chests.",
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
+    "An iron door is a vault. Some monster on the floor has the key: take it off them.",
     "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
     "Stings poison, flames burn, heavy blows stun. A Healing Potion cures poison.",
     "Traps hide from floor 2. Stand beside one and you may spot it.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 88 + (i - 1) * 30
+    local ly = y + 86 + (i - 1) * 28.5
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -1746,6 +1767,7 @@ local MAP_COLOURS = {
   [CELL.FLOOR] = { "b", "B" },
   [CELL.STAIRS] = { "y", "y" },
   [CELL.DOOR] = { "n", "N" },
+  [CELL.VAULT] = { "C", "C" },
 }
 -- walls on the map take the region's stone (src/core/themes.lua); floors stay blue so it reads
 local MAP_WALLS = { cellars = { "g", "G" }, crypt = { "h", "H" }, fungal = { "u", "U" }, flooded = { "o", "O" } }
@@ -1819,6 +1841,10 @@ function R.drawMinimap(game)
     love.graphics.setColor(col("m", fade))
     love.graphics.rectangle("fill", x + (info.merchant.x - 1) * s - 2, y + (info.merchant.y - 1) * s - 2, s + 4, s + 4)
   end
+  if info.vault then
+    love.graphics.setColor(col("C", fade))
+    love.graphics.rectangle("fill", x + (info.vault.x - 1) * s - 2, y + (info.vault.y - 1) * s - 2, s + 4, s + 4)
+  end
   local px, py = x + (p.x - 1) * s + s / 2, y + (p.y - 1) * s + s / 2
   love.graphics.setColor(col("k", fade))
   love.graphics.rectangle("fill", px - 4, py - 4, 8, 8)
@@ -1830,6 +1856,8 @@ end
 ---------------------------------------------------------------------------
 -- examine mode
 ---------------------------------------------------------------------------
+
+local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
 -- target: an entry from Examine.targets; count: how many there are to cycle through.
 function R.drawExamine(game, target, labels, count)
@@ -1864,6 +1892,11 @@ function R.drawExamine(game, target, labels, count)
     add(e.def.desc or "", "C", nil, 10)
   elseif target.kind == "trap" then
     add(e.desc, "w")
+  elseif target.kind == "vault" then
+    e = VAULT_DOOR
+    add(target.ref.hasKey and "You have the key. Walk into the door to open it."
+      or "Locked. One of this floor's monsters wears the key round its neck.", "w")
+    add("Whatever is in there, somebody went to a lot of trouble over it.", "C", nil, 10)
   elseif target.kind == "merchant" then
     add("Walk into her to see her wares. She takes renown, not coin.", "w")
     add("She has been down here longer than the stairs. Nobody asks how.", "C", nil, 10)
@@ -1901,8 +1934,9 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
-    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "trap" and "Trap") or "Item"
-    love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R") or "G"))
+    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault") or (target.kind == "trap" and "Trap") or "Item"
+    love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R")
+      or (target.kind == "vault" and "C") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
   end
 
@@ -2034,6 +2068,11 @@ function R.drawAim(game, aim, labels)
   love.graphics.printf(hint, x, y + h - 34, w, "center")
 end
 
+local MAP_LEGEND = {
+  { "w", "You" }, { "y", "Stairs" }, { "B", "In view" }, { "b", "Explored", spare = true }, { "r", "Monster" },
+  { "m", "Pedlar", when = "merchant" }, { "C", "Vault", when = "vault" },
+}
+
 function R.drawMapScreen(game)
   local img, info = mapImage(game)
   love.graphics.setColor(0, 0, 0, 0.8)
@@ -2047,33 +2086,21 @@ function R.drawMapScreen(game)
   shadowText("FLOOR " .. info.depth .. " MAP", R.font.med, x, 22, w, "left", "w")
   love.graphics.setFont(R.font.body)
   local legendY = 27
-  -- legend, right-aligned in the title row
-  local lx = x + w - (info.merchant and 720 or 590)
-  love.graphics.setColor(col("w"))
-  love.graphics.rectangle("fill", lx, legendY + 4, 16, 16)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("You", lx + 24, legendY)
-  love.graphics.setColor(col("y"))
-  love.graphics.rectangle("fill", lx + 90, legendY + 4, 16, 16)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("Stairs", lx + 114, legendY)
-  love.graphics.setColor(col("B"))
-  love.graphics.rectangle("fill", lx + 210, legendY + 4, 16, 16)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("In view", lx + 234, legendY)
-  love.graphics.setColor(col("b"))
-  love.graphics.rectangle("fill", lx + 340, legendY + 4, 16, 16)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("Explored", lx + 364, legendY)
-  love.graphics.setColor(col("r"))
-  love.graphics.rectangle("fill", lx + 470, legendY + 4, 16, 16)
-  love.graphics.setColor(col("G"))
-  love.graphics.print("Monster", lx + 494, legendY)
-  if info.merchant then
-    love.graphics.setColor(col("m"))
-    love.graphics.rectangle("fill", lx + 600, legendY + 4, 16, 16)
-    love.graphics.setColor(col("G"))
-    love.graphics.print("Pedlar", lx + 624, legendY)
+  -- legend, right-aligned in the title row (laid out from the right; "Explored" gives way when
+  -- there's both a pedlar and a vault to list)
+  local rx = x + w
+  for i = #MAP_LEGEND, 1, -1 do
+    local e = MAP_LEGEND[i]
+    local show = (not e.when or info[e.when]) and not (e.spare and info.merchant and info.vault)
+    if show then
+      rx = rx - R.font.body:getWidth(e[2])
+      love.graphics.setColor(col("G"))
+      love.graphics.print(e[2], rx, legendY)
+      rx = rx - 24
+      love.graphics.setColor(col(e[1]))
+      love.graphics.rectangle("fill", rx, legendY + 4, 16, 16)
+      rx = rx - 22
+    end
   end
 
   love.graphics.setColor(1, 1, 1)
@@ -2120,6 +2147,13 @@ function R.drawMapScreen(game)
     love.graphics.rectangle("fill", mx - 2, my - 2, s + 4, s + 4, 2, 2)
     love.graphics.setColor(1, 1, 1)
     sprite("merchant", mx + off, my + off, spr)
+  end
+  if info.vault then
+    local vx, vy = x + (info.vault.x - 1) * s, y + (info.vault.y - 1) * s
+    love.graphics.setColor(col("C"))
+    love.graphics.rectangle("fill", vx - 2, vy - 2, s + 4, s + 4, 2, 2)
+    love.graphics.setColor(1, 1, 1)
+    sprite("door_locked", vx + off, vy + off, spr)
   end
   -- the player: a pulsing ring that is always there, and a blinking sprite
   local p = game.player

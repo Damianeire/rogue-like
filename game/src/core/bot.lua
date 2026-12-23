@@ -592,6 +592,14 @@ function Bot.decideClever(game)
     M.shopped = true      -- can't reach her: forget it
   end
 
+  -- a vault we have the key for: go and open it
+  local v = game.vault
+  if v and v.locked and v.hasKey and map:isSeen(v.x, v.y) and not wantLeave then
+    if p.x == v.ox and p.y == v.oy then return { type = "move", dx = v.x - p.x, dy = v.y - p.y } end
+    local step = Bot.bfs(game, function(x, y) return x == v.ox and y == v.oy end, false, game:occupancy())
+    if step then return stepTo(step) end
+  end
+
   -- loot we can see or remember
   local occ = game:occupancy()
   local step = Bot.bfs(game, function(x, y)

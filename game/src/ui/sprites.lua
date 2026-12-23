@@ -1589,6 +1589,69 @@ D.pip = {
   "................",
 }
 
+-- vaults (src/core/vault.lua): the keeper's key, the riveted iron door it fits, and the
+-- treasury's own floor
+D.vault_key = {
+  "................",
+  "....kkkkk.......",
+  "...kyyyyyk......",
+  "..kyywkkyyk.....",
+  "..kywk..kyk.....",
+  "..kyyk..kNk.....",
+  "..kyyykkyNk.....",
+  "...kyyyyNk......",
+  "....kkyNkk......",
+  ".....kyNk.......",
+  ".....kyNkkk.....",
+  ".....kyyyyNk....",
+  ".....kyNkkk.....",
+  ".....kyyyNk.....",
+  ".....kkkkkk.....",
+  "................",
+}
+D.door_locked = {
+  "GGGGGGGGGGGGGGGG",
+  "ggggKkkkkkkkKggg",
+  "gggKkoOOOOOokKgg",
+  "ggKkwooooooowkKg",
+  "gKkooooooooooOkK",
+  "gKkkkkkkkkkkkkkK",
+  "gKkoooookkoooOkK",
+  "gKkwoookyykowokK",
+  "gKkooookyykooOkK",
+  "gKkooookyykooOkK",
+  "gKkkkkkkkkkkkkkK",
+  "gKkooooooooooOkK",
+  "gKkwooooooooowkK",
+  "gKkooooooooooOkK",
+  "gKkxxxxxxxxxxxkK",
+  "kkkkkkkkkkkkkkkk",
+}
+D.floor_vault = {
+  "nddddddnnddddddn",
+  "dbbbbbbddbbbbbbd",
+  "dbbbbbbddbbbbbbd",
+  "dbbbnbbddbbbnbbd",
+  "dbbnbbbddbbnbbbd",
+  "dbbbbbbddbbbbbbd",
+  "dbbbbbbddbbbbbbd",
+  "nddddddnnddddddn",
+  "nddddddnnddddddn",
+  "dbbbbbbddbbbbbbd",
+  "dbbbbbbddbbbbbbd",
+  "dbbbnbbddbbbnbbd",
+  "dbbnbbbddbbnbbbd",
+  "dbbbbbbddbbbbbbd",
+  "dbbbbbbddbbbbbbd",
+  "nddddddnnddddddn",
+}
+-- the iron door standing open: the wooden one's drawing in iron
+do
+  local rows, iron = {}, { N = "o", n = "x" }
+  for i, row in ipairs(D.door_open) do rows[i] = row:gsub(".", iron) end
+  D.door_unlocked = rows
+end
+
 -- Each region below the cellars (src/core/themes.lua) gets its own doors, stairs and grate:
 -- the same drawings with the cellars' stone and floor colours swapped for the region's.
 S.THEME_SWAPS = {
@@ -1596,7 +1659,7 @@ S.THEME_SWAPS = {
   fungal = { G = "U", g = "u", K = "z", f = "v", F = "V", d = "z" },
   flooded = { G = "O", g = "o", K = "x", f = "a", F = "A", d = "x" },
 }
-S.THEMED = { "door", "door_open", "stairs", "grate" }
+S.THEMED = { "door", "door_open", "door_locked", "door_unlocked", "stairs", "grate" }
 for id, swap in pairs(S.THEME_SWAPS) do
   for _, base in ipairs(S.THEMED) do
     local rows = {}

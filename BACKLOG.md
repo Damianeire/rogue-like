@@ -389,8 +389,20 @@ Do these first, in this order, before Phase 1.
   at weight 4, no bite, 83% (it replaced trolls and wisps); escort 0.2, no bite, xp 9 88% (frail XP
   and loot); escort 0.3 with the bite, xp 4 94% (chosen), floor 10 unchanged at 82.7%.)
   A fast, frail thing that drags you a tile toward it.
-- [ ] **Special rooms.** Armoury (lots of items, lots of monsters), vault (locked, key
-  elsewhere), shrine (trade HP for a gift).
+- [x] **Special rooms, part 1: the vault.** (v0.33.0: `src/core/vault.lua`, own dice per floor, dug out
+  of solid rock behind a room's wall after everything else is placed, so the floor is otherwise
+  unchanged. 35% of non-boss floors from 2. New tile `T.LOCKED`: a wall to everyone until the hero
+  walks into it with the key. The key hangs on an ordinary monster (`m.vaultKey`, one of the nearer
+  half to the door; 1.5x HP, +1 damage, 1.5x XP; never a boss, thief or Gaffling), drops where it
+  falls, and lives in `game.vault.hasKey`, not the pack; no use on the next floor. Inside: a Fine or
+  better piece of gear from depth + 3, a second piece for another slot, two Healing Potions. No
+  teleporting in while it's locked. Examine, map marker, HUD line, key over the keeper's head, sounds,
+  Pell lines, `--vault door|key|open|keeper` helper, `--vaults P` in the sim. Measured (clever, seeds
+  1-300, floor 10): 82.7% before; 85.3% with vaults (keeper anywhere, 1.0 opened a run); nearer
+  keepers (1.2 a run) and hpGrowth 0.14 -> 0.15: 80.7% (chosen). The bot opens about half; the rest
+  it mostly leaves shut because the torch is running down.)
+- [ ] **Special rooms, part 2: the armoury.** Lots of gear, lots of guards, behind doors marked with
+  crossed swords, never the only way to the stairs.
 
 ## Phase 4: The deepest floor
 
