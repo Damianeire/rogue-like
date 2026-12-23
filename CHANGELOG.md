@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.34.2 (2026-12-23)
+- The Lamplighter no longer starts with throwing knives, only the two Oil Flasks. With vaults and
+  armouries to find, the longer torch and better sight had made that hero clearly the strongest.
+- Try it: New descent, and read the Lamplighter's card.
+Sim (clever, floor 10, 600 seeds): Duellist 80.0%, Lamplighter 83.7% (was 87.3%). Sellsword 81.7%
+over 300. Dumb bot 0/100.
+
 ## v0.34.1 (2026-12-23)
 - The Hall of Legends now shows who fell: Sellsword, Duellist or Lamplighter. Your older runs stay
   in the list, with a dash where the hero wasn't recorded.

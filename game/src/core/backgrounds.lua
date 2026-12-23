@@ -40,10 +40,10 @@ Backgrounds.defs = {
   lamplighter = {
     name = "Lamplighter", sprite = "lantern",
     tagline = "Lit the tavern's lamps. Brought one down.",
-    good = { "Your torch lasts 100 turns longer", "You see 2 tiles further", "Starts with 2 Oil Flasks as well" },
-    bad = { "5 less Max HP. Lamps rarely hit back." },
+    good = { "Torch lasts 100 turns longer", "You see 2 tiles further", "Starts with 2 Oil Flasks" },
+    bad = { "5 less Max HP. Lamps rarely hit back.", "No throwing knives" },
     stats = { maxHp = -5 },
-    weapon = "cudgel", kit = { { "throwing_knife", 2 }, { "oil_flask", 2 } }, torch = 100, sight = 2,
+    weapon = "cudgel", kit = { { "oil_flask", 2 } }, torch = 100, sight = 2,
     intro = "I'm Pell, your bard. A lamplighter, down a hole. At least one of us thought to bring a light.",
   },
 }

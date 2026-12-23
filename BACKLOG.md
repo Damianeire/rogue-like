@@ -435,6 +435,9 @@ Do these first, in this order, before Phase 1.
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
   If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.
+- [x] Lamplighter re-balance after vaults and armouries. (v0.34.2. Clever, seeds 1-300: as it was 86.7%;
+  torch +75 85.7%; Max HP -8 85.7%; no knives 82.3% (chosen; 85.0% on seeds 301-600, was 88.0%).
+  Duellist over the same 600: 80.0%.)
 - [ ] A feat each for cracking a vault and clearing an armoury (needs the scrolling feat gallery first).
 - [ ] Vault variety: now and then something other than gear on the back wall (a chest that isn't a
   chest, a sleeping guardian, a shelf of potions to pick one from).

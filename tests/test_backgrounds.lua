@@ -52,6 +52,12 @@ function t.sellsword_is_tougher_and_carries_no_knives()
   eq(g:bgMod("groove"), 0, "no groove")
 end
 
+function t.lamplighter_brings_oil_not_knives()
+  local g = Game.new(4, "lamplighter")
+  eq(count(g, "oil_flask"), 2)
+  eq(count(g, "throwing_knife"), 0)
+end
+
 function t.lamplighter_sees_further_and_burns_longer()
   local a, b = Game.new(4), Game.new(4, "lamplighter")
   eq(b.floorTimer, a.floorTimer + 100, "a longer torch")
