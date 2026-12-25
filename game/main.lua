@@ -186,6 +186,7 @@ local function parseArgs(args)
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
+    elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
     end
     i = i + 1
@@ -451,6 +452,39 @@ function love.load(args)
           startExamine(g)
           for i, e in ipairs(state.examine and state.examine.list or {}) do
             if e.kind == "armoury" then state.examine.idx = i; Render.focus = e; break end
+          end
+        end
+      end
+    end
+    if opts.altar then
+      -- screenshot helper: the Thirsty Stone on this floor (or the next that has one). "see": two
+      -- steps off; "open": its panel; "fed": the panel after one drink; "poor": can't afford it;
+      -- "full": it has had enough; "last": the panel after the third
+      local d = g.depth
+      while not g.altar and d < 40 do d = d + 1; g:newFloor(d) end
+      local al, p = g.altar, g.player
+      if al then
+        p.x, p.y = al.x, al.y + (opts.altar == "see" and 2 or 1)
+        p.hp = opts.altar == "poor" and 3 or p.maxHp
+        if opts.altar == "full" then al.drinks = Game.Altar.DRINKS end
+        for i = #g.monsters, 1, -1 do
+          if Game.Vault.inside({ x1 = al.room.x, y1 = al.room.y, x2 = al.room.x + al.room.w - 1, y2 = al.room.y + al.room.h - 1 },
+              g.monsters[i].x, g.monsters[i].y) then table.remove(g.monsters, i) end
+        end
+        g:updateFOV()
+        Render.attach(g)
+        g.popups = {}
+        if opts.altar ~= "see" and opts.altar ~= "full" then
+          g:playerAction({ type = "move", dx = 0, dy = -1 })
+          if opts.altar == "last" then al.drinks = Game.Altar.DRINKS - 1 end
+          if opts.altar == "fed" or opts.altar == "last" then g:playerAction({ type = "offer" }) end
+        end
+        local dt = 1 / 60
+        for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+        if opts.mode == "examine" then
+          startExamine(g)
+          for i, e in ipairs(state.examine and state.examine.list or {}) do
+            if e.kind == "altar" then state.examine.idx = i; Render.focus = e; break end
           end
         end
       end
@@ -846,6 +880,26 @@ function handlers.shop(b)
   end
 end
 
+-- The Thirsty Stone: A feeds it (a turn passes), B (or Start) steps away.
+function handlers.altar(b)
+  local g = state.game
+  if not g.altarOpen then state.mode = "play"; return end
+  if b == "a" and not g:altarPrice() then
+    g:playerAction({ type = "leave" })   -- it's full: nothing left to press A for
+  elseif b == "a" then
+    -- a beat between drinks, so a held or doubled press can't bleed you dry
+    if love.timer.getTime() - (state.altarOpened or 0) < 0.5 then return end
+    if g:playerAction({ type = "offer" }) then state.altarOpened = love.timer.getTime() end
+    Input.cancelRepeat()
+  elseif b == "b" or b == "start" then
+    g:playerAction({ type = "leave" })
+  end
+  if not g.altarOpen then
+    state.mode = "play"
+    Input.cancelRepeat()
+  end
+end
+
 function handlers.examine(b)
   local ex = state.examine
   local n = #ex.list
@@ -1109,6 +1163,12 @@ function love.update(dt)
     Render.openShop(g)
     Input.cancelRepeat()
   end
+  -- walked into the Thirsty Stone
+  if g and g.altarOpen and state.mode == "play" and not g.dead then
+    state.mode = "altar"
+    state.altarOpened = love.timer.getTime()
+    Input.cancelRepeat()
+  end
   if g and g.dead and state.mode == "play" then
     state.deathTimer = state.deathTimer + dt
     if state.deathTimer > 1.6 then state.mode = "gameover"; Input.clear() end
@@ -1140,7 +1200,7 @@ function love.draw()
     -- the log would give the chest away, and the end screen has its own summary
     if state.mode ~= "chest" and state.mode ~= "gameover" and state.mode ~= "legends" then Render.drawLog(g) end
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
-    if state.mode ~= "shop" and state.mode ~= "chest" then Render.drawPopup() end
+    if state.mode ~= "shop" and state.mode ~= "chest" and state.mode ~= "altar" then Render.drawPopup() end
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
     elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
@@ -1151,6 +1211,7 @@ function love.draw()
     elseif state.mode == "perk" then Render.drawPerks(g, state.perkSel, L)
     elseif state.mode == "origin" then Render.drawOrigins(state.originSel, L)
     elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
+    elseif state.mode == "altar" then Render.drawAltar(g, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then
       Render.drawGameOver(g, L, state.legendRank)

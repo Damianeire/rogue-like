@@ -16,6 +16,7 @@ local Status = require("src.core.status")
 local Traps = require("src.core.traps")
 local Vault = require("src.core.vault")
 local Armoury = require("src.core.armoury")
+local Altar = require("src.core.altar")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
@@ -362,6 +363,7 @@ end
 local VIEWER_DELTA = {
   crit = 80, descend = 250, achievement = 600, level_up = 300,
   low_hp = 400, box_open = 100, timer_out = 200, armoury_cleared = 500, vault_open = 300,
+  altar_drink = 150,
 }
 
 function Game:addViewers(n)
@@ -535,6 +537,16 @@ function Game:newFloor(depth)
     end
   end
 
+  -- or the Thirsty Stone (its own dice: see src/core/altar.lua)
+  self.altar, self.altarOpen = nil, false
+  if not self.boss and not self.vault and not self.armoury then
+    self.altar = Altar.place(self.seed, depth, rooms, start, stairs, function(x, y)
+      return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+        and not self:hasItemAt(x, y) and not self:trapAt(x, y)
+    end)
+    if self.altar then map:block(self.altar.x, self.altar.y) end
+  end
+
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
   self.overtime = false
   self.stats.floorKills = 0
@@ -613,6 +625,12 @@ function Game:updateFOV()
     end
   end
   self:lookForArmoury()
+  local al = self.altar
+  if al and not al.seen and map:isVisible(al.x, al.y) then
+    al.seen = true
+    self:message("Candles, and a stone face with its mouth open. Walk into it to see what it wants.", "info")
+    self:emit("altar_seen", { x = al.x, y = al.y })
+  end
   -- a kind of monster that has killed you in recent runs (game.nemeses, set from outside):
   -- Pell remarks on it the first time one comes into view this run
   local nem = self.nemeses
@@ -650,6 +668,7 @@ Game.CELL = { UNKNOWN = 0, WALL = 1, FLOOR = 2, STAIRS = 3, DOOR = 4, VAULT = 5 
 --   stairs    { x, y } once the stairs tile has been seen, else nil
 --   vault     { x, y } of a vault's locked door once it has been seen, else nil
 --   armoury   { x, y } of an armoury's middle once a door of it has been seen, until it's cleared
+--   altar     { x, y } of the Thirsty Stone once seen, until it has drunk its fill
 -- Pass the previous result as `out` to reuse its tables (no allocation per call).
 function Game:exploredMap(out)
   local map, C = self.map, Game.CELL
@@ -702,6 +721,13 @@ function Game:exploredMap(out)
     out.armoury.x, out.armoury.y = a.x + (a.w - 1) / 2, a.y + (a.h - 1) / 2
   else
     out.armoury = nil
+  end
+  local al = self.altar
+  if al and al.seen and al.drinks < Altar.DRINKS then
+    out.altar = out.altar or {}
+    out.altar.x, out.altar.y = al.x, al.y
+  else
+    out.altar = nil
   end
   local s = self.stairs
   if s and map:isSeen(s.x, s.y) then
@@ -889,6 +915,12 @@ function Game:playerAction(action)
     if action.type == "leave" then return self:leaveShop() end
     return false
   end
+  -- at the Thirsty Stone: feed it (that's a turn) or step back (that isn't)
+  if self.altarOpen then
+    if action.type == "offer" then return self:feedAltar() end
+    if action.type == "leave" then return self:leaveAltar() end
+    return false
+  end
   local p = self.player
   local acted = false
   local idle = false
@@ -908,6 +940,8 @@ function Game:playerAction(action)
     local mc = self.merchant
     if mc and mc.x == nx and mc.y == ny then
       return self:openShop()
+    elseif self.altar and self.altar.x == nx and self.altar.y == ny then
+      return self:openAltar()
     elseif m then
       self:attack(p, m)
       acted = true
@@ -1068,6 +1102,115 @@ function Game:guardDown(m)
   self.stats.armouries = (self.stats.armouries or 0) + 1
   self:message("That was the last of the guards. The armoury is yours.", "good")
   self:emit("armoury_cleared", { x = m.x, y = m.y })
+end
+
+---------------------------------------------------------------------------
+-- the Thirsty Stone (where it stands, prices and odds: src/core/altar.lua)
+---------------------------------------------------------------------------
+
+Game.Altar = Altar
+
+-- Walking into it. No turn passes until you feed it.
+function Game:openAltar()
+  local al = self.altar
+  if al.drinks >= Altar.DRINKS then
+    local text = "The stone is full. It looks at you fondly, which is worse."
+    local last = self.log[#self.log]
+    if not (last and last.text == text) then self:message(text, "info") end
+    return false
+  end
+  self.altarOpen = true
+  al.last = nil
+  self:emit("altar_open")
+  return false
+end
+
+function Game:leaveAltar()
+  if not self.altarOpen then return false end
+  self.altarOpen = false
+  return true
+end
+
+-- HP the stone wants next (nil once it's full), and whether you can spare it: it never takes your
+-- last point, counting the poison or flames still to come.
+function Game:altarPrice()
+  local p = self.player
+  local price = self.altar and Altar.price(self.altar, p.maxHp)
+  return price, price ~= nil and p.hp - Status.pending(p) > price
+end
+
+-- Pays the price and rolls. Uses a turn. The panel stays up for another go unless something has
+-- come to join you.
+function Game:feedAltar()
+  local al, p = self.altar, self.player
+  local price, enough = self:altarPrice()
+  if not price then return false end
+  if not enough then
+    self:emit("altar_poor")
+    return false
+  end
+  p.hp = p.hp - price
+  al.drinks = al.drinks + 1
+  self.stats.altarDrinks = (self.stats.altarDrinks or 0) + 1
+  self:message(("The stone drinks %d HP."):format(price), "bad")
+  local r = Altar.drinkRng(self.seed, self.depth, al.drinks)
+  local id = Altar.roll(r, p)
+  local last = { id = id }
+  if id == "gear" then
+    last.item = Altar.gear(r, self.depth)
+    last.text = ("It coughs up a %s."):format(last.item.name)
+    self:giveItem(last.item, true)
+  elseif id == "temper" then
+    local slot = r:pick(Altar.temperable(p))
+    local old = p[slot]
+    p[slot] = Items.create(old.id, (old.quality or 0) + 1)
+    self:refreshStats(true)
+    last.item = p[slot]
+    last.text = ("Your %s is now a %s."):format(old.name, p[slot].name)
+  elseif id == "vigour" then
+    p.base.maxHp = p.base.maxHp + Altar.MAX_HP
+    self:refreshStats(true)
+    last.text = ("You feel sturdier. +%d Max HP."):format(Altar.MAX_HP)
+  elseif id == "nothing" then
+    last.text, last.bad = "It belches. Nothing else happens.", true
+  else
+    self:altarCompany(r)
+    last.text, last.bad = "The floor cracks. Something heard it slurping!", true
+  end
+  al.last = last
+  self:message(last.text, last.bad and "bad" or "loot")
+  self:emit("altar_drink", { id = id, price = price, item = last.item, x = al.x, y = al.y })
+  self.stats.idleTurns = 0
+  self:endPlayerTurn()
+  if self.dead or #self:visibleMonsters() > 0 then self.altarOpen = false end
+  return true
+end
+
+-- Two monsters (three from floor 9) climb out of the floor of the stone's room, awake, never
+-- right beside you.
+function Game:altarCompany(r)
+  local al, p, map = self.altar, self.player, self.map
+  local room, spots = al.room, {}
+  for y = room.y, room.y + room.h - 1 do
+    for x = room.x, room.x + room.w - 1 do
+      if map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+          and math.max(math.abs(x - p.x), math.abs(y - p.y)) >= 2 then
+        spots[#spots + 1] = { x, y }
+      end
+    end
+  end
+  r:shuffle(spots)
+  for k = 1, math.min(self.depth >= 9 and 3 or 2, #spots) do
+    local def
+    for _ = 1, 20 do
+      def = Entities.pick(r, self.depth)
+      if not def.solo then break end
+    end
+    local m = Entities.monster(def, spots[k][1], spots[k][2], self.depth)
+    self:applyCatches(m)
+    m.awake, m.lost = true, 0
+    self.monsters[#self.monsters + 1] = m
+  end
 end
 
 ---------------------------------------------------------------------------

@@ -173,6 +173,13 @@ Synth.sounds = {
     { wave = "sine", f = note(19), dur = 0.12, vol = 0.18, at = 0.70, decay = 2 },
     { wave = "sine", f = note(22), dur = 0.35, vol = 0.20, at = 0.80, decay = 2 },
   },
+  -- the Thirsty Stone drinking: three wet gulps, each lower, and a contented rumble
+  gulp = {
+    { wave = "sine", f = 520, to = 190, dur = 0.11, vol = 0.38, decay = 2 },
+    { wave = "sine", f = 440, to = 160, dur = 0.11, vol = 0.38, at = 0.16, decay = 2 },
+    { wave = "sine", f = 370, to = 130, dur = 0.13, vol = 0.40, at = 0.32, decay = 2 },
+    { wave = "saw", f = 75, to = 52, dur = 0.35, vol = 0.18, at = 0.48, decay = 2 },
+  },
   stairs = {
     { wave = "triangle", f = note(3), dur = 0.09, vol = 0.40, decay = 1 },
     { wave = "triangle", f = note(-2), dur = 0.09, vol = 0.40, decay = 1 },

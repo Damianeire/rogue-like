@@ -21,7 +21,7 @@ Throwing.START_KIT = { id = "throwing_knife", count = 2 }
 -- Their own dice per floor, seeded from the run's seed and the depth (like Mother Gannet), so
 -- where throwables lie never disturbs the rest of the game's dice.
 function Throwing.rng(seed, depth)
-  return RNG.new((seed or 1) * 53 + depth * 1013 + 29)
+  return RNG.stream("throwing", seed or 1, depth)
 end
 
 -- The tiles a throw from (x0, y0) toward (x1, y1) passes over, start excluded, target included

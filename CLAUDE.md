@@ -32,6 +32,8 @@ is fun, whether it crashes, and whether it looks good.
    LuaJIT (tests and simulator depend on it). Drawing, input and audio live in `game/src/ui/`.
 5. **Determinism.** Gameplay randomness uses `game.rng`. Cosmetic randomness (host lines,
    effects) uses `game.flavor`. Never call `math.random` in core code.
+   A feature that rolls its own dice per floor uses `RNG.stream("name", seed, depth)`, never
+   `RNG.new(seed * a + depth * b)`: the generator is linear, and such seeds roll in step.
 6. **Performance budget.** Low-end ARM GPU: no shaders heavier than a simple tint,
    no per-frame allocations in hot loops, keep draw calls modest. 60 fps target.
 7. **Lua 5.1 syntax only** (LuaJIT): no `goto`, no `//`, no integer division operators.
@@ -51,6 +53,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      themes (every five floors the stone changes: cellars, crypt, fungal, flooded),
                      vault (locked treasuries: where they go, what is in them, who has the key),
                      armoury (guard rooms full of gear behind crossed-sword doors),
+                     altar (the Thirsty Stone: pay HP for a roll of the dice, odds on show),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),

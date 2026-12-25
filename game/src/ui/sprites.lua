@@ -1708,6 +1708,118 @@ D.rack_shield = {
   "................",
 }
 
+-- the Thirsty Stone (src/core/altar.lua): a squat carved face, mouth open; the same once it has
+-- had its fill; the ring cut in the floor round it; candles for the back wall
+D.altar = {
+  "................",
+  "...kkkkkkkkkk...",
+  "..kGGGGGGGGGGk..",
+  ".kGggggggggggKk.",
+  ".kGkkkggggkkkKk.",
+  ".kGkykggggkykKk.",
+  ".kGggggKKggggKk.",
+  ".kGgggKKKKgggKk.",
+  ".kGgkkkkkkkkgKk.",
+  ".kGkwrwrrwrwkKk.",
+  ".kGkrrrrrrrrkKk.",
+  ".kGkprrrrrrpkKk.",
+  ".kGgkwppppwkgKk.",
+  ".kKKKkkkkkkKKKk.",
+  "kkkkkkkkkkkkkkkk",
+  "................",
+}
+D.altar_full = {
+  "................",
+  "...kkkkkkkkkk...",
+  "..kGGGGGGGGGGk..",
+  ".kGggggggggggKk.",
+  ".kGggggggggggKk.",
+  ".kGkggkggkggkKk.",
+  ".kGgkkggggkkgKk.",
+  ".kGgggKKKKgggKk.",
+  ".kGgggggggggmKk.",
+  ".kGmkggggggkgKk.",
+  ".kGggkkkkkkggKk.",
+  ".kGgggggrggggKk.",
+  ".kGgggggrggggKk.",
+  ".kKKKKKKKKKKKKk.",
+  "kkkkkkkkkkkkkkkk",
+  "................",
+}
+-- the ring is a gutter cut in the floor round the stone: a corner and an edge, turned to fit
+-- (drawn over whatever floor the region has)
+do
+  local corner = {
+    "................",
+    "................",
+    "................",
+    "................",
+    "..........kkkkkk",
+    "........kkpppppp",
+    "......kkpprrrrrr",
+    ".....kpprrpppppp",
+    ".....kprrppkkkkk",
+    "....kprrpkk.....",
+    "....kprpkk......",
+    "....kprpk.......",
+    "....kprpk.......",
+    "....kprpk.......",
+    "....kprpk.......",
+    "....kprpk.......",
+  }
+  local edge = {
+    "................",
+    "................",
+    "................",
+    "................",
+    "kkkkkkkkkkkkkkkk",
+    "pppppppppppppppp",
+    "rrrrrrrrrrrrrrrr",
+    "pppppprrrrpppppp",
+    "kkkkkkprrpkkkkkk",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+    ".....kprrpk.....",
+  }
+  -- a quarter turn clockwise
+  local function turn(rows)
+    local out = {}
+    for y = 1, 16 do
+      local line = {}
+      for x = 1, 16 do line[x] = rows[17 - x]:sub(y, y) end
+      out[y] = table.concat(line)
+    end
+    return out
+  end
+  -- numbered 1 to 9 across the 3 x 3 with the stone on 5
+  D.altar_ring1, D.altar_ring2 = corner, edge
+  D.altar_ring3, D.altar_ring6 = turn(corner), turn(edge)
+  D.altar_ring9, D.altar_ring8 = turn(D.altar_ring3), turn(D.altar_ring6)
+  D.altar_ring7, D.altar_ring4 = turn(D.altar_ring9), turn(D.altar_ring8)
+end
+D.candles = {
+  "................",
+  "................",
+  ".......y........",
+  ".......y........",
+  "......yRy.......",
+  "...y...w....y...",
+  "..yRy..w...yRy..",
+  "...w...w....w...",
+  "...w...w....w...",
+  "...w..ww....w...",
+  "..ww...w....ww..",
+  "..kkkkkkkkkkkk..",
+  "..knnnnnnnnnnk..",
+  "...kkkkkkkkkk...",
+  "................",
+  "................",
+}
+
 -- Each region below the cellars (src/core/themes.lua) gets its own doors, stairs and grate:
 -- the same drawings with the cellars' stone and floor colours swapped for the region's.
 S.THEME_SWAPS = {

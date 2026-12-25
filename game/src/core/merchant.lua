@@ -19,7 +19,7 @@ M.QUALITY_MULT = { [-1] = 0.75, [0] = 1, [1] = 1.5, [2] = 2 }
 M.DEPTH_MARKUP = 0.05  -- +5% a floor
 
 function M.rng(seed, depth)
-  return RNG.new((seed or 1) * 31 + depth * 977 + 13)
+  return RNG.stream("merchant", seed or 1, depth)
 end
 
 -- What she charges for `item` on floor `depth`, rounded to a tidy 50.

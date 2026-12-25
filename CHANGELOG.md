@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.35.0 (2026-12-25)
+- The Thirsty Stone: from floor 3, some floors have a candlelit room with a stone face in the middle.
+  Walk into it and it will drink your HP for a roll of the dice: fine gear, an upgrade to something
+  you're wearing, +4 Max HP for good, nothing at all, or company. The odds are on the panel.
+- Three drinks a floor, each dearer than the last. It never takes your last HP, and B walks away.
+- Fixed: vaults, armouries, traps, knives and Mother Gannet weren't as random as they should have been.
+  About one run in five never had an armoury at all, and others had one on nearly every floor.
+- Try it: from floor 3 (or Skip ahead), look for candles on the wall, or an orange square on the map.
+Sim: clever bot reaches floor 10 in 80.0% over seeds 1 to 400 (was 80.0%). Dumb bot 0/200.
+
 ## v0.34.2 (2026-12-23)
 - The Lamplighter no longer starts with throwing knives, only the two Oil Flasks. With vaults and
   armouries to find, the longer torch and better sight had made that hero clearly the strongest.

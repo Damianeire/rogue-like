@@ -53,7 +53,7 @@ end
 
 -- Everything in view worth looking at: monsters first (nearest first), then the merchant,
 -- a vault's door, traps, then items (nearest first). Each entry is
--- { kind = "monster"|"merchant"|"vault"|"armoury"|"trap"|"item", ref = the table, x = , y = }.
+-- { kind = "monster"|"merchant"|"vault"|"armoury"|"altar"|"trap"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -86,6 +86,8 @@ function Examine.targets(game)
       end
     end
   end
+  local al = game.altar
+  if al and map:isVisible(al.x, al.y) then mons[#mons + 1] = { kind = "altar", ref = al, x = al.x, y = al.y } end
   -- traps you've found, nearest first, before the items
   local traps = {}
   for _, t in ipairs(game.traps or {}) do

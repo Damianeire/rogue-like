@@ -411,8 +411,17 @@ Do these first, in this order, before Phase 1.
   `--armouries P` in the sim. The clever bot rests to full before opening one. Measured (clever, seeds
   1-300, floor 10): 80.7% before, 78.3% with. It clears about one every other run and rarely dies in
   one; most of the rest it never finds before the torch runs down.)
-- [ ] **Special rooms, part 3: a shrine room.** Trade HP for a gift, in a room of its own (the wayside
-  shrines already cover blessings, so this one should be a gamble rather than a choice of three).
+- [x] **Special rooms, part 3: a shrine room.** (v0.35.0: the Thirsty Stone, `src/core/altar.lua`. From
+  floor 3, 65% of floors with no boss, vault or armoury (about 27% of non-boss floors in all). A stone
+  face in the middle of a candlelit room of 5 x 5 or more; walking into it opens a panel with the
+  odds. Three drinks at 25 / 35 / 50% of Max HP: Fine+ gear 27, one worn piece up a quality 20,
+  +4 Max HP 18, nothing 17, two or three monsters 18. Map marker, examine, Pell lines, "gulp" sound,
+  `--altar see|open|fed|poor|full|last` helper, `--altars P` in the sim. Measured (clever, seeds 1-400,
+  floor 10): 80.0%, 0.95 drinks a run (it keeps 40% of its HP back and only drinks with torch to spare).
+  Found on the way: every "own dice per floor" feature was seeded with `seed * a + depth * b`, which
+  this linear generator turns into rolls that march in step. 20% of runs had no armoury at all (3%
+  expected), others one on eight floors running; Mother Gannet came every second floor. All of them now
+  use `RNG.stream`.)
 
 ## Phase 4: The deepest floor
 

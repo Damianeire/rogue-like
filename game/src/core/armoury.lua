@@ -27,7 +27,7 @@ A.GUARDS_MAX = 6
 A.RACK = { "weapon", "armor", "helmet", "shield" }  -- one piece of gear for each of these slots
 
 function A.rng(seed, depth)
-  return RNG.new((seed or 1) * 61 + depth * 1021 + 17)
+  return RNG.stream("armoury", seed or 1, depth)
 end
 
 function A.guards(depth)

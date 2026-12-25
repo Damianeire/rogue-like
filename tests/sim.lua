@@ -14,6 +14,7 @@
 -- --merchant 0.5        chance of Mother Gannet turning up on a floor (0: never)
 -- --vaults 0.35         chance of a locked vault on a floor (0: never)
 -- --armouries 0.35      the same for armouries (0: never)
+-- --altars 0.65         the same for the Thirsty Stone (0: never)
 -- --nothrow             the clever bot never throws knives or flasks (measuring what they are worth)
 -- --background sellsword  the hero background every run starts with (default: the Duellist)
 -- With no --bot, both bots play the same seeds and are reported side by side.
@@ -85,6 +86,7 @@ if BACKGROUND then assert(require("src.core.backgrounds").defs[BACKGROUND], "unk
 if flags.merchant then require("src.core.merchant").CHANCE = tonumber(flags.merchant) end
 if flags.vaults then require("src.core.vault").CHANCE = tonumber(flags.vaults) end
 if flags.armouries then require("src.core.armoury").CHANCE = tonumber(flags.armouries) end
+if flags.altars then require("src.core.altar").CHANCE = tonumber(flags.altars) end
 if flags.nothrow then Bot.THROW = false end
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
@@ -134,7 +136,7 @@ local function runBot(kind)
         tonics = g.stats.tonicsDrunk, bossKills = g.stats.bossKills or 0, bought = g.stats.bought or 0,
         thrown = g.stats.thrown or 0, stolen = g.stats.stolen or 0, recovered = g.stats.recovered or 0,
         afflicted = g.stats.afflicted or 0, inflicted = g.stats.inflicted or 0, statusDamage = g.stats.statusDamage or 0,
-        vaults = g.stats.vaults or 0, armouries = g.stats.armouries or 0, sprung = g.stats.trapsSprung or 0, found = g.stats.trapsFound or 0 }
+        vaults = g.stats.vaults or 0, armouries = g.stats.armouries or 0, drinks = g.stats.altarDrinks or 0, sprung = g.stats.trapsSprung or 0, found = g.stats.trapsFound or 0 }
       if g.deathCause then killers[g.deathCause] = (killers[g.deathCause] or 0) + 1 end
       for _, id in ipairs(g.achievements.order) do achCount[id] = (achCount[id] or 0) + 1 end
       for _, id in ipairs(g.blessings) do blessCount[id] = (blessCount[id] or 0) + 1 end
@@ -164,7 +166,7 @@ local function summarise(r)
   local survived, deaths, turns, levels, tonics, bossKills, bought, thrown = 0, 0, 0, 0, 0, 0, 0, 0
   local stolen, recovered = 0, 0
   local afflicted, inflicted, statusDamage = 0, 0, 0
-  local sprung, found, vaults, armouries = 0, 0, 0, 0
+  local sprung, found, vaults, armouries, drinks = 0, 0, 0, 0, 0
   local deathFloors, depths = {}, {}
   local byFloor = {}
   for _, x in ipairs(r.results) do
@@ -185,6 +187,7 @@ local function summarise(r)
     afflicted, inflicted, statusDamage = afflicted + x.afflicted, inflicted + x.inflicted, statusDamage + x.statusDamage
     sprung, found, vaults = sprung + x.sprung, found + x.found, vaults + x.vaults
     armouries = armouries + x.armouries
+    drinks = drinks + x.drinks
   end
   table.sort(deathFloors)
   table.sort(depths)
@@ -214,6 +217,7 @@ local function summarise(r)
     avgFound = n > 0 and found / n or 0,
     avgVaults = n > 0 and vaults / n or 0,
     avgArmouries = n > 0 and armouries / n or 0,
+    avgDrinks = n > 0 and drinks / n or 0,
     bossKills = bossKills,
     floors = table.concat(floors, " "),
   }
@@ -241,6 +245,7 @@ local rows = {
   { "traps sprung (seen)", function(_, s) return ("%.1f (%.1f)"):format(s.avgSprung, s.avgFound) end },
   { "vaults opened", function(_, s) return ("%.1f"):format(s.avgVaults) end },
   { "armouries cleared", function(_, s) return ("%.1f"):format(s.avgArmouries) end },
+  { "drinks for the stone", function(_, s) return ("%.1f"):format(s.avgDrinks) end },
   { "avg turns", function(_, s) return tostring(s.avgTurns) end },
   { "boss kills", function(_, s) return tostring(s.bossKills) end },
   { "time", function(r) return ("%.1fs"):format(r.secs) end },

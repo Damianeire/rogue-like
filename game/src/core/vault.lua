@@ -25,7 +25,7 @@ V.KEEPER_DMG = 1         -- and hits this much harder
 V.SIZES = { { 5, 3 }, { 3, 3 } }   -- inside: tiles along the door's wall, tiles deep; first that fits
 
 function V.rng(seed, depth)
-  return RNG.new((seed or 1) * 97 + depth * 1009 + 41)
+  return RNG.stream("vault", seed or 1, depth)
 end
 
 -- The room behind a door at (x, y) when you walk in direction (dx, dy): x1, y1, x2, y2.

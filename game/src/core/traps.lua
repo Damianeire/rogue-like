@@ -42,7 +42,7 @@ end
 
 -- Their own dice per floor (like the throwables), so traps never disturb the rest of the game's.
 function Traps.rng(seed, depth)
-  return RNG.new((seed or 1) * 71 + depth * 977 + 13)
+  return RNG.stream("traps", seed or 1, depth)
 end
 
 -- The floor's traps: a list of { x, y, id }. spots is a list of { x, y } floor tiles to choose

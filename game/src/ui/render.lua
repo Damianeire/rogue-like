@@ -14,6 +14,7 @@ local Bot = require("src.core.bot")
 local Skip = require("src.core.skip")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
+local Altar = require("src.core.altar")
 local Themes = require("src.core.themes")
 local Status = require("src.core.status")
 local Traps = require("src.core.traps")
@@ -348,6 +349,12 @@ function R.update(dt, game)
       elseif ev.name == "vault_open" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "UNLOCKED!", c = "y", t = 0, life = 1.3 }
         shake(4, 0.2)
+      elseif ev.name == "altar_drink" then
+        R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y - 0.3, text = "-" .. d.price, c = "r", t = 0, life = 1.2 }
+        if d.id == "company" then
+          R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "COMPANY!", c = "R", t = 0, life = 1.4 }
+        end
+        shake(d.id == "company" and 6 or 3, 0.2)
       elseif ev.name == "level_up" then
         R.floaters[#R.floaters + 1] = { x = game.player.x, y = game.player.y, text = "LEVEL UP", c = "l", t = 0, life = 1.4 }
       elseif ev.name == "ranged" then
@@ -366,12 +373,12 @@ function R.update(dt, game)
   end
   R.updateMissiles(dt)
 
-  if R.popup and not R.chest and not game.shop then   -- a pop-up waits behind the chest or the stall
+  if R.popup and not R.chest and not game.shop and not game.altarOpen then   -- a pop-up waits behind the chest or the stall
     R.popup.t = R.popup.t + dt
     if R.popup.t > 3.2 then R.popup = nil end
   end
   -- a feat waits until the chest reveal or the merchant's stall is out of the way
-  if not R.popup and #game.popups > 0 and not R.chest and not game.shop then
+  if not R.popup and #game.popups > 0 and not R.chest and not game.shop and not game.altarOpen then
     R.popup = table.remove(game.popups, 1)
     R.popup.t = 0
   end
@@ -576,6 +583,9 @@ end
 -- world
 ---------------------------------------------------------------------------
 
+local ALTAR_RING = {}   -- the ring round the Thirsty Stone, by place in the 3 x 3 (the stone is on 5)
+for i = 1, 9 do ALTAR_RING[i] = i ~= 5 and ("altar_ring" .. i) or false end
+
 function R.drawWorld(game)
   local map, p = game.map, game.player
   local TS = R.TS
@@ -590,7 +600,7 @@ function R.drawWorld(game)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
   local tiles = Themes.forDepth(game.depth).tiles
-  local vault, arms = game.vault, game.armoury
+  local vault, arms, altar = game.vault, game.armoury, game.altar
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -612,6 +622,23 @@ function R.drawWorld(game)
           love.graphics.setColor(0.36, 0.38, 0.52)
         end
         sprite(name, (x - 1) * TS, (y - 1) * TS)
+        -- the Thirsty Stone: a ring cut in the floor round it, candles along the back wall
+        if altar then
+          local ar = altar.room
+          local rx, ry = x - altar.x, y - altar.y
+          if rx >= -1 and rx <= 1 and ry >= -1 and ry <= 1 then
+            local ring = ALTAR_RING[ry * 3 + rx + 5]
+            if ring then sprite(ring, (x - 1) * TS, (y - 1) * TS) end
+          elseif t == T.WALL and y == ar.y - 1 and x >= ar.x and x < ar.x + ar.w and (x - ar.x) % 2 == 0
+              and map.seen[i + map.w] then
+            sprite("candles", (x - 1) * TS, (y - 1) * TS)
+            if map.visible[i] then
+              love.graphics.setColor(col("y", 0.06 + 0.03 * math.sin(R.time * 7 + x * 2)))
+              love.graphics.circle("fill", (x - 0.5) * TS, (y - 0.62) * TS, TS * 0.7)
+              love.graphics.circle("fill", (x - 0.5) * TS, (y - 0.62) * TS, TS * 0.45)
+            end
+          end
+        end
         -- an armoury's racks hang along its back wall (once you've seen the floor in front of them)
         if t == T.WALL and arms and map.seen[i + map.w] and y == arms.y - 1 and x >= arms.x and x < arms.x + arms.w and (x - arms.x) % 2 == 0 then
           sprite((x - arms.x) % 4 == 0 and "rack_swords" or "rack_shield", (x - 1) * TS, (y - 1) * TS)
@@ -654,6 +681,20 @@ function R.drawWorld(game)
       love.graphics.setColor(0.36, 0.38, 0.52)
     end
     sprite("merchant", (mc.x - 1) * TS, (mc.y - 1) * TS)
+  end
+
+  -- the Thirsty Stone, likewise (a red glow until it has had its fill)
+  local al = game.altar
+  if al and map:isSeen(al.x, al.y) then
+    local full = al.drinks >= Altar.DRINKS
+    local vis = map:isVisible(al.x, al.y)
+    if vis then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+    sprite(full and "altar_full" or "altar", (al.x - 1) * TS, (al.y - 1) * TS)
+    if vis and not full then
+      love.graphics.setColor(col("R", 0.07 + 0.05 * math.sin(R.time * 3)))
+      love.graphics.circle("fill", (al.x - 0.5) * TS, (al.y - 0.5) * TS, TS * 0.95)
+      love.graphics.circle("fill", (al.x - 0.5) * TS, (al.y - 0.5) * TS, TS * 0.65)
+    end
   end
 
   -- monsters: bosses first so the neighbours their big sprite spills onto stay readable
@@ -1687,6 +1728,84 @@ function R.drawShop(game, sel, labels)
   shadowText(labels.b .. ": leave her stall", R.font.body, 0, y + ch + 62, R.W, "center", "G")
 end
 
+---------------------------------------------------------------------------
+-- the Thirsty Stone (src/core/altar.lua)
+---------------------------------------------------------------------------
+
+function R.drawAltar(game, labels)
+  local al, p = game.altar, game.player
+  if not al then return end
+  love.graphics.setColor(0, 0, 0, 0.88)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local price, enough = game:altarPrice()
+  love.graphics.setColor(1, 1, 1)
+  sprite(price and "altar" or "altar_full", R.W / 2 - 48, 14, 6)
+  shadowText(Altar.NAME:upper(), R.font.big, 0, 112, R.W, "center", "R")
+  shadowText("It drinks blood, and sometimes it says thank you.", R.font.body, 0, 164, R.W, "center", "G")
+
+  local x, w = 240, 800
+  -- what the last drink did
+  local last = al.last
+  local y = 206
+  panel(x, y, w, 60, last and (last.bad and "r" or "l") or "g")
+  if last then
+    local tx = 24
+    if last.item then
+      love.graphics.setColor(1, 1, 1)
+      sprite(last.item.sprite, x + 18, y + 6, 3)
+      tx = 82
+    end
+    shadowText(last.text, R.font.body, x + tx, y + 17, w - tx - 20, "left", last.bad and "R" or "l")
+  else
+    shadowText("Its mouth is open. Waiting.", R.font.body, x, y + 17, w, "center", "w")
+  end
+
+  -- the odds, all of them
+  y = 282
+  local rows = Altar.odds(p)
+  local h = 24 + #rows * 38
+  panel(x, y, w, h, "R")
+  for i, row in ipairs(rows) do
+    local ry = y + 14 + (i - 1) * 38
+    love.graphics.setColor(1, 1, 1)
+    sprite(row.def.sprite, x + 22, ry, 2)
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col(row.def.bad and "R" or "w"))
+    love.graphics.print(row.def.text, x + 72, ry + 3)
+    love.graphics.printf(row.pct .. "%", x, ry + 3, w - 28, "right")
+  end
+
+  -- your health, with the bite it wants marked on it
+  y = y + h + 18
+  local bw, bh = w, 34
+  love.graphics.setColor(col("k"))
+  love.graphics.rectangle("fill", x - 3, y - 3, bw + 6, bh + 6, 4, 4)
+  love.graphics.setColor(col("K"))
+  love.graphics.rectangle("fill", x, y, bw, bh)
+  local hpW = bw * p.hp / p.maxHp
+  love.graphics.setColor(col("e"))
+  love.graphics.rectangle("fill", x, y, hpW, bh)
+  if price then
+    local bite = math.min(hpW, bw * price / p.maxHp)
+    love.graphics.setColor(col("r", 0.75 + 0.25 * math.sin(R.time * 5)))
+    love.graphics.rectangle("fill", x + hpW - bite, y, bite, bh)
+  end
+  shadowText(("HP %d/%d"):format(p.hp, p.maxHp), R.font.body, x, y + 4, bw, "center", "w")
+
+  y = y + bh + 18
+  local n = al.drinks + 1
+  if enough then
+    shadowText(("%s: feed it %d HP  (drink %d of %d)"):format(labels.a, price, n, Altar.DRINKS), R.font.med,
+      0, y, R.W, "center", "y")
+  elseif price then
+    shadowText(("It wants %d HP. You can't spare it: come back when you're rested."):format(price), R.font.body,
+      0, y + 4, R.W, "center", "R")
+  else
+    shadowText("It has drunk its fill.", R.font.med, 0, y, R.W, "center", "l")
+  end
+  shadowText(labels.b .. ": step away", R.font.body, 0, y + 46, R.W, "center", "G")
+end
+
 function R.drawPause(sel, options)
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
@@ -1730,13 +1849,14 @@ function R.drawHelp(labels)
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
     "An iron door is a vault. Some monster on the floor has the key: take it off them.",
     "Crossed swords on a door: an armoury, with guards. Fight in the doorway.",
+    "A stone face among candles takes HP for a roll of the dice. It shows the odds.",
     "Knives and oil flasks: pick one in the pack, aim with the D-pad, A throws.",
     "Stings poison, flames burn, heavy blows stun. A Healing Potion cures poison.",
     "Traps hide from floor 2. Stand beside one and you may spot it.",
   }
   love.graphics.setFont(R.font.body)
   for i, l in ipairs(lines) do
-    local ly = y + 84 + (i - 1) * 27
+    local ly = y + 78 + (i - 1) * 26
     if type(l) == "table" then
       love.graphics.setColor(col("y"))
       love.graphics.print(l[1], x + 50, ly)
@@ -1861,6 +1981,10 @@ function R.drawMinimap(game)
     love.graphics.setColor(col("C", fade))
     love.graphics.rectangle("fill", x + (info.vault.x - 1) * s - 2, y + (info.vault.y - 1) * s - 2, s + 4, s + 4)
   end
+  if info.altar then
+    love.graphics.setColor(col("R", fade))
+    love.graphics.rectangle("fill", x + (info.altar.x - 1) * s - 2, y + (info.altar.y - 1) * s - 2, s + 4, s + 4)
+  end
   local px, py = x + (p.x - 1) * s + s / 2, y + (p.y - 1) * s + s / 2
   love.graphics.setColor(col("k", fade))
   love.graphics.rectangle("fill", px - 4, py - 4, 8, 8)
@@ -1874,6 +1998,7 @@ end
 ---------------------------------------------------------------------------
 
 local ARMOURY_DOOR = { name = "Armoury Door", sprite = "door_arms" }
+local STONE = { name = "Thirsty Stone", sprite = "altar" }
 local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
 -- target: an entry from Examine.targets; count: how many there are to cycle through.
@@ -1918,6 +2043,14 @@ function R.drawExamine(game, target, labels, count)
     e = ARMOURY_DOOR
     add("Good gear inside, and guards sleeping beside it. You can go round.", "w")
     add("Fight from the doorway and they have to take turns.", "C", nil, 10)
+  elseif target.kind == "altar" then
+    e = STONE
+    if target.ref.drinks >= Altar.DRINKS then
+      add("It has drunk its fill, and looks unbearably pleased.", "w")
+    else
+      add("Walk into it to feed it some of your HP. It may give you something back. Or not.", "w")
+    end
+    add("Nobody remembers carving it. Nobody remembers lighting the candles either.", "C", nil, 10)
   elseif target.kind == "merchant" then
     add("Walk into her to see her wares. She takes renown, not coin.", "w")
     add("She has been down here longer than the stairs. Nobody asks how.", "C", nil, 10)
@@ -1956,9 +2089,10 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
     local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
-      or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap") or "Item"
+      or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap")
+      or (target.kind == "altar" and "A gamble") or "Item"
     love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R")
-      or (target.kind == "vault" and "C") or (target.kind == "armoury" and "R") or "G"))
+      or (target.kind == "vault" and "C") or ((target.kind == "armoury" or target.kind == "altar") and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
   end
 
@@ -2093,6 +2227,7 @@ end
 local MAP_LEGEND = {
   { "w", "You" }, { "y", "Stairs" }, { "B", "In view" }, { "b", "Explored", spare = true }, { "r", "Monster" },
   { "m", "Pedlar", when = "merchant" }, { "C", "Vault", when = "vault" },
+  { "R", "Stone", when = "altar" },
 }
 
 function R.drawMapScreen(game)
@@ -2109,11 +2244,11 @@ function R.drawMapScreen(game)
   love.graphics.setFont(R.font.body)
   local legendY = 27
   -- legend, right-aligned in the title row (laid out from the right; "Explored" gives way when
-  -- there's both a pedlar and a vault to list)
+  -- there's both a pedlar and a vault or a stone to list)
   local rx = x + w
   for i = #MAP_LEGEND, 1, -1 do
     local e = MAP_LEGEND[i]
-    local show = (not e.when or info[e.when]) and not (e.spare and info.merchant and info.vault)
+    local show = (not e.when or info[e.when]) and not (e.spare and info.merchant and (info.vault or info.altar))
     if show then
       rx = rx - R.font.body:getWidth(e[2])
       love.graphics.setColor(col("G"))
@@ -2176,6 +2311,13 @@ function R.drawMapScreen(game)
     love.graphics.rectangle("fill", vx - 2, vy - 2, s + 4, s + 4, 2, 2)
     love.graphics.setColor(1, 1, 1)
     sprite("door_locked", vx + off, vy + off, spr)
+  end
+  if info.altar then
+    local ax, ay = x + (info.altar.x - 1) * s, y + (info.altar.y - 1) * s
+    love.graphics.setColor(col("R"))
+    love.graphics.rectangle("fill", ax - 2, ay - 2, s + 4, s + 4, 2, 2)
+    love.graphics.setColor(1, 1, 1)
+    sprite("altar", ax + off, ay + off, spr)
   end
   if info.armoury then
     -- crossed swords in the middle of an armoury still to be taken

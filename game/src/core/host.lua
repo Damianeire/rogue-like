@@ -290,6 +290,27 @@ Host.lines = {
     "A whole armoury, taken single-handed. That's not a verse, that's a chapter.",
     "Quiet at last. Try on a hat. Take two.",
   },
+  -- the Thirsty Stone (src/core/altar.lua)
+  altar_seen = {
+    "A stone with a mouth. In my experience, never feed anything that's all mouth.",
+    "Candles. Somebody keeps lighting those. I'd rather not know who.",
+    "Ah. A Thirsty Stone. It's not after water.",
+  },
+  altar_gift = {
+    "Blood for baubles. I've signed worse contracts.",
+    "It likes you. Or it likes how you taste. Take the compliment.",
+    "Fair trade. You'll grow more blood. Probably.",
+  },
+  altar_nothing = {
+    "Robbed by a rock. I'll say it was a dragon.",
+    "All that blood for a belch. We've all had dinners like it.",
+    "Nothing. The house always wins, even when the house is a stone.",
+  },
+  altar_company = {
+    "You've rung the dinner bell. You're also the dinner.",
+    "Company! I'd offer you my seat, but I'm already leaving it.",
+    "That's the trouble with feeding things. Others turn up.",
+  },
   buy = {
     "Spent on credit of your name. I'll write you back up in the next verse.",
     "A fine purchase. Your fame is now slightly smaller and much better armed.",
@@ -473,6 +494,7 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_missed = 1,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
@@ -483,7 +505,8 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true,
-  armoury_enter = true, armoury_cleared = true }
+  armoury_enter = true, armoury_cleared = true,
+  altar_nothing = true, altar_company = true }
 
 Host.COOLDOWN = 5
 
@@ -505,6 +528,9 @@ function Host.onEvent(game, name, data)
     name = (data.hero and "hero_" or "monster_") .. data.id
   elseif name == "trap" and data and data.id then
     name = data.jumped and "trap_jump" or ("trap_" .. data.id)
+  end
+  if name == "altar_drink" and data then
+    name = (data.id == "nothing" or data.id == "company") and ("altar_" .. data.id) or "altar_gift"
   end
   local lines = Host.lines[name]
   if not lines then return end

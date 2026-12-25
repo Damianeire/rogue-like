@@ -378,6 +378,9 @@ function Bot.throwChoice(game)
   return nil
 end
 
+-- Share of Max HP the clever bot keeps back when it feeds the Thirsty Stone (above 1: never does).
+Bot.ALTAR_KEEP = 0.4
+
 function Bot.decideClever(game)
   local p, map = game.player, game.map
   local inv = p.inventory
@@ -600,6 +603,23 @@ function Bot.decideClever(game)
     if step then return stepTo(step) end
   end
 
+  -- the Thirsty Stone: worth feeding while the torch leaves time to heal up again afterwards
+  local al = game.altar
+  if al and al.seen and not M.altarLost and not wantLeave and #visible == 0 then
+    local price = game:altarPrice()
+    local need = price and price + math.floor(p.maxHp * Bot.ALTAR_KEEP)
+    if need and need <= p.maxHp and budget > (math.max(0, need - p.hp) + price) * 6 + 100 then
+      if math.abs(p.x - al.x) + math.abs(p.y - al.y) == 1 then
+        if hp < need then return { type = "wait" } end
+        return { type = "move", dx = al.x - p.x, dy = al.y - p.y }
+      end
+      local step = Bot.bfs(game, function(x, y) return math.abs(x - al.x) + math.abs(y - al.y) == 1 end,
+        false, game:occupancy())
+      if step then return stepTo(step) end
+      M.altarLost = true
+    end
+  end
+
   -- loot we can see or remember
   local occ = game:occupancy()
   local step = Bot.bfs(game, function(x, y)
@@ -726,8 +746,14 @@ function Bot.step(game, kind)
     if not game:playerAction(action) then game:playerAction({ type = "leave" }) end
     return action
   end
+  if game.altarOpen then
+    -- (walking up to it was the decision: one drink, then think again)
+    local fed = not game.altar.last and game:playerAction({ type = "offer" })
+    if game.altarOpen then game:playerAction({ type = "leave" }) end
+    return { type = fed and "offer" or "leave" }
+  end
   local action = Bot.decide(game, kind)
-  if not game:playerAction(action) then
+  if not game:playerAction(action) and not game.altarOpen then
     game:playerAction({ type = "wait" })
   end
   return action
