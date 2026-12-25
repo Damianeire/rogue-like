@@ -425,7 +425,14 @@ Do these first, in this order, before Phase 1.
 
 ## Phase 4: The deepest floor
 
-- [ ] **Floor 15 finale.** A final boss fight and a victory screen with run stats.
+- [x] **Floor 15 finale.** A final boss fight and a victory screen with run stats. (v0.36.0: the Landlord,
+  `Entities.final`, three phases (`Entities.phaseOf`, notches on his health bar): charges; below 67%
+  rings for the regulars (kobold skulkers); below 34% a stunning "TIME!". `Game:win` opens the victory
+  screen: go home (`Game:retire`: the run ends alive) or keep delving. Won runs wear a crown in the
+  Hall (optional tenth field). `--finale see|bell|last|won|home` helper. Tuned on the clever bot
+  brought to floor 15 warded (as skip ahead does), 120 heroes: with a boss floor's usual crowd most
+  died before meeting him, so his floor has a quarter of the usual monsters (`floorCount`). 200 HP,
+  9-13: beaten in 51% of the fights over 360 floors; 8-12 63%, 9-14 48%, 10-15 with acc 4 27%.)
 - [ ] **Daily delve.** Seed from the date; title screen option; best result per day saved.
 - [ ] **Music.** Simple procedural chiptune loop per floor theme, with volume setting.
 - [ ] **Balance pass.** Use the simulator plus a scripted "smarter bot" to tune so a good
@@ -447,6 +454,10 @@ Do these first, in this order, before Phase 1.
 - [x] Lamplighter re-balance after vaults and armouries. (v0.34.2. Clever, seeds 1-300: as it was 86.7%;
   torch +75 85.7%; Max HP -8 85.7%; no knives 82.3% (chosen; 85.0% on seeds 301-600, was 88.0%).
   Duellist over the same 600: 80.0%.)
-- [ ] A feat each for cracking a vault and clearing an armoury (needs the scrolling feat gallery first).
+- [ ] A feat each for cracking a vault, clearing an armoury, feeding the Thirsty Stone three times and beating
+  the Landlord (needs the scrolling feat gallery first).
 - [ ] Vault variety: now and then something other than gear on the back wall (a chest that isn't a
   chest, a sleeping guardian, a shelf of potions to pick one from).
+- [ ] The Landlord's floor should look like his: a bar, barrels and stools in the stairs room (looks only,
+  or things to fight around).
+- [ ] Something new below floor 15 for those who keep delving: the Flooded Halls have no monsters of their own.

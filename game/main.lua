@@ -186,6 +186,7 @@ local function parseArgs(args)
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
+    elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
     end
@@ -455,6 +456,39 @@ function love.load(args)
           end
         end
       end
+    end
+    if opts.finale then
+      -- screenshot helper: floor 15. "see": the Landlord across the room; "bell"/"last": his second and
+      -- third phases beginning; "won": the victory screen (--sel 2 for the other choice); "home": retired
+      g:newFloor(Game.FINAL_DEPTH)
+      local b, p = g.boss, g.player
+      p.level, p.base.maxHp = 13, 40
+      g:refreshStats()
+      p.hp = p.maxHp
+      for i = #g.monsters, 1, -1 do if g.monsters[i] ~= b then table.remove(g.monsters, i) end end
+      local best = 99
+      local d = g.map:distances(b.x, b.y, 4)
+      for y = b.y - 4, b.y + 4 do
+        for x = b.x - 4, b.x + 4 do
+          local far = d[g.map:idx(x, y)]
+          if far and math.abs(far - 3) < best then best, p.x, p.y = math.abs(far - 3), x, y end
+        end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      if opts.finale == "bell" or opts.finale == "last" then
+        b.hp = math.floor(b.maxHp * (opts.finale == "bell" and 0.6 or 0.3))
+        g:playerAction({ type = "wait" })
+      elseif opts.finale == "won" or opts.finale == "home" then
+        b.hp = 0
+        g:killMonster(b)
+        g.popups = {}
+        state.mode, state.victorySel = "victory", opts.sel or 1
+        if opts.finale == "home" then g:playerAction({ type = "retire" }); state.mode = "gameover" end
+      end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
     end
     if opts.altar then
       -- screenshot helper: the Thirsty Stone on this floor (or the next that has one). "see": two
@@ -1077,6 +1111,28 @@ function handlers.origin(b)
   end
 end
 
+-- The Landlord is beaten: go home a legend, or keep delving.
+function handlers.victory(b)
+  local g = state.game
+  if not g.victoryOpen then state.mode = "play"; return end
+  if b == "left" or b == "right" then
+    state.victorySel = 3 - state.victorySel
+    Sfx.play("menu")
+  elseif b == "a" then
+    -- (a long beat: nobody should retire by mashing A at a dying boss)
+    if love.timer.getTime() - (state.victoryOpened or 0) < 1.2 then return end
+    if state.victorySel == 1 then
+      g:playerAction({ type = "retire" })
+      state.mode = "gameover"
+      Input.clear()
+    else
+      g:playerAction({ type = "delve" })
+      state.mode = "play"
+      Input.cancelRepeat()
+    end
+  end
+end
+
 function handlers.gameover(b)
   if b == "a" then openOrigins("gameover")
   elseif b == "b" then toTitle()
@@ -1136,6 +1192,17 @@ function love.update(dt)
   elseif g and state.mode ~= "title" then
     if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
   end
+  -- the last boss has fallen: a beat to watch it, then the victory screen (before any perk cards)
+  if g and g.victoryOpen and state.mode == "play" and not g.dead then
+    state.victoryWait = (state.victoryWait or 0) + dt
+    if state.victoryWait >= 1.2 then
+      state.mode = "victory"
+      state.victorySel = 1
+      state.victoryOpened = love.timer.getTime()
+      state.victoryWait = 0
+      Input.cancelRepeat()
+    end
+  end
   -- a shrine has appeared (on arriving at a shrine floor, or in a loaded save)
   if g and g.shrine and state.mode == "play" and not g.dead then
     state.mode = "shrine"
@@ -1144,7 +1211,7 @@ function love.update(dt)
     Input.cancelRepeat()
   end
   -- a level up: after a beat (so "LEVEL UP" can be seen), the perk cards come up
-  if g and g.perkOffer and state.mode == "play" and not g.dead then
+  if g and g.perkOffer and state.mode == "play" and not g.dead and not g.victoryOpen then
     state.perkWait = state.perkWait + dt
     if state.perkWait >= 0.6 then
       state.mode = "perk"
@@ -1200,7 +1267,7 @@ function love.draw()
     -- the log would give the chest away, and the end screen has its own summary
     if state.mode ~= "chest" and state.mode ~= "gameover" and state.mode ~= "legends" then Render.drawLog(g) end
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
-    if state.mode ~= "shop" and state.mode ~= "chest" and state.mode ~= "altar" then Render.drawPopup() end
+    if state.mode ~= "shop" and state.mode ~= "chest" and state.mode ~= "altar" and state.mode ~= "victory" then Render.drawPopup() end
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
     elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
@@ -1212,6 +1279,7 @@ function love.draw()
     elseif state.mode == "origin" then Render.drawOrigins(state.originSel, L)
     elseif state.mode == "shop" then Render.drawShop(g, state.shopSel, L)
     elseif state.mode == "altar" then Render.drawAltar(g, L)
+    elseif state.mode == "victory" then Render.drawVictory(g, state.victorySel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then
       Render.drawGameOver(g, L, state.legendRank)

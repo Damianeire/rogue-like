@@ -205,8 +205,47 @@ Entities.bosses = {
     intro = "A banshee. Cover your ears. I'll keep writing; I'm used to bad reviews.",
   },
 }
+
+-- The last boss, once, on floor FINAL_DEPTH. Beating him wins the run (Game:win); the stairs behind
+-- him go on down for anyone who wants to. phases: as his health falls below each `below` he
+-- changes tactics, trying that phase's moves in order (the first one that can be done).
+Entities.FINAL_DEPTH = 15
+Entities.final = {
+  id = "landlord", name = "Landlord", sprite = "boss_landlord", final = true,
+  floorCount = 0.25,    -- of the usual monsters on his floor: he's barred most of them
+  hp = 200, dmg = { 9, 13 }, acc = 3, eva = 0, armor = 2, speed = 100, xp = 120,
+  minion = "kobold_skulker", maxMinions = 2, shoutRange = 5,
+  phases = {
+    { below = 1.01, moves = { "charge" }, cooldown = 4 },
+    { below = 0.67, moves = { "summon", "charge" }, cooldown = 5,
+      say = "The Landlord reaches for the bell. \"REGULARS! We've got a runner!\"" },
+    { below = 0.34, moves = { "shout", "charge" }, cooldown = 5,
+      say = "The Landlord rolls up his sleeves. \"Right. LAST ORDERS.\"" },
+  },
+  text = {
+    summon = "The Landlord rings the bell. The regulars come running!",
+    shout = "\"TIME!\" bellows the Landlord. You're stunned!",
+    charge = "The Landlord comes over the bar at you!",
+  },
+  cry = { summon = "REGULARS!", shout = "TIME!", charge = "OI!" },
+  desc = "He dug the cellar. Then he kept digging. Nobody who falls in has ever settled up.",
+  intro = "The Landlord! So this is where the floor went. He says you owe him for the pint.",
+}
+
 Entities.bossById = {}
 for _, d in ipairs(Entities.bosses) do Entities.bossById[d.id] = d end
+Entities.bossById[Entities.final.id] = Entities.final
+
+-- Which of a boss's phases it is in (index, phase), or nil for one without any.
+function Entities.phaseOf(m)
+  local list = m.def.phases
+  if not list then return nil end
+  local n = 1
+  for i, ph in ipairs(list) do
+    if m.hp / m.maxHp < ph.below then n = i end
+  end
+  return n, list[n]
+end
 
 Entities.BOSS_TUNING = {
   hpPerLap = 0.6,       -- extra HP (fraction of base) each time the cycle comes round again
@@ -217,6 +256,7 @@ Entities.BOSS_TUNING = {
 function Entities.bossFor(depth)
   local every = Entities.BOSS_EVERY
   if depth < every or depth % every ~= 0 then return nil end
+  if depth == Entities.FINAL_DEPTH then return Entities.final, 0 end
   local n = depth / every                       -- 1, 2, 3, ...
   local list = Entities.bosses
   return list[(n - 1) % #list + 1], math.floor((n - 1) / #list)

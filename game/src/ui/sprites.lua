@@ -854,6 +854,45 @@ D.boss_banshee = {
   "...kcCkcCkcCk...",
   "....kk.kk.kk....",
 }
+-- the Landlord (floor 15): bald, moustached, aproned, a tankard in one fist and a bung mallet
+-- in the other
+D.boss_landlord = {
+  "....kkkkkkk.....",
+  "...kssssssNk....",
+  "..kssssssssNk...",
+  "..kskkssskkNk...",
+  "..kswkssswkNk...",
+  "..kssssNsssNk...",
+  "..knnnnsnnnnk.kk",
+  "kkknnkkkkknnkknN",
+  "kNkkssrrrssNkknN",
+  "kykrkNNNNNkrrkkk",
+  "kykrrwwwwwrrrskk",
+  "kwksrwwwwwrrksk.",
+  "kkkskwwwwwkkkk..",
+  "...kkwwwwwkk....",
+  "...kKKk.kKKk....",
+  "..kkkkk.kkkkk...",
+}
+-- a won run's mark in the Hall of Legends
+D.crown = {
+  "................",
+  "................",
+  "................",
+  ".......kk.......",
+  "......kyyk......",
+  "..kk..kyyk..kk..",
+  ".kyyk.kyyk.kyyk.",
+  ".kyyykyyyykyyyk.",
+  ".kyyyyyyyyyyyyk.",
+  ".kyyyyyyyyyyyRk.",
+  ".kyrryyccyyrryk.",
+  ".kyrryyccyyrrRk.",
+  ".kyyyyyyyyyyRRk.",
+  ".kkkkkkkkkkkkkk.",
+  "................",
+  "................",
+}
 D.grate = {
   "kkkkkkkkkkkkkkkk",
   "kgggggggggggggGk",

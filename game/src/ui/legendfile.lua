@@ -34,7 +34,7 @@ function LegendFile.record(game)
   if game.testRun then return nil end   -- skipped-ahead test runs don't count
   local rank = Legends.add(LegendFile.list, Legends.entry(game, os.date("%d %b %Y")))
   if rank then writeFile(LegendFile.FILE, Legends.encode(LegendFile.list)) end
-  if game.deathCause then
+  if game.deathCause and not game.retired then
     Legends.pushRecent(LegendFile.recent, game.deathCause)
     writeFile(LegendFile.RECENT_FILE, Legends.encodeRecent(LegendFile.recent))
   end

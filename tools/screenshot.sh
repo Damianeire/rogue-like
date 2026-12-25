@@ -9,6 +9,7 @@
 #   --hook: a Gaffling three tiles off in a line; with --at SECONDS it hooks you and shows that moment
 #   --vault door|key|open|keeper: a vault on this floor or the next with one, seen from there
 #   --armoury door|in: outside an armoury's door, or in the doorway
+#   --finale see|bell|last|won|home: the Landlord on floor 15, and what comes after
 #   --altar see|open|fed|poor|full: the Thirsty Stone on this floor or the next with one
 #   --grudge stand|heap|rise: a Grudgebones beside you (stand), knocked down (heap), or getting up (rise)
 # Needs: love (11.x) and xvfb-run.  apt-get install -y love xvfb

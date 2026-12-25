@@ -202,6 +202,20 @@ Synth.sounds = {
     { wave = "square", f = note(14), dur = 0.40, vol = 0.14, duty = 0.5, at = 0.27, decay = 2 },
     { wave = "triangle", f = note(-14), dur = 0.67, vol = 0.32, at = 0, decay = 1.5 },
   },
+  -- the last boss down: a slow brass-band climb to a big held chord
+  victory = {
+    { wave = "square", f = note(-9), dur = 0.16, vol = 0.18, duty = 0.5, at = 0.0, decay = 1 },
+    { wave = "square", f = note(-5), dur = 0.16, vol = 0.18, duty = 0.5, at = 0.16, decay = 1 },
+    { wave = "square", f = note(-2), dur = 0.16, vol = 0.18, duty = 0.5, at = 0.32, decay = 1 },
+    { wave = "square", f = note(3), dur = 0.30, vol = 0.20, duty = 0.5, at = 0.48, decay = 1 },
+    { wave = "square", f = note(1), dur = 0.15, vol = 0.18, duty = 0.5, at = 0.80, decay = 1 },
+    { wave = "square", f = note(3), dur = 0.90, vol = 0.18, duty = 0.25, at = 0.96, decay = 1.5 },
+    { wave = "square", f = note(7), dur = 0.90, vol = 0.14, duty = 0.25, at = 0.96, decay = 1.5 },
+    { wave = "square", f = note(10), dur = 0.90, vol = 0.12, duty = 0.25, at = 0.96, decay = 1.5 },
+    { wave = "triangle", f = note(-21), dur = 0.46, vol = 0.34, at = 0.0, decay = 1 },
+    { wave = "triangle", f = note(-14), dur = 0.46, vol = 0.34, at = 0.48, decay = 1 },
+    { wave = "triangle", f = note(-21), dur = 0.90, vol = 0.36, at = 0.96, decay = 1.5 },
+  },
   -- a sad descending line, low down
   death = {
     { wave = "triangle", f = note(-17), dur = 0.28, vol = 0.55, decay = 1 },

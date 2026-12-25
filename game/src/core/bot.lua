@@ -731,6 +731,10 @@ end
 
 -- Plays one turn. Falls back to waiting if the chosen action didn't use a turn.
 function Bot.step(game, kind)
+  if game.victoryOpen then      -- a bot never knows when to stop
+    game:playerAction({ type = "delve" })
+    return { type = "delve" }
+  end
   if game.perkOffer then
     local action = Bot.choosePerk(game, kind)
     game:playerAction(action)

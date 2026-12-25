@@ -37,6 +37,7 @@ Game.MAP_W = 80
 Game.MAP_H = 48
 Game.ROOMS = { 13, 18 }
 Game.MAX_LOG = 120
+Game.FINAL_DEPTH = Entities.FINAL_DEPTH
 Game.EXTRA_GEAR = 0.6    -- chance of one extra piece of gear on each floor
 Game.MAX_EVENTS = 200
 Game.Items = Items
@@ -363,7 +364,7 @@ end
 local VIEWER_DELTA = {
   crit = 80, descend = 250, achievement = 600, level_up = 300,
   low_hp = 400, box_open = 100, timer_out = 200, armoury_cleared = 500, vault_open = 300,
-  altar_drink = 150,
+  altar_drink = 150, victory = 5000,
 }
 
 function Game:addViewers(n)
@@ -428,7 +429,7 @@ function Game:newFloor(depth)
 
   local tune = Entities.TUNING
   local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
-  if self.boss then nMon = math.floor(nMon * tune.bossFloorCount + 0.5) end
+  if self.boss then nMon = math.floor(nMon * (bossDef.floorCount or tune.bossFloorCount) + 0.5) end
   nMon = nMon + self:bless("monsters")
   local placed, k = 0, 0
   while placed < nMon and k < #far do
@@ -899,6 +900,17 @@ end
 -- Returns true if the action used a turn.
 function Game:playerAction(action)
   if self.dead then return false end
+  -- the last boss is down: retire a legend, or carry on (no turn passes)
+  if self.victoryOpen then
+    if action.type == "retire" then return self:retire() end
+    if action.type == "delve" then
+      self.victoryOpen = false
+      self:message("You look at the stairs. They go down. Of course they do.", "info")
+      self:emit("delve_on")
+      return true
+    end
+    return false
+  end
   -- a shrine is waiting: choosing is the only thing to do (no turn passes)
   if self.shrine then
     if action.type == "bless" then return self:chooseBlessing(action.index) end
@@ -1420,7 +1432,7 @@ function Game:throw(index, tx, ty)
       end
     end
     for _, o in ipairs(hit) do
-      if not self.dead then self:burn(o, self.rng:int(d.splash[1], d.splash[2]), true) end
+      if not self.dead and o.hp > 0 then self:burn(o, self.rng:int(d.splash[1], d.splash[2]), true) end
     end
     if not self.dead and Throwing.heroInSplash(self, cx, cy) then
       self:burn(p, self.rng:int(d.splash[1], d.splash[2]), true)
@@ -1955,13 +1967,39 @@ local NEIGHBOURS8 = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 
 function Game:bossMove(m)
   local def = m.def
   m.cooldown = (m.cooldown or 0) - 1
+  local n, phase = Entities.phaseOf(m)
+  if n and n > (m.phase or 1) then
+    -- a new phase: he says so, and makes his move at once
+    m.phase = n
+    m.cooldown = 0
+    self:message(phase.say, "bad")
+    self:emit("boss_phase", { monster = m, phase = n, x = m.x, y = m.y })
+  end
   if m.cooldown > 0 then return false end
-  local used = false
-  if def.move == "summon" then used = self:bossSummon(m)
-  elseif def.move == "charge" then used = self:bossCharge(m)
-  elseif def.move == "shout" then used = self:bossShout(m) end
-  if used then m.cooldown = def.cooldown end
-  return used
+  if not phase then
+    local used = self:bossTry(m, def.move)
+    if used then m.cooldown = def.cooldown end
+    return used
+  end
+  for _, move in ipairs(phase.moves) do
+    if self:bossTry(m, move) then
+      m.cooldown = phase.cooldown
+      return true
+    end
+  end
+  return false
+end
+
+function Game:bossTry(m, move)
+  if move == "summon" then return self:bossSummon(m)
+  elseif move == "charge" then return self:bossCharge(m)
+  elseif move == "shout" then return self:bossShout(m) end
+  return false
+end
+
+-- What the log says as a boss makes its move: its own words, or the usual ones.
+local function moveText(m, move, usual)
+  return m.def.text and m.def.text[move] or usual
 end
 
 -- Calls up to two minions onto free tiles next to the boss (while the player can see it).
@@ -1991,7 +2029,8 @@ function Game:bossSummon(m)
   end
   if made == 0 then return false end
   m.summoned = m.summoned + made
-  self:message(("The %s bellows. %s!"):format(m.name, made == 1 and "A goblin comes running" or "Two goblins come running"), "bad")
+  self:message(moveText(m, "summon", ("The %s bellows. %s!"):format(m.name,
+    made == 1 and "A goblin comes running" or "Two goblins come running")), "bad")
   self:emit("boss_move", { monster = m, move = "summon", x = m.x, y = m.y })
   return true
 end
@@ -2010,7 +2049,7 @@ function Game:bossCharge(m)
     if not map:isWalkable(x, y) or self:monsterAt(x, y) then return false end
   end
   m.x, m.y = p.x - sx, p.y - sy
-  self:message(("The %s charges across the room!"):format(m.name), "bad")
+  self:message(moveText(m, "charge", ("The %s charges across the room!"):format(m.name)), "bad")
   self:emit("boss_move", { monster = m, move = "charge", x = m.x, y = m.y })
   m.bonusDmg = 3
   self:attack(m, p)
@@ -2024,7 +2063,7 @@ function Game:bossShout(m)
   if not map:isVisible(m.x, m.y) then return false end
   if math.abs(p.x - m.x) + math.abs(p.y - m.y) > (m.def.shoutRange or 4) then return false end
   if not self:inflict(p, "stun", 1, nil, m.name, true) then return false end
-  self:message(("The %s wails. Your skull rings. You're stunned!"):format(m.name), "bad")
+  self:message(moveText(m, "shout", ("The %s wails. Your skull rings. You're stunned!"):format(m.name)), "bad")
   self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
   return true
 end
@@ -2313,9 +2352,35 @@ function Game:killMonster(m, cause)
     self:placeItem(Items.create(tier), m.x, m.y)
     self:message("The iron bars grind open. Something shiny drops.", "good")
     self:emit("boss_kill", { monster = m, noTonic = self.stats.floorTonics == 0 })
+    if m.def.final then self:win(m) end
   elseif m.carrying or self.rng:chance(0.12 * self:omenMod("lootMult", 1)) then
     self:placeItem(Items.random(self.rng, self.depth, "consumable"), m.x, m.y)
   end
+end
+
+-- The last boss is dead and the run is won. The regulars left standing slip away, and the victory
+-- screen waits for a choice: retire a legend, or keep going down (see Game:playerAction).
+function Game:win(boss)
+  for i = #self.monsters, 1, -1 do
+    if self.monsters[i].minionOf == boss then
+      self.monsters[i].hp = 0          -- (gone: it takes no more turns this turn either)
+      table.remove(self.monsters, i)
+    end
+  end
+  self.player.status = nil
+  self.won = { turn = self.turn, depth = self.depth }
+  self.victoryOpen = true
+  self:message("The Landlord falls. Your tab is settled.", "good")
+  self:emit("victory", { monster = boss })
+end
+
+-- Home, alive. Ends the run like a death does (records, no save), but on your own terms.
+function Game:retire()
+  self.victoryOpen = false
+  self.dead, self.retired = true, true
+  self.deathCause = "Nobody. Retired."
+  self:emit("retired")
+  return true
 end
 
 -- A rising monster's first death: it falls into a heap of bones that does nothing but count down
@@ -2386,6 +2451,11 @@ function Game:die(killer)
   if self.ward then
     -- skip ahead (src/core/skip.lua): the bot playing for you can't lose the run
     p.hp = p.maxHp
+    return
+  end
+  if self.victoryOpen then
+    -- nothing gets to spoil the turn you won on
+    p.hp = 1
     return
   end
   p.hp = 0

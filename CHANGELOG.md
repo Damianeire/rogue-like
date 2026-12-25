@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.36.0 (2026-12-25)
+- The game can be won. On floor 15 waits the Landlord, who dug the cellar you fell into and says you
+  still owe him for the pint. He fights differently as he gets hurt: watch the notches on his health bar.
+- Beat him and you choose: go home a legend (the run ends, alive), or keep delving.
+- Runs that beat him wear a crown in the Hall of Legends.
+- Try it: title screen, Skip ahead to Floor 15 (test runs don't go in the Hall).
+Sim: floors 1 to 14 unchanged. A careful bot that reaches the Landlord beats him about half the time.
+
 ## v0.35.0 (2026-12-25)
 - The Thirsty Stone: from floor 3, some floors have a candlelit room with a stone face in the middle.
   Walk into it and it will drink your HP for a roll of the dice: fine gear, an upgrade to something

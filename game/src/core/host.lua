@@ -472,6 +472,28 @@ Host.lines = {
     "That's what I call a closing argument. Goodbye, {monster}.",
     "Felled from across the room. The {monster} feels cheated, posthumously.",
   },
+  -- floor 15 (Entities.final): arriving, his change of mood, and the end
+  finale = {
+    "Floor 15. Can you smell stale ale? This far down? Oh. Oh no.",
+    "Floor 15. There's a bar down here. Who puts a bar at the bottom of a dungeon?",
+  },
+  boss_phase = {
+    "He's changed his mind about you. Not for the better.",
+    "I've seen men barred for less. Keep hitting him.",
+  },
+  victory = {
+    "It's done. The hero wins. I had a sad ending written and everything.",
+    "You beat him. All that way down, over one pint. I'm not crying. It's the dust.",
+    "That's the last verse. It rhymes, it scans, and you're alive. I'm astonished.",
+  },
+  retired = {
+    "Home, then. Drinks are on the house. The house is ours now.",
+    "And the hero went home. Nobody ever writes that one. I shall.",
+  },
+  delve_on = {
+    "Further down? I'll need a second volume. And a second bard.",
+    "You won. You can stop. You're not stopping. Right. Volume two.",
+  },
   boss_kill = {
     "The {monster} falls! That's the third verse sorted.",
     "The {monster} is done for. I'm rhyming it with 'glorious'. Somehow.",
@@ -494,6 +516,7 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_missed = 1,
@@ -506,7 +529,7 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true,
   armoury_enter = true, armoury_cleared = true,
-  altar_nothing = true, altar_company = true }
+  altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true }
 
 Host.COOLDOWN = 5
 
@@ -532,12 +555,14 @@ function Host.onEvent(game, name, data)
   if name == "altar_drink" and data then
     name = (data.id == "nothing" or data.id == "company") and ("altar_" .. data.id) or "altar_gift"
   end
+  if name == "boss_kill" and data.monster.def.final then return end   -- (the victory has its own lines)
   local lines = Host.lines[name]
   if not lines then return end
   -- the first floor of a new region gets a remark about the place instead
   if name == "floor_start" and Themes.entering(game.depth) then
     lines = Host.lines["region_" .. Themes.forDepth(game.depth).id] or lines
   end
+  if name == "floor_start" and game.boss and game.boss.def.final then lines = Host.lines.finale end
   if name == "floor_start" and game.depth == 1 then
     -- the first words depend on who fell (src/core/backgrounds.lua)
     local bg = game.Backgrounds and game.Backgrounds.get(game.background)

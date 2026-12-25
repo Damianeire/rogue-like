@@ -170,6 +170,9 @@ and `--extragear` are there for experiments (see the top of tests/sim.lua).
 If a change moves either bot outside its target, re-tune in the same night or revert, and
 record both bots' numbers in the changelog.
 
+The last boss (`Entities.final`, floor 15) is tuned apart from the floor 10 benchmark: the clever bot
+should win about half the fights it gets with him (see the v0.36.0 entry in BACKLOG.md for how).
+
 ## Style
 
 Pell the bard is dry, sardonic and a little vain about his ballad, never cruel about

@@ -112,7 +112,7 @@ function Examine.traits(m)
   if m.boss then
     local moves = { summon = "Calls for reinforcements", charge = "Charges in a straight line",
       shout = "Her wail stuns" }
-    out[#out + 1] = moves[d.move] or "A boss"
+    out[#out + 1] = d.phases and "Changes tactics as he's hurt" or moves[d.move] or "A boss"
     out[#out + 1] = "Bars the stairs while it lives"
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end

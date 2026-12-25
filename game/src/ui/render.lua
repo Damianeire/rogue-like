@@ -360,8 +360,11 @@ function R.update(dt, game)
       elseif ev.name == "ranged" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "ARROW", c = "w", t = 0, life = 0.7 }
       elseif ev.name == "boss_move" then
-        local text = R.BOSS_MOVE_TEXT[d.move] or "!"
-        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = text, c = "y", t = 0, life = 1.3 }
+        local cry = d.monster and d.monster.def.cry
+        local text = cry and cry[d.move] or R.BOSS_MOVE_TEXT[d.move] or "!"
+        -- (a shout's floater goes over the one shouting: "STUNNED!" is already over you)
+        local at = (d.move == "shout" and d.monster) or d
+        R.floaters[#R.floaters + 1] = { x = at.x, y = at.y - 0.6, text = text, c = "y", t = 0, life = 1.3 }
       end
     end
   end
@@ -1033,6 +1036,12 @@ function R.drawBossBar(game)
   love.graphics.setLineWidth(1)
   shadowText(b.name:upper(), R.font.body, x, y + 4, w, "center", "y")
   bar(x + 16, y + 32, w - 32, 18, b.hp / b.maxHp, "r", "K")
+  -- notches where he changes tactics
+  local phases = b.def.phases
+  for i = 2, phases and #phases or 0 do
+    love.graphics.setColor(col("y"))
+    love.graphics.rectangle("fill", x + 16 + math.floor((w - 32) * phases[i].below), y + 29, 3, 24)
+  end
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(1, 1, 1)
   love.graphics.printf(math.max(0, b.hp) .. " / " .. b.maxHp, x + 16, y + 32, w - 32, "center")
@@ -1654,6 +1663,10 @@ function R.drawLegends(list, fresh, labels)
       love.graphics.setColor(col(colour))
       love.graphics.printf(c[5](e, i), tx + c[2], ry, c[3], c[4])
     end
+    if e.won then
+      love.graphics.setColor(1, 1, 1)
+      sprite("crown", tx - 16, ry - 7, 2)
+    end
     local hero = legendHero(e)
     if hero then
       love.graphics.setColor(1, 1, 1)
@@ -1843,7 +1856,7 @@ function R.drawHelp(labels)
     { labels.start .. " / " .. labels.select, "Pause menu / Message log" },
     "",
     "Find the stairs before your torch burns out, or monsters crawl out of the dark.",
-    "Every third floor a boss guards the stairs. The bars lift when it falls.",
+    "Every third floor has a boss on the stairs. Beat the one on floor 15 to win.",
     "Daring deeds grow your renown. Feats earn treasure chests.",
     "Wayside shrines on floors 2, 4, 6 and 8 offer blessings, at a price.",
     "Mother Gannet the pedlar, when you meet her, sells for renown.",
@@ -2467,10 +2480,70 @@ function R.drawSkipping(job, labels)
 end
 
 -- legendRank: where this run landed in the Hall of Legends, or nil.
+-- The Landlord is beaten. sel: 1 retire, 2 keep delving.
+R.VICTORY_CHOICES = {
+  { "Go home a legend", "Ends the run here, alive. Into the Hall it goes." },
+  { "Keep delving", "The stairs go on down. So does the danger." },
+}
+
+function R.drawVictory(game, sel, labels)
+  love.graphics.setColor(0, 0, 0, 0.93)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local bob = math.floor(math.sin(R.time * 2.5) * 4)
+  love.graphics.setColor(col("y", 0.10 + 0.04 * math.sin(R.time * 3)))
+  love.graphics.circle("fill", R.W / 2, 92, 96)
+  love.graphics.circle("fill", R.W / 2, 92, 66)
+  love.graphics.setColor(1, 1, 1)
+  sprite("player", R.W / 2 - 40, 60, 5)
+  sprite("crown", R.W / 2 - 32, 6 + bob, 4)
+  shadowText("TAB SETTLED", R.font.huge, 0, 150, R.W, "center", "y")
+  local said
+  for i = #game.log, 1, -1 do
+    if game.log[i].kind == "host" then said = game.log[i].text break end
+  end
+  if said then shadowText(said, R.font.body, 120, 240, R.W - 240, "center", "C") end
+  local s, p = game.stats, game.player
+  local rows = {
+    { "Hero", ("Level %d %s"):format(p.level, Game.Backgrounds.get(game.background).name) },
+    { "Turns", tostring(game.won and game.won.turn or game.turn) },
+    { "Kills", tostring(s.kills) },
+    { "Bosses", tostring(s.bossKills) },
+    { "Potions", tostring(s.tonicsDrunk) },
+    { "Biggest hit", tostring(s.maxHit) },
+    { "Peak renown", R.formatViewers(game.peakViewers) },
+    { "Feats", #game.achievements.order .. " / " .. #Achievements.defs },
+  }
+  local x, y, w = 200, 300, 880
+  panel(x, y, w, 172, "y")
+  love.graphics.setFont(R.font.body)
+  for i, r in ipairs(rows) do
+    local cx = x + 32 + ((i - 1) % 2) * (w / 2)
+    local cy = y + 16 + math.floor((i - 1) / 2) * 36
+    love.graphics.setColor(col("G"))
+    love.graphics.print(r[1], cx, cy)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(r[2], cx + 170, cy)
+  end
+  local bw, bh, by = 430, 88, 500
+  for i, c in ipairs(R.VICTORY_CHOICES) do
+    local bx = x + (i - 1) * (bw + 20)
+    panel(bx, by, bw, bh, i == sel and "y" or "K")
+    if i == sel then
+      love.graphics.setLineWidth(4)
+      love.graphics.setColor(col("y"))
+      love.graphics.rectangle("line", bx - 3, by - 3, bw + 6, bh + 6, 8, 8)
+      love.graphics.setLineWidth(1)
+    end
+    shadowText(c[1], R.font.med, bx, by + 24, bw, "center", i == sel and "w" or "G")
+  end
+  shadowText(R.VICTORY_CHOICES[sel][2], R.font.body, 0, by + bh + 18, R.W, "center", "w")
+  shadowText(labels.move .. ": choose      " .. labels.a .. ": decide", R.font.body, 0, by + bh + 56, R.W, "center", "y")
+end
+
 function R.drawGameOver(game, labels, legendRank)
   love.graphics.setColor(0, 0, 0, 0.7)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
-  shadowText("SLAIN", R.font.huge, 0, 90, R.W, "center", "r")
+  shadowText(game.retired and "HOME ALIVE" or "SLAIN", R.font.huge, 0, 90, R.W, "center", game.retired and "y" or "r")
   local last
   for i = #game.log, 1, -1 do
     if game.log[i].kind == "host" then last = game.log[i].text break end
@@ -2478,7 +2551,7 @@ function R.drawGameOver(game, labels, legendRank)
   if last then shadowText(last, R.font.body, 160, 190, R.W - 320, "center", "C") end
   local s = game.stats
   local lines = {
-    { "Killed by", game.deathCause or "?" },
+    game.retired and { "Beaten", "The Landlord, over a pint" } or { "Killed by", game.deathCause or "?" },
     { "Floor reached", tostring(game.depth) },
     { "Hero", ("Level %d %s"):format(game.player.level, Game.Backgrounds.get(game.background).name) },
     { "Kills", tostring(s.kills) },
