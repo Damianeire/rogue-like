@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.38.0 (2026-12-26)
+- Nine new feats, 33 in all: for opening a vault, clearing an armoury, feeding the Thirsty Stone,
+  beating the Landlord, and five more you'll have to find. The feat gallery scrolls now.
+- The Landlord's room on floor 15 looks like his: floorboards, kegs, bottles and a pint on the wall.
+- Try it: title screen, Feats, and hold down. Skip ahead to Floor 15 for the taproom.
+Sim: clever bot reaches floor 10 in 80% over seeds 1 to 200 (85/100 on the first hundred, as before).
+Dumb bot 0/100. The new feats give no chests, so the balance stays put.
+
 ## v0.37.0 (2026-12-26)
 - Daily delve: one dungeon a day, on the title screen. The day picks the hero, and the floors are the
   same on every try, so you can have another go and do better. Best result for each day is kept.

@@ -151,4 +151,15 @@ function t.bots_never_know_when_to_stop()
   end
 end
 
+function t.the_landlord_keeps_a_taproom_round_the_stairs()
+  for seed = 1, 12 do
+    local g = Game.new(seed)
+    assert(g:taproom() == nil, "only on his floor")
+    g:newFloor(Game.FINAL_DEPTH)
+    local r = g:taproom()
+    assert(r and g.stairs.x >= r.x and g.stairs.x < r.x + r.w and g.stairs.y >= r.y and g.stairs.y < r.y + r.h)
+  end
+  for _, name in ipairs({ "floor_boards", "bar_shelf", "bar_keg", "bar_sign" }) do assert(Sprites.data[name], name) end
+end
+
 return t

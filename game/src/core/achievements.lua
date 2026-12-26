@@ -93,6 +93,42 @@ A.defs = {
   { id = "point_taken", name = "Point Taken", event = "throw_kill",
     text = "Killed something with a thrown weapon. Pell calls it a pointed remark. Twice.",
     hint = "Make your point from a distance." },
+  -- (no chests for these: the deeds pay for themselves, and the balance is tuned without them)
+  { id = "withdrawal", name = "Withdrawal", event = "vault_open",
+    text = "Opened a vault. Pell says 'withdrawal'. The owner may prefer another word.",
+    hint = "Someone on the floor is wearing a key." },
+  { id = "call_to_arms", name = "Call to Arms", event = "armoury_cleared",
+    text = "Cleared an armoury, guards and all. The racks may never feel safe again.",
+    hint = "Ignore the crossed swords on the door." },
+  { id = "blood_money", name = "Blood Money", event = "altar_drink",
+    text = "Fed the Thirsty Stone three times. It asks after you now.",
+    hint = "Stand somebody stony three drinks.",
+    check = function(g) return (g.stats.altarDrinks or 0) >= 3 end },
+  { id = "paid_in_full", name = "Paid in Full", event = "victory",
+    text = "Settled up with the Landlord. The pint was flat, as it turns out.",
+    hint = "Settle an old tab, a long way down." },
+  { id = "encore", name = "Encore", event = "floor_start",
+    text = "Reached Floor 16. The ballad ended a floor ago. Pell is making this up.",
+    hint = "Keep going after the ending.",
+    check = function(g) return g.depth >= 16 end },
+  { id = "shortcut", name = "Shortcut", event = "trap",
+    text = "Fell through a trapdoor. Pell took the stairs, and a moment to laugh.",
+    hint = "Let the floor decide where you're going.",
+    check = function(_, d) return d.id == "trapdoor" and not d.jumped end },
+  { id = "mine_actually", name = "Mine, Actually", event = "recovered",
+    text = "Took your things back from a thief. Pell had already mourned them in verse.",
+    hint = "Be robbed. Then object." },
+  { id = "census", name = "Recount", event = "kill",
+    text = "A hundred kills in one run. Somebody down here has to redo the census.",
+    hint = "Thin the crowd, then keep thinning it.",
+    check = function(g) return g.stats.kills >= 100 end },
+  { id = "well_dressed", name = "Well Dressed", event = "equip",
+    text = "Something worn in all six slots. None of it matches. Pell is being kind.",
+    hint = "Leave no part of yourself undressed.",
+    check = function(g)
+      for _, slot in ipairs(g.SLOTS) do if not g.player[slot] then return false end end
+      return true
+    end },
 }
 
 A.byId = {}

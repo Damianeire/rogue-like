@@ -71,4 +71,64 @@ function t.damaged_lifetime_text_keeps_what_it_can()
   assert(next(A.decodeLifetime("")) == nil)
 end
 
+-- plays event `name` and says whether it earned `id`
+local function earns(g, id, name, data)
+  g:emit(name, data)
+  return g.achievements.unlocked[id] ~= nil
+end
+
+function t.the_deeds_of_the_deeper_dungeon()
+  local g = Game.new(11)
+  assert(earns(g, "withdrawal", "vault_open"))
+  assert(earns(g, "call_to_arms", "armoury_cleared"))
+  assert(earns(g, "mine_actually", "recovered", { monster = g.monsters[1], item = g.player.weapon }))
+  assert(earns(g, "paid_in_full", "victory", { monster = g.monsters[1] }))
+  g.stats.altarDrinks = 2
+  assert(not earns(g, "blood_money", "altar_drink", { id = "nothing" }))
+  g.stats.altarDrinks = 3
+  assert(earns(g, "blood_money", "altar_drink", { id = "nothing" }))
+  g.stats.kills = 99
+  assert(not earns(g, "census", "kill", { monster = g.monsters[1] }))
+  g.stats.kills = 100
+  assert(earns(g, "census", "kill", { monster = g.monsters[1] }))
+end
+
+function t.falling_counts_but_jumping_does_not()
+  local g = Game.new(12)
+  assert(not earns(g, "shortcut", "trap", { id = "spikes" }))
+  assert(not earns(g, "shortcut", "trap", { id = "trapdoor", jumped = true }))
+  assert(earns(g, "shortcut", "trap", { id = "trapdoor" }))
+end
+
+function t.well_dressed_wants_every_slot()
+  local g = Game.new(13)
+  local p = g.player
+  for k, slot in ipairs(g.SLOTS) do
+    assert(not g.achievements.unlocked.well_dressed)
+    p[slot] = p[slot] or { name = slot }
+    local now = earns(g, "well_dressed", "equip", { item = p[slot] })
+    assert(now == (k == #g.SLOTS), "after " .. k .. " slots")
+  end
+end
+
+function t.encore_is_for_going_past_the_last_boss()
+  local g = Game.new(14)
+  g.depth = 15
+  assert(not earns(g, "encore", "floor_start", { depth = 15 }))
+  g.depth = 16
+  assert(earns(g, "encore", "floor_start", { depth = 16 }))
+end
+
+function t.the_gallery_scrolls_to_the_selected_feat()
+  local R = require("src.ui.render")
+  for n = 1, 60 do
+    for sel = 1, n do
+      local top = R.featScroll(sel, n)
+      local row = math.ceil(sel / R.FEAT_COLS)
+      assert(top >= 1 and row >= top and row < top + R.FEAT_ROWS, "feat off screen")
+      assert(top == 1 or top + R.FEAT_ROWS - 1 <= math.ceil(n / R.FEAT_COLS), "blank rows")
+    end
+  end
+end
+
 return t

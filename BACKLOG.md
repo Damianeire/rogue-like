@@ -450,8 +450,8 @@ Do these first, in this order, before Phase 1.
 ## Ongoing (do one when the top item is blocked or done early)
 
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail.
-- [ ] Write five new feats. (The feat gallery is a 3 x 8 grid and holds exactly 24, which v0.22 filled:
-  make it scroll, or go to 4 columns, before adding any.)
+- [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
+  scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [ ] Profile on a large map and fix any frame time spikes.
 - [x] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
   keeping old legends.txt lines readable. (v0.34.1: an optional ninth field; older runs show "-".)
@@ -463,10 +463,17 @@ Do these first, in this order, before Phase 1.
 - [x] Lamplighter re-balance after vaults and armouries. (v0.34.2. Clever, seeds 1-300: as it was 86.7%;
   torch +75 85.7%; Max HP -8 85.7%; no knives 82.3% (chosen; 85.0% on seeds 301-600, was 88.0%).
   Duellist over the same 600: 80.0%.)
-- [ ] A feat each for cracking a vault, clearing an armoury, feeding the Thirsty Stone three times and beating
-  the Landlord (needs the scrolling feat gallery first).
+- [x] A feat each for cracking a vault, clearing an armoury, feeding the Thirsty Stone three times and beating
+  the Landlord. (v0.38.0: Withdrawal, Call to Arms, Blood Money, Paid in Full.)
 - [ ] Vault variety: now and then something other than gear on the back wall (a chest that isn't a
   chest, a sleeping guardian, a shelf of potions to pick one from).
-- [ ] The Landlord's floor should look like his: a bar, barrels and stools in the stairs room (looks only,
-  or things to fight around).
+- [x] The Landlord's floor should look like his: a bar, barrels and stools in the stairs room. (v0.38.0, looks
+  only: `Game:taproom`, floorboards, and kegs, bottles and a pint sign on the back wall. Nothing stands on
+  the floor, so nothing looks solid that isn't.)
 - [ ] Something new below floor 15 for those who keep delving: the Flooded Halls have no monsters of their own.
+- [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
+  his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
+- [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
+  Show it on the daily screen; check each with `sim.lua --daily`.
+- [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
+- [ ] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.

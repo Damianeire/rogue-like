@@ -604,7 +604,7 @@ function R.drawWorld(game)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
   local tiles = Themes.forDepth(game.depth).tiles
-  local vault, arms, altar = game.vault, game.armoury, game.altar
+  local vault, arms, altar, bar = game.vault, game.armoury, game.altar, game:taproom()
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -619,6 +619,7 @@ function R.drawWorld(game)
           name = (vault and vault.x == x and vault.y == y) and tiles.door_unlocked or tiles.door_open
         elseif t == T.LOCKED then name = tiles.door_locked
         elseif vault and x >= vault.x1 and x <= vault.x2 and y >= vault.y1 and y <= vault.y2 then name = "floor_vault"
+        elseif bar and x >= bar.x and x < bar.x + bar.w and y >= bar.y and y < bar.y + bar.h then name = "floor_boards"
         else name = floorVariant(x, y, tiles) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -642,6 +643,11 @@ function R.drawWorld(game)
               love.graphics.circle("fill", (x - 0.5) * TS, (y - 0.62) * TS, TS * 0.45)
             end
           end
+        end
+        -- the Landlord's back wall: his sign in the middle, shelves and kegs either side
+        if bar and t == T.WALL and y == bar.y - 1 and x >= bar.x and x < bar.x + bar.w and map.seen[i + map.w] then
+          local off = x - (bar.x + math.floor(bar.w / 2))
+          sprite(off == 0 and "bar_sign" or (off % 2 == 0 and "bar_keg" or "bar_shelf"), (x - 1) * TS, (y - 1) * TS)
         end
         -- an armoury's racks hang along its back wall (once you've seen the floor in front of them)
         if t == T.WALL and arms and map.seen[i + map.w] and y == arms.y - 1 and x >= arms.x and x < arms.x + arms.w and (x - arms.x) % 2 == 0 then
@@ -1538,6 +1544,14 @@ end
 ---------------------------------------------------------------------------
 
 R.FEAT_COLS = 3
+R.FEAT_ROWS = 8      -- on screen at once; the gallery scrolls
+
+-- The first row on screen, with feat `sel` of `n` selected.
+function R.featScroll(sel, n)
+  local rows = math.ceil(n / R.FEAT_COLS)
+  local row = math.ceil(sel / R.FEAT_COLS)
+  return math.max(1, math.min(row - math.floor(R.FEAT_ROWS / 2), rows - R.FEAT_ROWS + 1))
+end
 
 -- life: id -> runs that earned it; game: the run in progress (or nil from the title screen).
 function R.drawFeats(life, game, sel, labels)
@@ -1555,9 +1569,11 @@ function R.drawFeats(life, game, sel, labels)
   local tw, th = (w - 48 - (cols - 1) * gap) / cols, 46
   local gx, gy = x + 24, y + 84
   local thisRun = game and game.achievements.unlocked
-  for i, d in ipairs(defs) do
+  local top = R.featScroll(sel, #defs)
+  for i = (top - 1) * cols + 1, math.min(#defs, (top - 1 + R.FEAT_ROWS) * cols) do
+    local d = defs[i]
     local c = (i - 1) % cols
-    local r = math.floor((i - 1) / cols)
+    local r = math.floor((i - 1) / cols) - (top - 1)
     local tx, ty = gx + c * (tw + gap), gy + r * (th + 6)
     local have = life[d.id]
     love.graphics.setColor(col(i == sel and "b" or "k", i == sel and 1 or 0.6))
@@ -1580,10 +1596,20 @@ function R.drawFeats(life, game, sel, labels)
     end
   end
 
+  local rows = math.ceil(#defs / cols)
+  if rows > R.FEAT_ROWS then
+    -- how far down the gallery you are
+    local sh = R.FEAT_ROWS * (th + 6) - 6
+    love.graphics.setColor(col("g", 0.35))
+    love.graphics.rectangle("fill", x + w - 16, gy, 6, sh, 3, 3)
+    love.graphics.setColor(col("G"))
+    love.graphics.rectangle("fill", x + w - 16, gy + sh * (top - 1) / rows, 6, sh * R.FEAT_ROWS / rows, 3, 3)
+  end
+
   -- the selected feat, in full (or its hint)
   local d = defs[sel]
   if d then
-    local dy = gy + math.ceil(#defs / cols) * (th + 6) + 10
+    local dy = gy + math.min(rows, R.FEAT_ROWS) * (th + 6) + 10
     love.graphics.setColor(col("g"))
     love.graphics.rectangle("fill", x + 24, dy, w - 48, 2)
     local have = life[d.id]

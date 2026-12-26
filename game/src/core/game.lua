@@ -1107,6 +1107,16 @@ function Game:lookForArmoury()
   end
 end
 
+-- The Landlord's taproom: the room with the stairs on the last boss's floor (looks only: it has a
+-- wooden floor and a stocked back wall, see render.lua). Nil anywhere else.
+function Game:taproom()
+  if self.depth ~= Game.FINAL_DEPTH then return nil end
+  local s = self.stairs
+  for _, r in ipairs(self.rooms) do
+    if s.x >= r.x and s.x < r.x + r.w and s.y >= r.y and s.y < r.y + r.h then return r end
+  end
+end
+
 -- A guard has fallen: was that the last of them?
 function Game:guardDown(m)
   local a = self.armoury

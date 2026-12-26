@@ -45,6 +45,10 @@ S.palette = {
   x = { 0x1f, 0x30, 0x44 }, -- wet mortar
   a = { 0x24, 0x3d, 0x58 }, -- shallow water
   A = { 0x3c, 0x62, 0x86 }, -- ripple
+  -- the Landlord's taproom floor
+  t = { 0x3d, 0x2c, 0x26 }, -- old floorboard
+  T = { 0x50, 0x3a, 0x2f }, -- floorboard, worn
+  D = { 0x28, 0x1c, 0x1b }, -- between the boards
 }
 
 local D = {}
@@ -1856,6 +1860,80 @@ D.candles = {
   "..knnnnnnnnnnk..",
   "...kkkkkkkkkk...",
   "................",
+  "................",
+}
+
+-- the Landlord's taproom (floor 15, the stairs room): floorboards, and what hangs on the back wall
+D.floor_boards = {
+  "TttttttttDtttTtt",
+  "tttttttttDtttttt",
+  "ttTttttttDtttttt",
+  "DDDDDDDDDDDDDDDD",
+  "tttDtttttttttttt",
+  "tttDttttTttttttt",
+  "tttDtttttttttttt",
+  "DDDDDDDDDDDDDDDD",
+  "ttttttttttttDttt",
+  "tTttttttttttDttt",
+  "ttttttttTtttDttt",
+  "DDDDDDDDDDDDDDDD",
+  "ttttttDttttttttt",
+  "ttttttDttttttttt",
+  "ttttttDttttTtttt",
+  "DDDDDDDDDDDDDDDD",
+}
+D.bar_shelf = {
+  "................",
+  "..kk...kk..kk...",
+  "..ke...kr..kB...",
+  ".keek.krrk.kBk..",
+  ".keek.krrkkBBBk.",
+  ".kewk.krwkkBwBk.",
+  ".keek.krrkkBBBk.",
+  "kkkkkkkkkkkkkkkk",
+  "kNNNNNNNNNNNNNNk",
+  "kkkkkkkkkkkkkkkk",
+  "..kk..kk...kk...",
+  ".kyyk.kE..kNNk..",
+  ".kywk.kEEkkNwNk.",
+  ".kyyk.kEEkkNNNk.",
+  "kkkkkkkkkkkkkkkk",
+  "kNNNNNNNNNNNNNNk",
+}
+D.bar_keg = {
+  "................",
+  "....kkkkkkkk....",
+  "..kkNNNNNNNNkk..",
+  ".kNNnnnnnnnnNNk.",
+  ".kNnnNnnnnNnnNk.",
+  "kGnnnNnnnnNnnnGk",
+  "kNnnnNnnnnNnnnNk",
+  "kNnnnNnkknNnnnNk",
+  "kNnnnNkGGkNnnnNk",
+  "kGnnnNnkknNnnnGk",
+  ".kNnnNnGknNnnNk.",
+  ".kNNnnnGknnnNNk.",
+  "..kkNNNkkNNNkk..",
+  ".knkkkkkkkkkknk.",
+  ".knnk......knnk.",
+  ".kkkk......kkkk.",
+}
+D.bar_sign = {
+  "..k..........k..",
+  "..g..........g..",
+  "kkkkkkkkkkkkkkkk",
+  "kNNNNNNNNNNNNNNk",
+  "kNnnnwwwwwnnnnNk",
+  "kNnnwwwwwwwnnnNk",
+  "kNnnkwwwwwkkknNk",
+  "kNnnkyyyyykGknNk",
+  "kNnnkyyRyykGknNk",
+  "kNnnkyyyyykGknNk",
+  "kNnnkyRyyykknnNk",
+  "kNnnkyyyyyknnnNk",
+  "kNnnkkkkkkknnnNk",
+  "kNNNNNNNNNNNNNNk",
+  "kkkkkkkkkkkkkkkk",
   "................",
 }
 
