@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.37.0 (2026-12-26)
+- Daily delve: one dungeon a day, on the title screen. The day picks the hero, and the floors are the
+  same on every try, so you can have another go and do better. Best result for each day is kept.
+- It has its own save, so a daily never costs you the descent you're halfway through.
+- Music: a slow tune for each part of the dungeon, and drums when a boss sees you. It has its own
+  setting in the pause menu (HIGH, LOW, OFF). Written by numbers and checked by numbers, not by ear:
+  if a tune grates, say which floor.
+- Try it: title screen, Daily delve. For the music, Skip ahead to Floors 6, 11 and 16.
+Sim: ordinary descents unchanged (clever bot 85/100 on seeds 1 to 100, as before; dumb bot 0/100).
+Dailies, clever bot: floor 10 in 79% of 200 days.
+
 ## v0.36.0 (2026-12-25)
 - The game can be won. On floor 15 waits the Landlord, who dug the cellar you fell into and says you
   still owe him for the pint. He fights differently as he gets hurt: watch the notches on his health bar.

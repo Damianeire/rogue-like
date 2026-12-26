@@ -17,6 +17,7 @@
 -- --altars 0.65         the same for the Thirsty Stone (0: never)
 -- --nothrow             the clever bot never throws knives or flasks (measuring what they are worth)
 -- --background sellsword  the hero background every run starts with (default: the Duellist)
+-- --daily               play daily delves (one a day from 1 Jan 2026) instead of seeds, with the day's hero
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -123,7 +124,14 @@ local function runBot(kind)
   local t0 = os.clock()
   for seed = FIRST, FIRST + GAMES - 1 do
     local ok, err = xpcall(function()
-      local g = Game.new(seed, BACKGROUND)
+      local g
+      if flags.daily then
+        local Daily = require("src.core.daily")
+        local day = Daily.key(2026 + math.floor((seed - 1) / 336), math.floor((seed - 1) / 28) % 12 + 1, (seed - 1) % 28 + 1)
+        g = Game.new(Daily.seed(day), BACKGROUND or Daily.background(day), day)
+      else
+        g = Game.new(seed, BACKGROUND)
+      end
       local steps = 0
       while not g.dead and g.depth < MAX_DEPTH and g.turn < MAX_TURNS and steps < MAX_TURNS * 3 do
         if FORCE and g.shrine and #g.blessings == 0 then g.shrine.offer = { FORCE } end

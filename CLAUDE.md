@@ -54,14 +54,17 @@ game/                LOVE game folder (main.lua, conf.lua)
                      vault (locked treasuries: where they go, what is in them, who has the key),
                      armoury (guard rooms full of gear behind crossed-sword doors),
                      altar (the Thirsty Stone: pay HP for a roll of the dice, odds on show),
+                     daily (the daily delve: a day's seed and hero, best result per day, streaks),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),
+                     tunes (composes and renders the music, pure Lua, unit tested), music (plays it),
                      pixelfont (the game's bitmap font as text glyphs, like the sprites)
                      chestreveal (timeline and layout of the chest-opening reveal, unit tested)
                      featfile (feats.txt: lifetime feats), legendfile (legends.txt: Hall of Legends)
+                     dailyfile (daily.txt: daily delve results; its run is saved apart, in daily.sav)
   src/dev/           development only, never shipped: devchat (F1 note window), devnotes, selftest
-tests/run.lua        unit tests (tests/test_*.lua)
+tests/run.lua        unit tests (tests/test_*.lua); `run.lua 1/4` runs one part of four, to run parts side by side
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
 tools/build_trimui.sh  build dist/DungeonPrimetime-TrimUI.zip (the one the owner uses)

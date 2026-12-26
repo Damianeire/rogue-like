@@ -5,6 +5,7 @@ local Sprites = require("src.ui.sprites")
 local PixelFont = require("src.ui.pixelfont")
 local Map = require("src.core.map")
 local Items = require("src.core.items")
+local Daily = require("src.core.daily")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
@@ -1822,12 +1823,13 @@ end
 function R.drawPause(sel, options)
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
-  local w, h = 520, 120 + #options * 52
+  local step = #options > 10 and 48 or 52
+  local w, h = 520, 120 + #options * step
   local x, y = (R.W - w) / 2, (R.H - h) / 2
   panel(x, y, w, h, "c")
   shadowText("PAUSED", R.font.big, x, y + 20, w, "center", "w")
   for i, label in ipairs(options) do
-    local oy = y + 96 + (i - 1) * 52
+    local oy = y + 96 + (i - 1) * step
     if i == sel then
       love.graphics.setColor(col("b"))
       love.graphics.rectangle("fill", x + 40, oy - 6, w - 80, 44, 4, 4)
@@ -2419,6 +2421,125 @@ function R.drawOrigins(sel, labels)
     R.font.body, 0, y + ch + 28, R.W, "center", "y")
 end
 
+---------------------------------------------------------------------------
+-- the daily delve (src/core/daily.lua): today's hero, today's best, and the days before
+---------------------------------------------------------------------------
+
+R.DAILY_ROWS = 7
+
+-- view: { today = day key, list = results, options = {labels}, sel = n, confirm = bool }
+function R.drawDaily(view, labels)
+  tiledBackdrop()
+  love.graphics.setColor(0, 0, 0, 0.72)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  shadowText("DAILY DELVE", R.font.big, 0, 26, R.W, "center", "y")
+  shadowText(Daily.long(view.today) .. ". The same dungeon for every try today.", R.font.body, 0, 84, R.W, "center", "G")
+
+  local y, h = 126, 412
+  local x, w = 60, 560
+  local hero = Game.Backgrounds.get(Daily.background(view.today))
+  local rec = Daily.find(view.list, view.today)
+  local best = rec and rec.best
+  panel(x, y, w, h, "y")
+  love.graphics.setColor(1, 1, 1)
+  sprite(hero.sprite, x + 28, y + 22, 5)
+  shadowText("Today's hero", R.font.body, x + 130, y + 22, w - 150, "left", "G")
+  shadowText(hero.name, R.font.med, x + 130, y + 50, w - 150, "left", "w")
+  love.graphics.setFont(R.font.body)
+  love.graphics.setColor(col("C"))
+  love.graphics.printf(hero.tagline, x + 28, y + 116, w - 56, "left")
+  love.graphics.setColor(col("g"))
+  love.graphics.rectangle("fill", x + 24, y + 176, w - 48, 2)
+  local rows
+  if best then
+    rows = {
+      { "Best today", R.formatViewers(best.renown) .. " renown", "y" },
+      { "Floor", tostring(best.floor) },
+      best.won and { "Beaten", "The Landlord" } or { "Slain by", best.cause },
+      { "Level", tostring(best.level) },
+      { "Kills", tostring(best.kills) },
+      { "Tries", tostring(rec.tries) },
+    }
+  else
+    rows = {
+      { "Best today", "Nothing yet" },
+      { "Tries", tostring(rec and rec.tries or 0) },
+    }
+  end
+  love.graphics.setFont(R.font.body)
+  for i, r in ipairs(rows) do
+    local ry = y + 192 + (i - 1) * 35
+    love.graphics.setColor(col("G"))
+    love.graphics.print(r[1], x + 28, ry)
+    love.graphics.setColor(col(r[3] or "w"))
+    love.graphics.print(r[2], x + 200, ry)
+  end
+  if not best then
+    -- nothing to beat yet: what this hero brings instead (as on the background cards)
+    local ly = y + 282
+    for _, side in ipairs({ { hero.good, "l" }, { hero.bad, "R" } }) do
+      love.graphics.setColor(col(side[2]))
+      for _, line in ipairs(side[1] or {}) do
+        local _, wrapped = R.font.body:getWrap(line, w - 56)
+        love.graphics.printf(line, x + 28, ly, w - 56, "left")
+        ly = ly + #wrapped * R.font.body:getHeight() + 4
+      end
+    end
+  end
+
+  x = 660
+  panel(x, y, w, h, "K")
+  shadowText("Days before", R.font.body, x + 28, y + 18, 300, "left", "y")
+  local streak = Daily.streak(view.list, view.today)
+  if streak > 1 then
+    shadowText(streak .. " days in a row", R.font.body, x, y + 18, w - 28, "right", "l")
+  end
+  love.graphics.setColor(col("g"))
+  love.graphics.rectangle("fill", x + 24, y + 48, w - 48, 2)
+  love.graphics.setFont(R.font.body)
+  local n = 0
+  for _, r in ipairs(view.list) do
+    local b = r.best
+    if b and r.day ~= view.today and n < R.DAILY_ROWS then
+      n = n + 1
+      local ry = y + 66 + (n - 1) * 48
+      love.graphics.setColor(col("G"))
+      love.graphics.print(Daily.short(r.day), x + 28, ry)
+      love.graphics.setColor(1, 1, 1)
+      local bh = legendHero(b)
+      if bh then sprite(bh.sprite, x + 132, ry - 6, 2) end
+      love.graphics.print("Floor " .. b.floor, x + 184, ry)
+      if b.won then sprite("crown", x + 306, ry - 8, 2) end
+      love.graphics.setColor(col("y"))
+      love.graphics.printf(R.formatViewers(b.renown), x, ry, w - 28, "right")
+    end
+  end
+  if n == 0 then
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("Nothing here yet. Pell has left room for it.", x + 28, y + 190, w - 56, "center")
+  end
+
+  if view.confirm then
+    shadowText("Start afresh? Your saved try will be lost.", R.font.med, 0, 566, R.W, "center", "w")
+    shadowText(labels.a .. ": yes, start again      " .. labels.b .. ": no, keep it", R.font.med, 0, 616, R.W, "center", "y")
+    return
+  end
+  local bw = 620
+  local bx = (R.W - bw) / 2
+  local top = #view.options > 1 and 560 or 584
+  for i, label in ipairs(view.options) do
+    local oy = top + (i - 1) * 48
+    if i == view.sel then
+      love.graphics.setColor(col("b"))
+      love.graphics.rectangle("fill", bx, oy - 6, bw, 44, 4, 4)
+    end
+    love.graphics.setFont(R.font.med)
+    love.graphics.setColor(i == view.sel and { 1, 1, 1 } or { col("G") })
+    love.graphics.printf(label, bx, oy, bw, "center")
+  end
+  shadowText(labels.a .. ": choose      " .. labels.b .. ": back", R.font.body, 0, 672, R.W, "center", "y")
+end
+
 -- menu: nil for the plain "press A" title, or { options = {labels}, sel = n, confirm = bool }
 -- when there is a saved run to continue.
 function R.drawTitle(labels, version, menu)
@@ -2479,7 +2600,6 @@ function R.drawSkipping(job, labels)
   shadowText(labels.b .. ": cancel", R.font.body, 0, 470, R.W, "center", "g")
 end
 
--- legendRank: where this run landed in the Hall of Legends, or nil.
 -- The Landlord is beaten. sel: 1 retire, 2 keep delving.
 R.VICTORY_CHOICES = {
   { "Go home a legend", "Ends the run here, alive. Into the Hall it goes." },
@@ -2540,7 +2660,9 @@ function R.drawVictory(game, sel, labels)
   shadowText(labels.move .. ": choose      " .. labels.a .. ": decide", R.font.body, 0, by + bh + 56, R.W, "center", "y")
 end
 
-function R.drawGameOver(game, labels, legendRank)
+-- legendRank: where this run landed in the Hall of Legends, or nil.
+-- daily: for a daily delve, { result = "first" | "best" | nil, record = the day's record }.
+function R.drawGameOver(game, labels, legendRank, daily)
   love.graphics.setColor(0, 0, 0, 0.7)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
   shadowText(game.retired and "HOME ALIVE" or "SLAIN", R.font.huge, 0, 90, R.W, "center", game.retired and "y" or "r")
@@ -2567,13 +2689,23 @@ function R.drawGameOver(game, labels, legendRank)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf(l[2], R.W / 2 + 20, y, R.W / 2 - 20, "left")
   end
-  if legendRank then
+  if daily then
+    local day, text = Daily.short(game.daily), nil
+    if daily.result then
+      text = daily.result == "first" and ("Your first result for " .. day .. ".") or ("Your best yet for " .. day .. "!")
+      if legendRank then text = text .. " Number " .. legendRank .. " in the Hall of Legends." end
+    else
+      local b = daily.record.best
+      text = ("Your best for %s: %s renown, floor %d."):format(day, R.formatViewers(b.renown), b.floor)
+    end
+    shadowText(text, R.font.body, 0, 548, R.W, "center", daily.result and "l" or "G")
+  elseif legendRank then
     local text = legendRank == 1 and "A new best! First in the Hall of Legends." or
       ("Into the Hall of Legends at number " .. legendRank .. ".")
     shadowText(text, R.font.body, 0, 548, R.W, "center", "l")
   end
   if math.floor(R.time * 2) % 2 == 0 then
-    shadowText(labels.a .. ": delve again      " .. labels.b .. ": title screen", R.font.med, 0, 590, R.W, "center", "y")
+    shadowText(labels.a .. (daily and ": daily delve      " or ": delve again      ") .. labels.b .. ": title screen", R.font.med, 0, 590, R.W, "center", "y")
   end
   shadowText(labels.x .. ": Hall of Legends", R.font.body, 0, 646, R.W, "center", "G")
 end

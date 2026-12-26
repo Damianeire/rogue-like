@@ -433,10 +433,19 @@ Do these first, in this order, before Phase 1.
   brought to floor 15 warded (as skip ahead does), 120 heroes: with a boss floor's usual crowd most
   died before meeting him, so his floor has a quarter of the usual monsters (`floorCount`). 200 HP,
   9-13: beaten in 51% of the fights over 360 floors; 8-12 63%, 9-14 48%, 10-15 with acc 4 27%.)
-- [ ] **Daily delve.** Seed from the date; title screen option; best result per day saved.
-- [ ] **Music.** Simple procedural chiptune loop per floor theme, with volume setting.
-- [ ] **Balance pass.** Use the simulator plus a scripted "smarter bot" to tune so a good
-  human run reaches floor 10 to 12 regularly.
+- [x] **Daily delve.** Seed from the date; title screen option; best result per day saved. (v0.37.0:
+  `src/core/daily.lua`. The day picks the seed and the hero; each floor is laid out from its own dice
+  (`Daily.floorRng`), so every try meets the same floors whatever happened above. Kept in daily.txt
+  (60 days: tries and the best run), with its own save slot, daily.sav. Dailies count for feats and
+  the Hall like any run. `sim.lua --daily` plays them; `--mode daily`, `--daily` for screenshots.)
+- [x] **Music.** Simple procedural chiptune loop per floor theme, with volume setting. (v0.37.0:
+  `src/ui/tunes.lua` writes and renders five loops (four themes and bosses, 42 to 96 seconds) from a
+  few numbers each; `src/ui/music.lua` renders 2 ms a frame, fades and loops. Music has its own level;
+  Sound now sets each effect's volume, not the master. Nobody has listened to it yet but the tests:
+  if Damian finds a tune dull or grating, change its line in `Tunes.defs` (bpm, chords, seed).)
+- [x] **Balance pass.** Use the simulator plus a scripted "smarter bot" to tune so a good
+  human run reaches floor 10 to 12 regularly. (Done over v0.8 to v0.36: the clever bot reaches floor 10
+  in about 80% of runs, median floor 12.)
 
 ## Ongoing (do one when the top item is blocked or done early)
 

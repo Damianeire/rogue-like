@@ -45,6 +45,7 @@ local function buildNext()
     local data = love.sound.newSoundData(count, Synth.RATE, 16, 1)
     for i = 1, count do data:setSample(i - 1, samples[i]) end
     local list = { love.audio.newSource(data, "static") }
+    list[1]:setVolume(VOLUME[Sfx.level])   -- (clones keep it)
     for i = 2, POOL do list[i] = list[1]:clone() end
     pools[name] = { sources = list, next = 1 }
   end)
@@ -58,7 +59,10 @@ end
 function Sfx.setLevel(level)
   if not VOLUME[level] then level = "high" end
   Sfx.level = level
-  if love.audio then pcall(love.audio.setVolume, VOLUME[level]) end
+  -- each sound's own volume, not the master: the music has a level of its own
+  for _, pool in pairs(pools) do
+    for _, src in ipairs(pool.sources) do pcall(src.setVolume, src, VOLUME[level]) end
+  end
 end
 
 -- The next level in the High -> Low -> Off cycle.

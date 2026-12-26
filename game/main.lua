@@ -4,7 +4,9 @@
 --   --seed N          fixed seed
 --   --autoplay N      let the bot play N turns before the first frame
 --   --mode M          start in: title | play | inventory | pause | help | log | map | gameover | chest
---                     | skipping (the skip-ahead progress screen)
+--                     | skipping (the skip-ahead progress screen) | daily (the daily delve; --saved
+--                     pretends a try is under way, --autoplay 0 shows it with no results yet)
+--   --daily           the run is today's daily delve (with --mode gameover, say)
 --   --screenshot F    save the first frame to file F (absolute path) and quit
 --   --reveal          reveal the floor layout after autoplay (map screen testing)
 --   --floor N         start on floor N (boss floors are 3, 6, 9, ...); with --mode skipping, the
@@ -27,7 +29,10 @@ local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
 local FeatFile = require("src.ui.featfile")
 local LegendFile = require("src.ui.legendfile")
+local Daily = require("src.core.daily")
+local DailyFile = require("src.ui.dailyfile")
 local Sfx = require("src.ui.sfx")
+local Music = require("src.ui.music")
 
 -- Developer chat (F1): a note and a screenshot for Claude, saved to .devnotes/. Only when running
 -- from the source folder; src/dev/ is left out of every build (tools/check_release.sh).
@@ -70,6 +75,10 @@ local state = {
   shopSel = 1,        -- Mother Gannet's stall: which card
   legendRank = nil,   -- where the run that just ended landed in the Hall of Legends
   legendsReturn = "title",
+  savedDaily = nil,   -- the daily delve under way, loaded and ready, while on the title screens
+  daily = nil,        -- the daily screen: { today = day key, sel = n, confirm = bool }
+  dailyBack = "title", -- where B on the daily screen goes back to: "title" or "gameover"
+  dailyResult = nil,  -- how the daily run that just ended did (DailyFile.record)
   skip = nil,         -- the skip-ahead job (src/core/skip.lua) while the bot plays, mode "skipping"
   titleAction = "new", -- what the "start again?" confirmation starts: "new" or "skip"
 }
@@ -97,7 +106,7 @@ local function startPlaying(g)
   state.deathTimer = 0
   state.savedDepth, state.savedTurn = nil, g.turn
   state.chest, state.chestSeen = nil, g.eventSeq
-  state.legendRank = nil
+  state.legendRank, state.dailyResult = nil, nil
   Input.clear()
 end
 
@@ -109,9 +118,29 @@ local function newGame(seed, background)
   startPlaying(g)
 end
 
-local function continueGame()
-  local g = state.saved
-  state.saved = nil
+-- Opens the daily delve's screen, for whatever day it is now.
+local function openDaily(back)
+  state.dailyBack = back
+  state.daily = { today = DailyFile.today(), sel = 1, opened = love.timer.getTime() }
+  state.mode = "daily"
+  Sfx.play("menu")
+  Input.cancelRepeat()
+end
+
+-- A fresh try at today's dungeon. The descent's save is left alone.
+local function newDaily()
+  local day = DailyFile.today()
+  SaveFile.delete(SaveFile.DAILY)
+  state.savedDaily = nil
+  DailyFile.begin(day)
+  local g = Game.new(Daily.seed(day), Daily.background(day), day)
+  g.nemeses = LegendFile.nemeses()
+  g:message(("The daily delve for %s. The floors are the same on every try."):format(Daily.short(day)), "info")
+  startPlaying(g)
+end
+
+local function continueGame(g)
+  if g.daily then state.savedDaily = nil else state.saved = nil end
   g:emit("resume")
   startPlaying(g)
   FeatFile.bank(g)   -- a run saved before the gallery existed adds its feats now
@@ -157,7 +186,10 @@ end
 local function toTitle()
   state.mode = "title"
   state.titleSel, state.titleConfirm = 1, false
-  if state.game and not state.game.dead then state.saved = state.game end
+  local g = state.game
+  if g and not g.dead then
+    if g.daily then state.savedDaily = g else state.saved = g end
+  end
   state.game = nil
   Input.cancelRepeat()
 end
@@ -173,6 +205,7 @@ local function parseArgs(args)
     elseif a == "--reveal" then opts.reveal = true
     elseif a == "--floor" then opts.floor = tonumber(args[i + 1]); i = i + 1
     elseif a == "--saved" then opts.saved = true
+    elseif a == "--daily" then opts.daily = true
     elseif a == "--sel" then opts.sel = tonumber(args[i + 1]); i = i + 1
     elseif a == "--omen" then opts.omen = args[i + 1]; i = i + 1
     elseif a == "--chest" then opts.chest = args[i + 1]; i = i + 1
@@ -263,11 +296,15 @@ function love.load(args)
   Input.swapAB = Settings.values.swapAB
   Sfx.level = Settings.values.volume
   Sfx.load()
+  Music.setLevel(Settings.values.music)
+  if not opts.screenshot then Music.load() end
   Render.setFontStyle(Settings.values.font)
   FeatFile.readOnly = opts.screenshot and true or false   -- screenshots never touch the record
   FeatFile.load()
   LegendFile.readOnly = FeatFile.readOnly
   LegendFile.load()
+  DailyFile.readOnly = FeatFile.readOnly
+  DailyFile.load()
 
   if opts.mode == "title" and opts.saved then
     -- screenshot helper: an in-memory "saved" run, the disk is left alone
@@ -277,6 +314,22 @@ function love.load(args)
       Bot.step(g)
     end
     state.saved = not g.dead and g or nil
+  elseif opts.mode == "daily" then
+    -- screenshot helper: results from quick runs by the dumb bot, today and on days before
+    local today = DailyFile.today()
+    local y, m, d = Daily.parse(today)
+    for k = 0, (opts.autoplay or 0) > 0 and 8 or -1 do
+      local t = os.date("*t", os.time({ year = y, month = m, day = d - k, hour = 12 }))
+      local day = Daily.key(t.year, t.month, t.day)
+      local run = Game.new(Daily.seed(day), Daily.background(day), day)
+      local steps = 0
+      while not run.dead and steps < 20000 do Bot.step(run, "dumb"); steps = steps + 1 end
+      DailyFile.begin(day)
+      if run.dead then DailyFile.record(run) end
+    end
+    if opts.saved then state.savedDaily = Game.new(Daily.seed(today), Daily.background(today), today) end
+    openDaily("title")
+    state.daily.confirm = opts.sel == 2
   elseif opts.mode == "origin" then
     -- screenshot helper: the background picker (--sel N for the card)
     state.mode = "origin"
@@ -288,7 +341,12 @@ function love.load(args)
     Skip.advance(state.skip, opts.autoplay or 0)
     state.mode = "skipping"
   elseif opts.mode and opts.mode ~= "title" then
-    startPlaying(Game.new(opts.seed or 1))
+    if opts.daily then
+      local day = DailyFile.today()
+      startPlaying(Game.new(Daily.seed(day), Daily.background(day), day))
+    else
+      startPlaying(Game.new(opts.seed or 1))
+    end
     local g = state.game
     if opts.floor and opts.floor > 1 then g:newFloor(opts.floor) end
     if opts.mode == "gameover" then
@@ -639,6 +697,7 @@ function love.load(args)
     Render.update(0, g)
   elseif not opts.screenshot then
     state.saved = SaveFile.read()
+    state.savedDaily = SaveFile.read(SaveFile.DAILY)
   end
   if DevChat and not opts.screenshot then
     DevChat.init({
@@ -676,6 +735,8 @@ local function titleOptions()
     out[#out + 1] = { "continue", ("Continue: floor %d, level %d"):format(g.depth, g.player.level) }
   end
   out[#out + 1] = { "new", "New descent" }
+  local d = state.savedDaily
+  out[#out + 1] = { "daily", d and ("Daily delve: %s, floor %d"):format(Daily.short(d.daily), d.depth) or "Daily delve" }
   out[#out + 1] = { "feats", "Feats" }
   out[#out + 1] = { "legends", "Hall of Legends" }
   out[#out + 1] = { "skip", ("Skip ahead (test): < Floor %d >"):format(Settings.values.skipFloor or 10) }
@@ -689,6 +750,7 @@ local function pauseOptions()
     { "swap", "Swap A/B buttons: " .. (Input.swapAB and "ON" or "OFF") },
     { "minimap", "Minimap: " .. (Settings.values.minimap and "ON" or "OFF") },
     { "volume", "Sound: " .. Sfx.level:upper() },
+    { "music", "Music: " .. Music.level:upper() },
     { "font", "Font: " .. Render.fontStyle:upper() },
     { "help", "How to play" },
     { "log", "Message log" },
@@ -972,7 +1034,8 @@ function handlers.title(b)
   elseif b == "down" then state.titleSel = state.titleSel < #options and state.titleSel + 1 or 1; Sfx.play("menu")
   elseif b == "a" then
     local id = options[state.titleSel][1]
-    if id == "continue" then continueGame()
+    if id == "continue" then continueGame(state.saved)
+    elseif id == "daily" then openDaily("title")
     elseif id == "feats" then openFeats("title")
     elseif id == "legends" then
       state.legendsReturn, state.mode = "title", "legends"
@@ -981,6 +1044,40 @@ function handlers.title(b)
     elseif id == "skip" then startSkip()
     else openOrigins("title") end
   elseif b == "start" then state.helpReturn = "title"; state.mode = "help" end
+end
+
+-- The daily delve's choices as { id, label }. A try from an earlier day can still be finished.
+local function dailyOptions()
+  local out = {}
+  local g, today = state.savedDaily, state.daily.today
+  if g then
+    out[1] = { "continue", (g.daily == today and "Continue: floor %d, level %d" or
+      "Finish " .. Daily.short(g.daily) .. ": floor %d, level %d"):format(g.depth, g.player.level) }
+  end
+  out[#out + 1] = { "start", (g and g.daily == today) and "Start today again" or "Descend" }
+  return out
+end
+
+function handlers.daily(b)
+  local v = state.daily
+  -- a beat first, so mashing A on the end screen can't start a try
+  if b == "a" and love.timer.getTime() - v.opened < 0.25 then return end
+  if v.confirm then
+    if b == "a" then newDaily() elseif b == "b" then v.confirm = false end
+    return
+  end
+  local options = dailyOptions()
+  if b == "up" or b == "down" then
+    if #options > 1 then v.sel = 3 - v.sel; Sfx.play("menu") end
+  elseif b == "b" then
+    state.mode = state.dailyBack
+    Sfx.play("menu")
+    Input.cancelRepeat()
+  elseif b == "a" then
+    if options[v.sel][1] == "continue" then continueGame(state.savedDaily)
+    elseif state.savedDaily then v.confirm = true
+    else newDaily() end
+  end
 end
 
 function handlers.skipping(b)
@@ -1081,6 +1178,11 @@ function handlers.pause(b)
       Settings.values.volume = Sfx.level
       Settings.save()
       Sfx.play("menu")
+    elseif id == "music" then
+      Music.setLevel(Music.nextLevel(Music.level))
+      Settings.values.music = Music.level
+      Settings.save()
+      Sfx.play("menu")
     elseif id == "help" then state.helpReturn = "pause"; state.mode = "help"
     elseif id == "log" then state.mode = "log"
     elseif id == "feats" then openFeats("pause")
@@ -1134,7 +1236,8 @@ function handlers.victory(b)
 end
 
 function handlers.gameover(b)
-  if b == "a" then openOrigins("gameover")
+  if b == "a" then
+    if state.game.daily then openDaily("gameover") else openOrigins("gameover") end
   elseif b == "b" then toTitle()
   elseif b == "x" or b == "start" then
     state.legendsReturn, state.mode = "gameover", "legends"
@@ -1185,9 +1288,10 @@ function love.update(dt)
   if g and g.dead then
     -- it's a roguelike: the run is over, and so is its save
     if state.savedDepth ~= false then
-      if not opts.screenshot then SaveFile.delete() end
+      if not opts.screenshot then SaveFile.deleteFor(g) end
       state.savedDepth = false
       state.legendRank = LegendFile.record(g)
+      state.dailyResult = DailyFile.record(g)
     end
   elseif g and state.mode ~= "title" then
     if g.depth ~= state.savedDepth or g.turn - state.savedTurn >= AUTOSAVE_TURNS then saveRun() end
@@ -1242,6 +1346,7 @@ function love.update(dt)
   end
   Render.update(dt, (state.mode ~= "title") and g or nil)
   Sfx.update((state.mode ~= "title") and g or nil)
+  Music.update(dt, g)
 end
 
 function love.draw()
@@ -1255,6 +1360,11 @@ function love.draw()
     Render.drawSkipping(state.skip, L)
   elseif state.mode == "origin" and state.originBack == "title" then
     Render.drawOrigins(state.originSel, L)
+  elseif state.mode == "daily" then
+    local labelsList = {}
+    for i, o in ipairs(dailyOptions()) do labelsList[i] = o[2] end
+    Render.drawDaily({ today = state.daily.today, list = DailyFile.list, options = labelsList,
+      sel = state.daily.sel, confirm = state.daily.confirm }, L)
   elseif state.mode == "title" or overTitle then
     local labelsList = {}
     for i, o in ipairs(titleOptions()) do labelsList[i] = o[2] end
@@ -1282,7 +1392,7 @@ function love.draw()
     elseif state.mode == "victory" then Render.drawVictory(g, state.victorySel, L)
     elseif state.mode == "log" then Render.drawFullLog(g)
     elseif state.mode == "gameover" or (state.mode == "legends" and state.legendsReturn == "gameover") then
-      Render.drawGameOver(g, L, state.legendRank)
+      Render.drawGameOver(g, L, state.legendRank, state.dailyResult)
     end
   end
   if state.mode == "help" then Render.drawHelp(L) end

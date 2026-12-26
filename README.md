@@ -44,7 +44,7 @@ in PortMaster's `autoinstall` folder, or unzip it into the ports folder.
 | B | Wait a turn |
 | X | Pack (inventory) |
 | Y | Quick-drink a Healing Potion |
-| Start | Pause menu (swap A/B, help, quit) |
+| Start | Pause menu (swap A/B, sound and music, help, quit) |
 | Select | Message log |
 
 ## Development

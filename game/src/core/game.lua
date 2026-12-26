@@ -20,6 +20,7 @@ local Altar = require("src.core.altar")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
+local Daily = require("src.core.daily")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -47,11 +48,13 @@ Game.Perks = Perks
 Game.Backgrounds = Backgrounds
 
 -- background: a hero background id (src/core/backgrounds.lua); the Duellist if left out.
-function Game.new(seed, background)
+-- daily: the day ("2026-12-26") of a daily delve, whose floors are laid out the same on every try.
+function Game.new(seed, background, daily)
   local self = setmetatable({}, Game)
   self.seed = math.floor(tonumber(seed) or os.time())
   self.rng = RNG.new(self.seed)
   self.flavor = RNG.new(self.seed + 7777)
+  self.daily = daily
   self.turn = 0
   self.depth = 0
   self.viewers = 1200
@@ -395,6 +398,7 @@ end
 
 function Game:newFloor(depth)
   self.depth = depth
+  if self.daily then self.rng = Daily.floorRng(self.seed, depth) end
   local map, rooms, start, stairs = MapGen.generate(self.rng, self.MAP_W, self.MAP_H, Game.ROOMS[1], Game.ROOMS[2])
   self.map, self.rooms, self.stairs = map, rooms, stairs
   self.monsters, self.items = {}, {}

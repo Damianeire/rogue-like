@@ -9,7 +9,7 @@ Controls
 - B: wait a turn
 - X: pack (inventory)
 - Y: quick-drink a Healing Potion
-- Start: pause menu (swap A/B, help, quit)
+- Start: pause menu (swap A/B, sound and music, help, quit)
 - Select: message log
 
 If A and B feel the wrong way round, use Start > "Swap A/B buttons".
