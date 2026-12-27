@@ -604,7 +604,7 @@ function R.drawWorld(game)
   local y1 = math.min(map.h, y0 + math.ceil(R.VIEW_H / TS) + 1)
 
   local tiles = Themes.forDepth(game.depth).tiles
-  local vault, arms, altar, bar = game.vault, game.armoury, game.altar, game:taproom()
+  local vault, arms, altar, tap = game.vault, game.armoury, game.altar, game:taproom()
   for y = y0, y1 do
     for x = x0, x1 do
       local i = map:idx(x, y)
@@ -619,7 +619,7 @@ function R.drawWorld(game)
           name = (vault and vault.x == x and vault.y == y) and tiles.door_unlocked or tiles.door_open
         elseif t == T.LOCKED then name = tiles.door_locked
         elseif vault and x >= vault.x1 and x <= vault.x2 and y >= vault.y1 and y <= vault.y2 then name = "floor_vault"
-        elseif bar and x >= bar.x and x < bar.x + bar.w and y >= bar.y and y < bar.y + bar.h then name = "floor_boards"
+        elseif tap and x >= tap.x and x < tap.x + tap.w and y >= tap.y and y < tap.y + tap.h then name = "floor_boards"
         else name = floorVariant(x, y, tiles) end
         if map.visible[i] then
           love.graphics.setColor(1, 1, 1)
@@ -645,8 +645,8 @@ function R.drawWorld(game)
           end
         end
         -- the Landlord's back wall: his sign in the middle, shelves and kegs either side
-        if bar and t == T.WALL and y == bar.y - 1 and x >= bar.x and x < bar.x + bar.w and map.seen[i + map.w] then
-          local off = x - (bar.x + math.floor(bar.w / 2))
+        if tap and t == T.WALL and y == tap.y - 1 and x >= tap.x and x < tap.x + tap.w and map.seen[i + map.w] then
+          local off = x - (tap.x + math.floor(tap.w / 2))
           sprite(off == 0 and "bar_sign" or (off % 2 == 0 and "bar_keg" or "bar_shelf"), (x - 1) * TS, (y - 1) * TS)
         end
         -- an armoury's racks hang along its back wall (once you've seen the floor in front of them)

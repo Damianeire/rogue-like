@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.38.1 (2026-12-27)
+- Fixed: v0.38.0 crashed as soon as a monster was wounded in front of you. Please update. If you
+  were stuck, your save should carry on from the last autosave.
+- The tests now draw real frames of every floor, boss and monster, so this kind of mistake can't ship again.
+- Try it: hit something and don't kill it.
+Sim: unchanged (a drawing bug). Clever bot 85/100, dumb bot 0/100.
+
 ## v0.38.0 (2026-12-26)
 - Nine new feats, 33 in all: for opening a vault, clearing an armoury, feeding the Thirsty Stone,
   beating the Landlord, and five more you'll have to find. The feat gallery scrolls now.

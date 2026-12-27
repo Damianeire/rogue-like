@@ -1,0 +1,162 @@
+-- Draws real frames with a pretend `love` (every drawing call does nothing), so a mistake in the drawing
+-- code fails here instead of on the handheld. Added after v0.38.0 crashed on every wounded monster.
+
+local Game = require("src.core.game")
+local Entities = require("src.core.entities")
+local Items = require("src.core.items")
+local Examine = require("src.core.examine")
+local Bot = require("src.core.bot")
+
+local t = {}
+
+local LABELS = setmetatable({}, { __index = function(_, k) return tostring(k):upper() end })
+
+-- A do-nothing object: any method can be called on it. The few whose answers matter are filled in.
+local function dummy(methods)
+  return setmetatable(methods or {}, { __index = function() return function() end end })
+end
+
+local function font()
+  return dummy({
+    getWidth = function(_, s) return #tostring(s) * 10 end,
+    getHeight = function() return 20 end,
+    getWrap = function(_, s, w)
+      local lines = {}
+      for i = 1, math.max(1, math.ceil(#tostring(s) * 10 / w)) do lines[i] = tostring(s) end
+      return w, lines
+    end,
+  })
+end
+
+local function image(w, h)
+  return dummy({
+    getDimensions = function() return w or 16, h or 16 end,
+    getWidth = function() return w or 16 end,
+    getHeight = function() return h or 16 end,
+  })
+end
+
+local function fakeLove()
+  local graphics = {
+    getCanvasFormats = function() return {} end,
+    getDimensions = function() return 1280, 720 end,
+    newFont = font, newImageFont = font,
+    newImage = function(d) return image(d and d:getWidth(), d and d:getHeight()) end,
+    newQuad = function() return dummy() end,
+  }
+  for _, name in ipairs({ "circle", "clear", "ellipse", "line", "polygon", "rectangle", "pop", "push", "scale",
+    "setBlendMode", "setColorMask", "setDefaultFilter", "setLineWidth", "setScissor", "translate", "setCanvas" }) do
+    graphics[name] = function() end
+  end
+  -- (these complain about nil, as the real ones do)
+  graphics.draw = function(d, q) assert(d ~= nil and q ~= nil, "drawing nothing") end
+  graphics.print = function(s) assert(s ~= nil, "printing nothing") end
+  graphics.printf = function(s, _, _, w) assert(s ~= nil and type(w) == "number", "printing nothing") end
+  graphics.setFont = function(f) assert(f ~= nil, "no such font") end
+  graphics.setColor = function(c) assert(c ~= nil, "no such colour") end
+  return {
+    graphics = graphics,
+    image = { newImageData = image },
+    math = { random = math.random },
+    timer = { getTime = function() return 0 end },
+  }
+end
+
+-- Runs fn(Render, frame) with the pretend love in place, and puts everything back afterwards.
+local function withRender(fn)
+  local before, loaded = rawget(_G, "love"), package.loaded["src.ui.render"]
+  rawset(_G, "love", fakeLove())
+  package.loaded["src.ui.render"] = nil
+  local ok, err = xpcall(function()
+    local R = require("src.ui.render")
+    R.load()
+    local function frame(g)
+      R.update(1 / 60, g)
+      R.beginFrame()
+      R.drawWorld(g)
+      R.drawHUD(g)
+      R.drawLog(g)
+      R.drawMinimap(g)
+      R.drawPopup()
+      R.endFrame()
+    end
+    fn(R, frame)
+  end, debug.traceback)
+  rawset(_G, "love", before)
+  package.loaded["src.ui.render"] = loaded
+  if not ok then error(err, 0) end
+end
+
+-- A monster of this kind beside the hero, awake and half dead.
+local function beside(g, id)
+  local p = g.player
+  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+    local x, y = p.x + d[1], p.y + d[2]
+    if g.map:isWalkable(x, y) and not g:monsterAt(x, y) then
+      local m = Entities.monster(Entities.byId[id], x, y, g.depth)
+      m.awake, m.hp = true, math.ceil(m.maxHp / 2)
+      g.monsters[#g.monsters + 1] = m
+      return m
+    end
+  end
+end
+
+function t.a_wounded_monster_of_every_kind()
+  withRender(function(R, frame)
+    for _, def in ipairs(Entities.defs) do
+      local g = Game.new(5)
+      R.attach(g)
+      local m = assert(beside(g, def.id))
+      frame(g)
+      for _, id in ipairs({ "poison", "burning", "stun" }) do g.Status.apply(m, id, 3, 1, "a test") end
+      frame(g)
+      R.drawExamine(g, Examine.targets(g)[1], LABELS, 1)
+    end
+  end)
+end
+
+function t.every_floor_as_it_is_played()
+  withRender(function(R, frame)
+    for floor = 1, 18 do
+      local g = Game.new(floor)
+      R.attach(g)
+      g.ward = true
+      g:newFloor(floor)
+      for i = 1, 60 do
+        Bot.step(g, "clever")
+        if i % 6 == 0 then frame(g) end
+      end
+      R.drawInventory(g, 1, LABELS)
+      R.drawMapScreen(g)
+      R.drawFullLog(g)
+    end
+  end)
+end
+
+function t.the_bosses_wounded()
+  withRender(function(R, frame)
+    for _, floor in ipairs({ 3, 6, 9, 15 }) do
+      local g = Game.new(3)
+      R.attach(g)
+      g:newFloor(floor)
+      g.boss.hp = math.ceil(g.boss.maxHp / 3)
+      g.player.x, g.player.y = g.boss.x, g.boss.y + 1
+      g:updateFOV()
+      frame(g)
+    end
+  end)
+end
+
+function t.the_end_and_the_records()
+  withRender(function(R)
+    local g = Game.new(5)
+    g.dead, g.deathCause = true, "Imp"
+    R.drawGameOver(g, LABELS, 1, nil)
+    R.drawFeats({ first_blood = 2 }, nil, 1, LABELS)
+    R.drawLegends({}, nil, LABELS)
+    R.drawHelp(LABELS)
+    R.drawTitle(LABELS, "0", { options = { "One", "Two" }, sel = 1 })
+  end)
+end
+
+return t
