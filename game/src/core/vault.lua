@@ -99,7 +99,7 @@ end
 function V.pickKeeper(r, monsters, far)
   local pool = {}
   for _, m in ipairs(monsters) do
-    if not m.boss and not m.def.thief and not m.def.escort then pool[#pool + 1] = m end
+    if not m.boss and not m.def.thief and not m.def.escort and not m.def.lurks then pool[#pool + 1] = m end
   end
   if #pool == 0 then return nil end
   if not far then return pool[r:int(1, #pool)] end

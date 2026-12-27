@@ -29,6 +29,7 @@ local Settings = require("src.ui.settings")
 local SaveFile = require("src.ui.savefile")
 local FeatFile = require("src.ui.featfile")
 local LegendFile = require("src.ui.legendfile")
+local TallyFile = require("src.ui.tallyfile")
 local Daily = require("src.core.daily")
 local DailyFile = require("src.ui.dailyfile")
 local Sfx = require("src.ui.sfx")
@@ -73,6 +74,7 @@ local state = {
   featSel = 1,        -- feat gallery selection
   featsReturn = "title",
   shopSel = 1,        -- Mother Gannet's stall: which card
+  reckoning = false,  -- the Hall of Legends' second page (lifetime numbers)
   legendRank = nil,   -- where the run that just ended landed in the Hall of Legends
   legendsReturn = "title",
   savedDaily = nil,   -- the daily delve under way, loaded and ready, while on the title screens
@@ -218,6 +220,8 @@ local function parseArgs(args)
     elseif a == "--spores" then opts.spores = true
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
+    elseif a == "--reckoning" then opts.reckoning = true
+    elseif a == "--flood" then opts.flood = args[i + 1]; i = i + 1
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
     elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
@@ -303,6 +307,8 @@ function love.load(args)
   FeatFile.load()
   LegendFile.readOnly = FeatFile.readOnly
   LegendFile.load()
+  TallyFile.readOnly = FeatFile.readOnly
+  TallyFile.load(LegendFile.list)
   DailyFile.readOnly = FeatFile.readOnly
   DailyFile.load()
 
@@ -481,6 +487,29 @@ function love.load(args)
         local dt = 1 / 60
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
       end
+      if state.mode == "examine" then startExamine(g) end
+    end
+    if opts.flood then
+      -- screenshot helper (use --floor 16 or deeper): "ripples" a Sump Hag lying in wait two tiles off;
+      -- "ambush" she comes up; "eel" a Thunder Eel charging; "shock" it goes off (--at seconds in)
+      local Entities = require("src.core.entities")
+      local p = g.player
+      local hag = opts.flood == "ripples" or opts.flood == "ambush"
+      local want = (opts.flood == "ripples" or opts.flood == "eel") and 2 or 1
+      local d = g.map:distances(p.x, p.y, 3)
+      for i = 1, g.map.w * g.map.h do
+        local x, y = g.map:xy(i)
+        if d[i] == want and g.map:isVisible(x, y) and not g:monsterAt(x, y) then
+          local m = Entities.monster(Entities.byId[hag and "sump_hag" or "thunder_eel"], x, y, g.depth)
+          m.awake = not hag
+          g.monsters[#g.monsters + 1] = m
+          g:monsterAct(m)
+          if opts.flood == "shock" then g:monsterAct(m); g:monsterAct(m) end
+          break
+        end
+      end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
       if state.mode == "examine" then startExamine(g) end
     end
     if opts.armoury then
@@ -680,8 +709,9 @@ function love.load(args)
         local run = Game.new((opts.seed or 1) * 100 + k, Game.Backgrounds.ORDER[k % 3 + 1])
         local steps = 0
         while not run.dead and steps < 20000 do Bot.step(run, "dumb"); steps = steps + 1 end
-        if run.dead then state.legendRank = LegendFile.record(run) end
+        if run.dead then state.legendRank = LegendFile.record(run); TallyFile.record(run) end
       end
+      state.reckoning = opts.reckoning
       state.legendsReturn = "gameover"
     end
     if state.mode == "perk" then
@@ -1038,7 +1068,7 @@ function handlers.title(b)
     elseif id == "daily" then openDaily("title")
     elseif id == "feats" then openFeats("title")
     elseif id == "legends" then
-      state.legendsReturn, state.mode = "title", "legends"
+      state.legendsReturn, state.mode, state.reckoning = "title", "legends", false
       Sfx.play("menu")
     elseif state.saved then state.titleConfirm, state.titleAction = true, id
     elseif id == "skip" then startSkip()
@@ -1100,7 +1130,7 @@ end
 function handlers.play(b)
   local g = state.game
   if g.dead then return end
-  local visibleBefore = #g:visibleMonsters()
+  local visibleBefore, ripplesBefore = #g:visibleMonsters(), g.stats.ripples or 0
   if DIR[b] then
     g:playerAction({ type = "move", dx = DIR[b][1], dy = DIR[b][2] })
   elseif b == "a" then
@@ -1127,7 +1157,7 @@ function handlers.play(b)
     return
   end
   -- stop running when something new shows up
-  if #g:visibleMonsters() > visibleBefore then Input.cancelRepeat() end
+  if #g:visibleMonsters() > visibleBefore or (g.stats.ripples or 0) > ripplesBefore then Input.cancelRepeat() end
 end
 
 function handlers.inventory(b)
@@ -1240,13 +1270,18 @@ function handlers.gameover(b)
     if state.game.daily then openDaily("gameover") else openOrigins("gameover") end
   elseif b == "b" then toTitle()
   elseif b == "x" or b == "start" then
-    state.legendsReturn, state.mode = "gameover", "legends"
+    state.legendsReturn, state.mode, state.reckoning = "gameover", "legends", false
     Sfx.play("menu")
   end
 end
 
 function handlers.legends(b)
-  if b == "a" or b == "b" or b == "start" or b == "x" then
+  -- two pages: the ten best runs, and the Reckoning (every run added up)
+  if b == "x" or b == "left" or b == "right" or b == "l1" or b == "r1" then
+    state.reckoning = not state.reckoning
+    Input.cancelRepeat()
+    Sfx.play("menu")
+  elseif b == "a" or b == "b" or b == "start" then
     state.mode = state.legendsReturn
     Input.cancelRepeat()
   end
@@ -1291,6 +1326,7 @@ function love.update(dt)
       if not opts.screenshot then SaveFile.deleteFor(g) end
       state.savedDepth = false
       state.legendRank = LegendFile.record(g)
+      TallyFile.record(g)
       state.dailyResult = DailyFile.record(g)
     end
   elseif g and state.mode ~= "title" then
@@ -1396,7 +1432,9 @@ function love.draw()
     end
   end
   if state.mode == "help" then Render.drawHelp(L) end
-  if state.mode == "legends" then
+  if state.mode == "legends" and state.reckoning then
+    Render.drawReckoning(TallyFile.tally, L)
+  elseif state.mode == "legends" then
     Render.drawLegends(LegendFile.list, state.legendsReturn == "gameover" and state.legendRank or nil, L)
   end
   if state.mode == "feats" then Render.drawFeats(FeatFile.life, state.featsReturn == "pause" and g or nil, state.featSel, L) end

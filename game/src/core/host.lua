@@ -401,6 +401,34 @@ Host.lines = {
     "And that's your {item} back. The {monster} should have kept running.",
     "Justice, swift and slightly grubby. Your {item} is back.",
   },
+  -- the Flooded Halls
+  ripples = {
+    "Ripples, and there's no wind. I'd hit them. From here. Well, you would.",
+    "That patch of water is watching you. Hit it before it introduces itself.",
+    "Something's lying low over there. Literally. Go round, or go first.",
+  },
+  surface = {
+    "Up she comes! I've had that exact nightmare about baths.",
+    "A {monster}! In the puddle! The whole time!",
+    "She only wanted your ankles. Then the rest of you.",
+  },
+  surface_struck = {
+    "You hit the water and the water said a very rude word.",
+    "Ambushed the ambush. That's going in the chorus.",
+  },
+  dive = {
+    "Gone under. Watch the ripples, not the reflection.",
+    "She's circling. I hate it when the scenery circles.",
+  },
+  charging = {
+    "It's crackling. We're standing in water. Do the sum.",
+    "The {monster} is about to share something with the group. Leave the group.",
+    "Two steps back. Three, if you're fond of your eyebrows.",
+  },
+  shock_kill = {
+    "The {monster}, felled by its own side. I'll call it weather.",
+    "That's the {monster} cooked, and you never lifted a finger.",
+  },
   -- status effects ("status" events become hero_<id> or monster_<id>; see Host.onEvent)
   hero_poison = {
     "Poisoned. On the bright side, I've always wanted a tragic verse.",
@@ -516,6 +544,7 @@ Host.chance = {
   renown_low = 1, untouched = 1, nemesis_seen = 1, throw = 0.15, throw_kill = 0.6,
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
+  ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
   boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
@@ -552,6 +581,7 @@ function Host.onEvent(game, name, data)
   elseif name == "trap" and data and data.id then
     name = data.jumped and "trap_jump" or ("trap_" .. data.id)
   end
+  if name == "surface" and data and data.struck then name = "surface_struck" end
   if name == "altar_drink" and data then
     name = (data.id == "nothing" or data.id == "company") and ("altar_" .. data.id) or "altar_gift"
   end

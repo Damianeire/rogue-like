@@ -1,6 +1,8 @@
 -- Monster definitions and entity factories.
 -- Classic fantasy creatures with original names, stats and descriptions.
 
+local Themes = require("src.core.themes")
+
 local Entities = {}
 
 -- dmg = {min, max}; speed 100 = one action per player turn
@@ -14,6 +16,12 @@ local Entities = {}
 --   tile toward it (if it hits), then waits `reload` of its own actions: { range, reload }
 -- escort = never picked on its own: with this chance it joins each monster (or pack) placed on a floor
 --   in its depth range, beside them and on top of the floor's count
+-- lurks = lies under the water, only ripples showing, until you are next to it (Game:lurkAct): its first
+--   blow then always lands. Hurt below `dive` of its HP it goes under once more and swims round for
+--   `away` actions first. Strike the ripples and it can't dodge, and it's hauled up: { dive, away }
+-- shocks = charges up for `charge` of its own actions, then shocks everything within `range` steps, hero
+--   and monsters alike (Game:shockAct), and waits `reload` actions: { range, charge, reload, dmg }
+-- needs = only on floors of this theme (src/core/themes.lua)
 -- rises = the first death leaves a heap that gets up again: { turns (its actions), hp (fraction) }
 -- v0.12 (more and better gear): monsters from floor 3 down got about a third more HP and +1 damage,
 -- with gentler growth per floor (see TUNING), so floors 7 to 9 share the danger instead of 9 alone.
@@ -124,7 +132,7 @@ Entities.defs = {
     id = "grudgebones", name = "Grudgebones", sprite = "grudgebones",
     hp = 40, dmg = { 7, 11 }, acc = 3, eva = 0, armor = 1, speed = 100, xp = 12,
     rises = { turns = 3, hp = 0.5 },
-    minDepth = 10, maxDepth = 16, weight = 5,
+    minDepth = 10, maxDepth = 20, weight = 5,
     desc = "A skeleton with unfinished business, mostly with you. It doesn't stay dead without help.",
   },
   {
@@ -137,7 +145,7 @@ Entities.defs = {
     hp = 12, dmg = { 2, 5 }, acc = 2, eva = 3, armor = 0, speed = 150, xp = 4,
     hooks = { range = 3, reload = 3 },
     escort = 0.3,         -- chance it tags along with each monster (or pack) placed on its floors
-    minDepth = 10, maxDepth = 16, weight = 0,
+    minDepth = 10, maxDepth = 99, weight = 0,
     desc = "Small, slimy and armed with a boathook. It thinks you're the catch of the day.",
   },
   {
@@ -145,6 +153,22 @@ Entities.defs = {
     hp = 41, dmg = { 5, 9 }, acc = 1, eva = -1, armor = 2, speed = 100, xp = 14,
     minDepth = 6, maxDepth = 99, weight = 5,
     desc = "Big, green, and not interested in your riddles.",
+  },
+  -- the Flooded Halls (floor 16 down, after the last boss: nothing here touches the floor 10 benchmark)
+  {
+    id = "sump_hag", name = "Sump Hag", sprite = "sump_hag",
+    hp = 70, dmg = { 9, 14 }, acc = 3, eva = 1, armor = 1, speed = 100, xp = 22,
+    lurks = { dive = 0.5, away = 3 }, needs = "flooded",
+    minDepth = 16, maxDepth = 99, weight = 6,
+    desc = "Lives at the bottom of the puddle. Comes up for air, gossip and ankles.",
+  },
+  {
+    id = "thunder_eel", name = "Thunder Eel", sprite = "thunder_eel",
+    hp = 60, dmg = { 6, 10 }, acc = 3, eva = 3, armor = 0, speed = 100, xp = 24,
+    shocks = { range = 2, charge = 2, reload = 5, dmg = { 16, 24 } }, needs = "flooded",
+    solo = true,          -- (two charging at once leaves nowhere to stand)
+    minDepth = 16, maxDepth = 99, weight = 5,
+    desc = "Part eel, part weather. When it starts to crackle, be somewhere drier.",
   },
 }
 
@@ -287,14 +311,16 @@ function Entities.boss(def, x, y, lap)
   }
 end
 
-function Entities.pick(rng, depth)
+-- floor: the floor it will stand on, if that isn't `depth` (the dark sends monsters from one floor down).
+function Entities.pick(rng, depth, floor)
   local pool = {}
+  local theme = Themes.forDepth(floor or depth).id
   for _, d in ipairs(Entities.defs) do
-    if depth >= d.minDepth and depth <= d.maxDepth then pool[#pool + 1] = d end
+    if depth >= d.minDepth and depth <= d.maxDepth and (not d.needs or d.needs == theme) then pool[#pool + 1] = d end
   end
   if #pool == 0 then
     for _, d in ipairs(Entities.defs) do
-      if depth >= d.minDepth then pool[#pool + 1] = d end
+      if depth >= d.minDepth and (not d.needs or d.needs == theme) then pool[#pool + 1] = d end
     end
   end
   return rng:weighted(pool)
@@ -318,6 +344,8 @@ function Entities.monster(def, x, y, depth)
     x = x, y = y,
     hp = hp, maxHp = hp,
     dmg = { def.dmg[1] + dmgUp, def.dmg[2] + dmgUp },
+    shockDmg = def.shocks and { def.shocks.dmg[1] + dmgUp, def.shocks.dmg[2] + dmgUp } or nil,
+    sunk = def.lurks and true or nil,
     rangedDmg = r and { r.dmg[1] + dmgUp, r.dmg[2] + dmgUp } or nil,
     reload = 0,
     acc = def.acc + accUp, eva = def.eva, armor = def.armor,

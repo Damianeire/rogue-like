@@ -449,7 +449,8 @@ Do these first, in this order, before Phase 1.
 
 ## Ongoing (do one when the top item is blocked or done early)
 
-- [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail.
+- [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail. (Done: the eight
+  plainest monsters, v0.39.0. Next: kobold, skeleton archer and snatchling, then the bosses, then armour.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [ ] Profile on a large map and fix any frame time spikes.
@@ -470,10 +471,19 @@ Do these first, in this order, before Phase 1.
 - [x] The Landlord's floor should look like his: a bar, barrels and stools in the stairs room. (v0.38.0, looks
   only: `Game:taproom`, floorboards, and kegs, bottles and a pint sign on the back wall. Nothing stands on
   the floor, so nothing looks solid that isn't.)
-- [ ] Something new below floor 15 for those who keep delving: the Flooded Halls have no monsters of their own.
+- [x] Something new below floor 15 for those who keep delving: the Flooded Halls have no monsters of their own.
+  (v0.39.0: Sump Hag (`lurks`) and Thunder Eel (`shocks`), kept to that theme by `needs = "flooded"`.
+  Grudgebones now run to floor 20 and Gafflings all the way down, where there were only trolls.)
+- [ ] Below floor 15 it's a cliff: the clever bot, set down on floor 16 with full health and its floor 15 gear,
+  dies there in 72 of 100 tries, 200 turns in (it was 84). Find out why (30 monsters a floor? HP growth?)
+  and ease it on the monster side, so beating the Landlord buys more than one floor. Leave floors 1-15 alone.
+- [ ] A boss for floor 18 that belongs in the water, instead of the ordinary three coming round again.
 - [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
 - [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
   Show it on the daily screen; check each with `sim.lua --daily`.
 - [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
-- [ ] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
+- [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
+  (v0.39.0: the Reckoning, X from the Hall of Legends. `src/core/tally.lua`, kept in tally.txt.)
+- [ ] Clear the drawing code of names that hide others (v0.38.0's crash was a local called `bar` over the
+  function `bar`): a small test that reads the source for locals reusing a file-level function's name.

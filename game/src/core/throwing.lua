@@ -66,7 +66,7 @@ function Throwing.flight(game, tx, ty, out)
     local x, y = line[2 * k - 1], line[2 * k]
     if solid(game, x, y) then return nil, k, line end
     local m = game:monsterAt(x, y)
-    if m then return m, k, line end
+    if m and not m.sunk then return m, k, line end   -- (it sails over one that's under water)
   end
   return nil, n, line
 end
@@ -78,7 +78,7 @@ function Throwing.targets(game, def)
   local p, map = game.player, game.map
   local list = {}
   for _, m in ipairs(game.monsters) do
-    if m.hp > 0 and map:isVisible(m.x, m.y) then
+    if m.hp > 0 and not m.sunk and map:isVisible(m.x, m.y) then
       local d = Throwing.distance(p.x, p.y, m.x, m.y)
       if d <= def.range then
         local hit = Throwing.flight(game, m.x, m.y)

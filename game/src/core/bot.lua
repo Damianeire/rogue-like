@@ -378,6 +378,33 @@ function Bot.throwChoice(game)
   return nil
 end
 
+-- A crackling eel (def.shocks) in view with us in its reach: kill it in time if we can, otherwise get
+-- out of there; and if we're already clear, don't wander back in. Returns an action or nil.
+function Bot.dodgeShock(game)
+  local p, map = game.player, game.map
+  local me, near, foe = map:idx(p.x, p.y), nil, nil
+  for _, m in ipairs(game:visibleMonsters()) do
+    if m.charge and m.zone then
+      if m.zone[me] then near = m else foe = m end
+    end
+  end
+  if near then
+    local adj = math.abs(near.x - p.x) + math.abs(near.y - p.y) == 1
+    if adj and turnsToKill(game, near) <= near.charge then
+      return { type = "move", dx = near.x - p.x, dy = near.y - p.y }
+    end
+    local occ = game:occupancy()
+    local step, len = Bot.bfs(game, function(x, y)
+      local i = map:idx(x, y)
+      return not near.zone[i] and not occ[i]
+    end, false, occ)
+    if step and len <= near.charge then return stepTo(step) end
+    return nil
+  end
+  if foe and #adjacentMonsters(game) == 0 then return { type = "wait" } end
+  return nil
+end
+
 -- Share of Max HP the clever bot keeps back when it feeds the Thirsty Stone (above 1: never does).
 Bot.ALTAR_KEEP = 0.4
 
@@ -416,6 +443,9 @@ function Bot.decideClever(game)
 
   -- the poison alone could finish us: drink (it cures as well as heals)
   if tonic and Status.has(p, "poison") and hp <= 2 then return { type = "use", index = tonic } end
+
+  local dodge = Bot.dodgeShock(game)
+  if dodge then return dodge end
 
   ---------------------------------------------------------------- in a fight
   if #adj > 0 then

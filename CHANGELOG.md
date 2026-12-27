@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.39.0 (2026-12-27)
+- The Flooded Halls (floor 16 down) have monsters of their own. The Sump Hag hides under the water: watch
+  for ripples, and hit them before you walk past. The Thunder Eel crackles for two turns, then shocks
+  everything on the lit tiles, other monsters included. Step clear, or leave a troll standing in it.
+- New art for eight monsters: rat, bat, goblin, ooze, imp, mud golem, cave troll and will-o'-wisp.
+- The Reckoning: all your finished runs added up, with what kills you most and what you kill most. It
+  starts from the runs in your Hall of Legends.
+- Two new feats, 35 in all.
+- Try it: title screen, Hall of Legends, then X. For the water, Skip ahead to Floor 16.
+Sim: floors 1 to 15 unchanged (clever bot 85/100, dumb bot 0/100). Floor 16 is still brutal: the careful
+bot gets past it in 28% of tries, up from 16%.
+
 ## v0.38.1 (2026-12-27)
 - Fixed: v0.38.0 crashed as soon as a monster was wounded in front of you. Please update. If you
   were stuck, your save should carry on from the last autosave.

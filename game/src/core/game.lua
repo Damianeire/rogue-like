@@ -762,10 +762,11 @@ function Game:hasItemAt(x, y)
   return false
 end
 
+-- Monsters in view, bar the ones under water (all you can see of those is ripples).
 function Game:visibleMonsters()
   local list = {}
   for _, m in ipairs(self.monsters) do
-    if self.map:isVisible(m.x, m.y) then list[#list + 1] = m end
+    if not m.sunk and self.map:isVisible(m.x, m.y) then list[#list + 1] = m end
   end
   return list
 end
@@ -886,7 +887,8 @@ function Game:evasionOf(e) return self:stat("evasion", e) end
 
 -- Chance that a hits d, 35% to 97%.
 function Game:hitChance(a, d)
-  if d.heap then return 1 end   -- (a heap of bones doesn't dodge)
+  if d.heap or d.sunk then return 1 end   -- (a heap of bones doesn't dodge, nor does a hag who thinks she's hidden)
+  if a.pounce then return 1 end           -- (and nobody sees a lurker coming)
   local c = 0.85 + 0.05 * (self:stat("accuracy", a) - self:stat("evasion", d))
   return math.max(0.35, math.min(0.97, c))
 end
@@ -1234,7 +1236,7 @@ function Game:altarCompany(r)
     end
     local m = Entities.monster(def, spots[k][1], spots[k][2], self.depth)
     self:applyCatches(m)
-    m.awake, m.lost = true, 0
+    m.awake, m.lost, m.sunk = true, 0, nil
     self.monsters[#self.monsters + 1] = m
   end
 end
@@ -1441,7 +1443,7 @@ function Game:throw(index, tx, ty)
     -- the splash: everyone on the eight tiles around (the hero included, if stood too close)
     local hit = {}
     for _, o in ipairs(self.monsters) do
-      if o.hp > 0 and math.abs(o.x - cx) <= 1 and math.abs(o.y - cy) <= 1 and not (o.x == cx and o.y == cy) then
+      if o.hp > 0 and not o.sunk and math.abs(o.x - cx) <= 1 and math.abs(o.y - cy) <= 1 and not (o.x == cx and o.y == cy) then
         hit[#hit + 1] = o
       end
     end
@@ -1648,9 +1650,10 @@ function Game:spawnWave()
   self.rng:shuffle(spots)
   local n = 2 + math.floor(self.depth / 3)
   for k = 1, math.min(n, #spots) do
-    local m = Entities.monster(Entities.pick(self.rng, self.depth + 1), spots[k][1], spots[k][2], self.depth + 1)
+    local m = Entities.monster(Entities.pick(self.rng, self.depth + 1, self.depth), spots[k][1], spots[k][2], self.depth + 1)
     self:applyCatches(m)
     m.awake = true
+    if m.sunk then m.hunting = true end
     self.monsters[#self.monsters + 1] = m
   end
   self:message("Monsters crawl out of the dark!", "bad")
@@ -1663,7 +1666,7 @@ function Game:alertNearby(m)
   if self:bless("noAlert") == true then return end
   local woke = 0
   for _, o in ipairs(self.monsters) do
-    if o ~= m and not o.awake and not o.boss and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
+    if o ~= m and not o.awake and not o.boss and not o.sunk and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
       o.awake = true
       o.lost = 0
       woke = woke + 1
@@ -1690,6 +1693,7 @@ function Game:monsterAct(m)
     return
   end
   if m.loot then return self:thiefFlee(m) end
+  if m.sunk then return self:lurkAct(m) end
   if map:isVisible(m.x, m.y) then
     if not m.awake then self:alertNearby(m) end
     m.awake = true
@@ -1709,6 +1713,8 @@ function Game:monsterAct(m)
   if m.boss and self:bossMove(m) then return end
   if m.def.ranged and self:rangedAct(m) then return end
   if m.def.hooks and self:hookAct(m) then return end
+  if m.def.shocks and self:shockAct(m) then return end
+  if m.def.lurks and self:dive(m) then return end
 
   if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
     self:attack(m, p)
@@ -1969,6 +1975,138 @@ function Game:hookAct(m)
   self:updateFOV()
   self.playerDist = self.map:distances(p.x, p.y, 30)
   return true
+end
+
+---------------------------------------------------------------------------
+-- the Flooded Halls: things under the water, and things that crackle
+---------------------------------------------------------------------------
+
+-- Something other than a hero's blow hurts e (the hero or a monster): the hero's armour soaks some of it
+-- as it would any hit. `by` is the monster to blame. Returns true if it killed e for good.
+function Game:zap(e, dmg, by)
+  local p = self.player
+  local armor = self:armorOf(e)
+  if armor > 0 then dmg = dmg - self.rng:int(0, armor) end
+  dmg = math.max(1, dmg)
+  e.hp = e.hp - dmg
+  if e == p then
+    self.stats.damageTaken = self.stats.damageTaken + dmg
+    self.stats.cleanKills = 0
+    self:message(("The %s's lightning goes through you for %d!"):format(by.name, dmg), "bad")
+  elseif self.map:isVisible(e.x, e.y) then
+    self:message(("The lightning hits the %s for %d."):format(e.name, dmg), "info")
+  end
+  self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = e ~= p, ranged = true, monster = e ~= p and e or nil })
+  if e.hp > 0 then return false end
+  if e == p then
+    self:die(by)
+    return self.dead
+  end
+  self:killMonster(e)
+  if e.hp <= 0 then self:emit("shock_kill", { monster = e, by = by }) end
+  return e.hp <= 0
+end
+
+-- A shocker's go (def.shocks). It charges where it stands: m.charge counts down its own actions and
+-- m.zone holds the tiles it will catch (index -> steps away). Returns true if that used its action.
+function Game:shockAct(m)
+  local s, p, map = m.def.shocks, self.player, self.map
+  m.shockWait = (m.shockWait or 0) - 1
+  if m.charge then
+    m.charge = m.charge - 1
+    if m.charge <= 0 then self:discharge(m) end
+    return true
+  end
+  if m.shockWait > 0 or not map:isVisible(m.x, m.y) then return false end
+  local zone = map:distances(m.x, m.y, s.range)
+  if not zone[map:idx(p.x, p.y)] then return false end
+  m.charge, m.zone, m.shockWait = s.charge, zone, s.reload + s.charge
+  self:message(("The %s begins to crackle. Get clear!"):format(m.name), "bad")
+  self:emit("charging", { monster = m, x = m.x, y = m.y })
+  return true
+end
+
+-- Everything standing in the zone is hit, bar other eels. (It pulls up anything hiding down there, too.)
+function Game:discharge(m)
+  local p, map, zone = self.player, self.map, m.zone or {}
+  m.charge, m.zone = nil, nil
+  self:emit("shock", { monster = m, x = m.x, y = m.y, zone = zone })
+  local hit = {}
+  if zone[map:idx(p.x, p.y)] then hit[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and not o.def.shocks and zone[map:idx(o.x, o.y)] then hit[#hit + 1] = o end
+  end
+  if #hit == 0 and map:isVisible(m.x, m.y) then
+    self:message(("The %s's lightning hits nothing but water."):format(m.name), "good")
+  end
+  for _, e in ipairs(hit) do
+    if self.dead then return end
+    if e.hp > 0 and not self:zap(e, self.rng:int(m.shockDmg[1], m.shockDmg[2]), m) and e.sunk then self:surface(e, true) end
+  end
+end
+
+-- Up it comes. struck: it was hauled up by a blow (or a shock) rather than choosing its moment.
+function Game:surface(m, struck)
+  m.sunk, m.hunting, m.away = nil, nil, nil
+  m.awake, m.lost = true, 0
+  if self.map:isVisible(m.x, m.y) then
+    self:message((struck and "A %s comes up spluttering!" or "A %s bursts out of the water!"):format(m.name),
+      struck and "good" or "bad")
+    self:emit("surface", { monster = m, x = m.x, y = m.y, struck = struck })
+  end
+end
+
+-- Badly hurt, a lurker goes under again, once, to come at you from somewhere else. True if it did.
+function Game:dive(m)
+  local l = m.def.lurks
+  if m.dived or m.hp > m.maxHp * l.dive or self.map:get(m.x, m.y) ~= T.FLOOR then return false end
+  m.dived, m.sunk, m.hunting, m.away = true, true, true, l.away
+  if m.status then m.status.burning = nil end      -- (that's one way to put it out)
+  if self.map:isVisible(m.x, m.y) then
+    self:message(("The %s slips under the water."):format(m.name), "bad")
+    self:emit("dive", { monster = m, x = m.x, y = m.y })
+  end
+  return true
+end
+
+-- A lurker under the water. Until it has been hurt it only waits; after that it swims: away from you
+-- while m.away lasts, then back. Next to you, up it comes, and that blow always lands.
+function Game:lurkAct(m)
+  local p, map = self.player, self.map
+  if not m.noted and map:isVisible(m.x, m.y) then
+    m.noted = true
+    self.stats.ripples = (self.stats.ripples or 0) + 1
+    self:message("Ripples. Something is lying under the water there.", "bad")
+    self:emit("ripples", { x = m.x, y = m.y })
+  end
+  local away = (m.away or 0) > 0
+  if away then m.away = m.away - 1
+  elseif math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
+    self:surface(m)
+    m.pounce = true
+    self:attack(m, p)
+    m.pounce = nil
+    return
+  end
+  if not m.hunting then return end
+  local dist = self.playerDist or map:distances(p.x, p.y, 30)
+  local here = dist[map:idx(m.x, m.y)]
+  if not here then
+    m.hunting = away or nil       -- lost you: it settles down to wait again
+    return
+  end
+  local bx, by, best
+  for _, d in ipairs(DIRS) do
+    local x, y = m.x + d[1], m.y + d[2]
+    local nd = dist[map:idx(x, y)]
+    -- (it keeps to the water: no doorways, no stairs)
+    if nd and map:get(x, y) == T.FLOOR and map:isWalkable(x, y) and not self:monsterAt(x, y)
+        and not (x == p.x and y == p.y) then
+      local gain = away and nd - here or here - nd
+      if gain > 0 and (not best or gain > best) then bx, by, best = x, y, gain end
+    end
+  end
+  if bx then m.x, m.y = bx, by end
 end
 
 ---------------------------------------------------------------------------
@@ -2311,6 +2449,7 @@ function Game:attack(a, d)
     -- a crushing blow from a blunt weapon leaves it reeling
     -- (an opening from the rhythm isn't a crit, so it doesn't)
     if crit and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
+    if d.sunk then self:surface(d, true) end
     if d.def.splits then self:split(d) end
   end
 end
@@ -2329,6 +2468,9 @@ function Game:killMonster(m, cause)
   end
   self.stats.kills = self.stats.kills + 1
   self.stats.floorKills = self.stats.floorKills + 1
+  local slain = self.stats.slain or {}      -- by kind, for the Reckoning (src/core/tally.lua)
+  self.stats.slain = slain
+  slain[m.name] = (slain[m.name] or 0) + 1
   self:message("The " .. m.name .. " is slain.", "good")
   self:emit("kill", { monster = m, x = m.x, y = m.y })
   if m.def.bursts then self:burst(m) end

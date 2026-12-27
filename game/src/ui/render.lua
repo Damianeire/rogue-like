@@ -13,6 +13,8 @@ local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Skip = require("src.core.skip")
+local Tally = require("src.core.tally")
+local Entities = require("src.core.entities")
 local Reveal = require("src.ui.chestreveal")
 local Throwing = require("src.core.throwing")
 local Altar = require("src.core.altar")
@@ -341,6 +343,20 @@ function R.update(dt, game)
       elseif ev.name == "rise" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "RISES!", c = "R", t = 0, life = 1.2 }
         shake(4, 0.15)
+      elseif ev.name == "surface" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, splash = true, life = 0.5 }
+        if not d.struck then
+          R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "AMBUSH!", c = "R", t = 0, life = 1.1 }
+          shake(4, 0.15)
+        end
+      elseif ev.name == "dive" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, splash = true, life = 0.5 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "DIVES", c = "c", t = 0, life = 1.0 }
+      elseif ev.name == "charging" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "CRACKLE!", c = "C", t = 0, life = 1.2 }
+      elseif ev.name == "shock" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, life = 0.45 }
+        shake(6, 0.2)
       elseif ev.name == "beat" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
@@ -459,6 +475,30 @@ function R.drawMissiles()
       love.graphics.setColor(col("G", a))
       love.graphics.circle("line", ex, ey, 6)
       love.graphics.setLineWidth(1)
+    elseif f.zone then
+      -- a Thunder Eel letting go: every tile it reaches lights up, a jagged bolt across each
+      for i in pairs(f.zone) do
+        local zx, zy = (i - 1) % f.w, math.floor((i - 1) / f.w)
+        love.graphics.setColor(col("C", 0.55 * a))
+        love.graphics.rectangle("fill", zx * TS + 1, zy * TS + 1, TS - 2, TS - 2)
+        love.graphics.setLineWidth(3)
+        love.graphics.setColor(1, 1, 1, a)
+        local j = (i * 7 + math.floor(f.t * 30) * 5) % 13 - 6
+        love.graphics.line(zx * TS + 4, (zy + 0.5) * TS + j, (zx + 0.35) * TS, (zy + 0.5) * TS - j - 6,
+          (zx + 0.65) * TS, (zy + 0.5) * TS + j + 6, (zx + 1) * TS - 4, (zy + 0.5) * TS - j)
+        love.graphics.setLineWidth(1)
+      end
+    elseif f.splash then
+      -- something breaking the surface: a spreading ring and drops flung up
+      love.graphics.setLineWidth(3)
+      love.graphics.setColor(col("O", a))
+      love.graphics.ellipse("line", cx, cy + TS * 0.25, TS * (0.35 + 0.5 * k), TS * (0.16 + 0.24 * k))
+      love.graphics.setLineWidth(1)
+      love.graphics.setColor(col("C", a))
+      for n = -2, 2 do
+        love.graphics.rectangle("fill", cx + n * TS * (0.12 + 0.22 * k) - 3,
+          cy - math.sin(k * math.pi) * TS * (0.7 - 0.12 * math.abs(n)), 6, 6)
+      end
     elseif f.spores then
       -- a Bloatcap's last breath: a green cloud over the eight tiles round it, puffs drifting up
       love.graphics.setColor(col("l", 0.3 * a))
@@ -707,6 +747,21 @@ function R.drawWorld(game)
     end
   end
 
+  -- a crackling eel: every tile its shock will reach, brighter as the moment gets near
+  for _, m in ipairs(game.monsters) do
+    if m.charge and m.zone and map:isVisible(m.x, m.y) then
+      local soon = m.charge <= 1
+      local a = (soon and 0.42 or 0.26) + 0.12 * math.sin(R.time * (soon and 16 or 8))
+      for i in pairs(m.zone) do
+        if map.visible[i] then
+          local zx, zy = map:xy(i)
+          love.graphics.setColor(col("C", a))
+          love.graphics.rectangle("fill", (zx - 1) * TS + 2, (zy - 1) * TS + 2, TS - 4, TS - 4, 4, 4)
+        end
+      end
+    end
+  end
+
   -- monsters: bosses first so the neighbours their big sprite spills onto stay readable
   for _, m in ipairs(game.monsters) do
     if m.boss and map:isVisible(m.x, m.y) then
@@ -723,7 +778,14 @@ function R.drawWorld(game)
     end
   end
   for _, m in ipairs(game.monsters) do
-    if not m.boss and map:isVisible(m.x, m.y) then
+    if m.sunk then
+      -- under the water: ripples, and nothing else to go on
+      if map:isVisible(m.x, m.y) then
+        local mx, my = R.drawPos(m)
+        love.graphics.setColor(1, 1, 1)
+        sprite(math.floor(R.time * 2.5 + m.x) % 2 == 0 and "ripples" or "ripples2", mx, my)
+      end
+    elseif not m.boss and map:isVisible(m.x, m.y) then
       local mx, my = R.drawPos(m)
       love.graphics.setColor(1, 1, 1)
       sprite(m.sprite, mx, my)
@@ -735,6 +797,14 @@ function R.drawWorld(game)
         love.graphics.print(tostring(m.heap), mx + TS - 14, my + 2 + math.floor(math.sin(R.time * 6) * 2))
       elseif m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
+      end
+      if m.charge then
+        -- turns until it goes off
+        love.graphics.setFont(R.font.med)
+        love.graphics.setColor(0, 0, 0, 0.8)
+        love.graphics.print(tostring(m.charge), mx + TS - 12, my - 14)
+        love.graphics.setColor(col("y"))
+        love.graphics.print(tostring(m.charge), mx + TS - 14, my - 16)
       end
       if m.status then R.drawStatusIcons(m, mx, my) end
       if m.loot then
@@ -1700,7 +1770,84 @@ function R.drawLegends(list, fresh, labels)
       sprite(hero.sprite, tx + 442, ry - 5, 2)
     end
   end
-  shadowText(labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
+  shadowText(labels.x .. ": the Reckoning      " .. labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
+end
+
+-- The Hall's second page: every run added up (src/core/tally.lua).
+local function thousands(n)
+  local s = tostring(math.floor(n))
+  local k
+  repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
+  return s
+end
+
+local RECKONING = {
+  { "Runs finished", "runs" }, { "Beat the Landlord", "won" }, { "Deepest floor", "deepest" },
+  { "Highest level", "level" }, { "Kills", "kills" }, { "Most in one run", "bestKills" },
+  { "Bosses beaten", "bosses" }, { "Biggest hit", "maxHit" }, { "Chests opened", "chests" },
+  { "Potions drunk", "potions" }, { "Vaults opened", "vaults" }, { "Damage dealt", "dealt" },
+  { "Damage taken", "taken" }, { "Turns survived", "turns" },
+}
+
+local spriteByName
+local function monsterSprite(name)
+  if not spriteByName then
+    spriteByName = {}
+    for _, d in ipairs(Entities.defs) do spriteByName[d.name] = d.sprite end
+    for _, d in pairs(Entities.bossById) do spriteByName[d.name] = d.sprite end
+    spriteByName["Spike Plate"] = "trap_spikes"
+    spriteByName["Oil Flask"] = "oil_flask"
+  end
+  return spriteByName[name]
+end
+
+-- One list of names and counts, a bar behind each.
+local function tallyList(title, rows, x, y, w, colour, empty)
+  shadowText(title, R.font.body, x, y, w, "left", "c")
+  love.graphics.setFont(R.font.body)
+  if #rows == 0 then
+    love.graphics.setColor(col("g"))
+    love.graphics.printf(empty, x, y + 40, w, "left")
+  end
+  for i, row in ipairs(rows) do
+    local ry = y + 34 + (i - 1) * 40
+    love.graphics.setColor(col(colour, 0.28))
+    love.graphics.rectangle("fill", x + 42, ry, math.max(6, (w - 42) * row[2] / rows[1][2]), 34, 4, 4)
+    local spr = monsterSprite(row[1])
+    love.graphics.setColor(1, 1, 1)
+    if spr then sprite(spr, x, ry + 1, 2) end
+    love.graphics.print(row[1], x + 52, ry + 6)
+    love.graphics.setColor(col("y"))
+    love.graphics.printf(thousands(row[2]), x + 42, ry + 6, w - 52, "right")
+  end
+end
+
+local reckoned = {}      -- the sorted lists, kept until another run is counted
+function R.drawReckoning(tally, labels)
+  if reckoned.tally ~= tally or reckoned.runs ~= tally.runs then
+    reckoned = { tally = tally, runs = tally.runs, by = Tally.top(tally.by, 5), slain = Tally.top(tally.slain, 5) }
+  end
+  love.graphics.setColor(0, 0, 0, 0.96)
+  love.graphics.rectangle("fill", 0, 0, R.W, R.H)
+  local x, y, w, h = 40, 24, 1200, 672
+  panel(x, y, w, h, "y")
+  shadowText("THE RECKONING", R.font.big, x + 28, y + 14, 700, "left", "y")
+  shadowText("Every run you've finished, added up", R.font.body, x, y + 32, w - 28, "right", "G")
+  love.graphics.setColor(col("g"))
+  love.graphics.rectangle("fill", x + 24, y + 78, w - 48, 2)
+  love.graphics.setFont(R.font.body)
+  for i, row in ipairs(RECKONING) do
+    local ry = y + 98 + (i - 1) * 34
+    love.graphics.setColor(col("G"))
+    love.graphics.print(row[1], x + 40, ry)
+    love.graphics.setColor(col(i <= 3 and "y" or "w"))
+    love.graphics.printf(thousands(tally[row[2]]), x + 40, ry, 460, "right")
+  end
+  local rx, rw = x + 580, 580
+  tallyList("KILLED YOU MOST", reckoned.by, rx, y + 98, rw, "r", "Nothing yet. Give it time.")
+  tallyList("YOU KILLED MOST", reckoned.slain, rx, y + 346, rw, "e", "Counted from your next run on.")
+  shadowText("Pell: " .. Tally.verdict(tally), R.font.body, x, y + h - 78, w, "center", "C")
+  shadowText(labels.x .. ": the ten best runs      " .. labels.b .. ": back", R.font.body, x, y + h - 40, w, "center", "y")
 end
 
 ---------------------------------------------------------------------------
@@ -2039,6 +2186,7 @@ end
 ---------------------------------------------------------------------------
 
 local ARMOURY_DOOR = { name = "Armoury Door", sprite = "door_arms" }
+local RIPPLES = { name = "Ripples", sprite = "ripples" }
 local STONE = { name = "Thirsty Stone", sprite = "altar" }
 local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
@@ -2060,15 +2208,22 @@ function R.drawExamine(game, target, labels, count)
   local w = 470
   local rows = {}
   if target.kind == "trap" then e = Traps.defs[e.id] end
+  local ripples = target.kind == "monster" and e.sunk
   local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
   local lvl
-  if target.kind == "monster" then
+  if ripples then
+    add("Something is lying in wait under the water.", "w")
+    for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
+    add("It thinks you can't see it. Let it go on thinking that.", "C", nil, 10)
+    e = RIPPLES
+  elseif target.kind == "monster" then
     local _, l = Examine.threat(game, e)
     lvl = l
     local extra = (e.bonusDmg or 0) + game:omenMod("monDmg")
     local lo, hi = e.dmg[1] + extra, e.dmg[2] + extra
     local stats = ("HP %d/%d    Hits %d-%d"):format(e.hp, e.maxHp, lo, hi)
     if e.heap then stats = ("A heap of bones    Hits %d-%d when up"):format(lo, hi) end
+    if e.shockDmg then stats = stats .. ("    Shock %d-%d"):format(e.shockDmg[1], e.shockDmg[2]) end
     if e.rangedDmg then stats = stats .. ("    Arrows %d-%d"):format(e.rangedDmg[1], e.rangedDmg[2]) end
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
@@ -2129,10 +2284,10 @@ function R.drawExamine(game, target, labels, count)
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else
-    local tag = (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
+    local tag = (ripples and "Trouble") or (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
       or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap")
       or (target.kind == "altar" and "A gamble") or "Item"
-    love.graphics.setColor(col((target.kind == "merchant" and "m") or (target.kind == "trap" and "R")
+    love.graphics.setColor(col((target.kind == "merchant" and "m") or ((target.kind == "trap" or ripples) and "R")
       or (target.kind == "vault" and "C") or ((target.kind == "armoury" or target.kind == "altar") and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
   end

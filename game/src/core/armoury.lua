@@ -151,7 +151,7 @@ function A.place(seed, depth, map, rooms, start, stairs, free)
       if not def.solo then break end
     end
     local m = Entities.monster(def, pos[1], pos[2], depth)
-    m.guard = true
+    m.guard, m.sunk = true, nil      -- (a guard sleeps on the job, not under it)
     guards[#guards + 1] = m
   end
   MapGen.addDoors(map, room)

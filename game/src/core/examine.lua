@@ -117,6 +117,19 @@ function Examine.traits(m)
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end
   if d.hooks then out[#out + 1] = ("Hooks you in from %d tiles, in a line"):format(d.hooks.range) end
+  if m.sunk then
+    out[#out + 1] = "Strike the ripples: it can't dodge"
+    out[#out + 1] = "Go beside it and it hits you first"
+    out[#out + 1] = "Nothing thrown will reach it"
+    return out
+  end
+  if d.lurks and not m.dived then out[#out + 1] = "Badly hurt, it dives and comes back" end
+  if m.charge then
+    out[#out + 1] = ("CHARGING: %d turn%s left. Get clear"):format(m.charge, m.charge == 1 and "" or "s")
+  elseif d.shocks then
+    out[#out + 1] = ("Charges, then shocks all within %d steps"):format(d.shocks.range)
+    out[#out + 1] = "Its lightning hits other monsters too"
+  end
   if (m.speed or 100) > 100 then out[#out + 1] = "Fast: acts more often than you"
   elseif (m.speed or 100) < 100 then out[#out + 1] = "Slow: you can outpace it" end
   if d.erratic and d.erratic >= 0.3 then out[#out + 1] = "Flits about at random" end

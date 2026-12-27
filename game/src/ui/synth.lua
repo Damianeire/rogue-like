@@ -244,6 +244,26 @@ Synth.sounds = {
     { wave = "square", f = 300, to = 180, dur = 0.05, vol = 0.18, duty = 0.3, at = 0.10, decay = 5 },
     { wave = "saw", f = 140, to = 220, dur = 0.14, vol = 0.16, at = 0.15, decay = 3 },
   },
+  -- something coming up out of the water: a slap and a wash of spray
+  splash = {
+    { wave = "noise", f = 900, to = 2600, dur = 0.10, vol = 0.32, decay = 2 },
+    { wave = "noise", f = 2200, to = 500, dur = 0.28, vol = 0.22, at = 0.08, decay = 2.5 },
+    { wave = "sine", f = 220, to = 110, dur = 0.12, vol = 0.28, at = 0, decay = 3 },
+  },
+  -- a Thunder Eel charging (ticks, climbing) and letting go (a crack and a buzz)
+  crackle = {
+    { wave = "noise", f = 5000, dur = 0.03, vol = 0.20, decay = 5 },
+    { wave = "square", f = 180, dur = 0.05, vol = 0.12, duty = 0.2, at = 0.06, decay = 3 },
+    { wave = "noise", f = 6000, dur = 0.03, vol = 0.22, at = 0.13, decay = 5 },
+    { wave = "square", f = 240, dur = 0.05, vol = 0.13, duty = 0.2, at = 0.19, decay = 3 },
+    { wave = "noise", f = 7000, dur = 0.04, vol = 0.24, at = 0.26, decay = 5 },
+    { wave = "square", f = 320, to = 480, dur = 0.12, vol = 0.14, duty = 0.2, at = 0.31, decay = 2 },
+  },
+  zap = {
+    { wave = "noise", f = 8000, to = 1200, dur = 0.16, vol = 0.38, decay = 2 },
+    { wave = "saw", f = 520, to = 70, dur = 0.24, vol = 0.24, at = 0.01, decay = 2 },
+    { wave = "square", f = 100, to = 60, dur = 0.26, vol = 0.14, duty = 0.2, at = 0.12, decay = 2 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },
