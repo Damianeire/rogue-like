@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.41.0 (2026-12-28)
+- Vaults aren't all alike now. About half are the treasure rooms you know. In some, three fine pieces are on
+  offer and you may take one: the others turn to dust. L1 lets you look at each before you choose.
+- In others a suit of armour stands at the back, with something better at its feet. Take anything and it
+  wakes. It hits hard but it's slow, so you can fight it, or grab and go.
+- One new feat, 37 in all.
+- Try it: get the key off its keeper and open the iron door. About a third of floors from 2 down have one
+  (never a boss floor).
+Sim: clever bot reaches floor 10 in 80% over seeds 1 to 400 (as before). Dumb bot 0/100.
+
 ## v0.40.0 (2026-12-28)
 - A new boss on floor 18: the Kelpie, a black horse made mostly of river. When it rears, a wave is coming:
   three tiles wide, and it carries you with it. Step out sideways. Hurt it and it dives, so watch for ripples.

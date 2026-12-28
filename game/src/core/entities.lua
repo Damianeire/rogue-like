@@ -154,6 +154,16 @@ Entities.defs = {
     minDepth = 6, maxDepth = 99, weight = 5,
     desc = "Big, green, and not interested in your riddles.",
   },
+  {
+    -- stands in some vaults as an empty suit of armour (`m.statue`, Vault.warden) until something is
+    -- taken from the shelves, or something hits it. Its HP and blows go by the floor, not by the table.
+    -- Slow on purpose: grab what you came for and you can walk away from it.
+    id = "vault_warden", name = "Vault Warden", sprite = "warden",
+    hp = 28, dmg = { 4, 8 }, acc = 2, eva = -2, armor = 3, speed = 50, xp = 12,
+    warden = true, solo = true,
+    minDepth = 2, maxDepth = 99, weight = 0,
+    desc = "Nobody has been inside that armour for years. It hasn't let that affect its work.",
+  },
   -- the Flooded Halls (floor 16 down, after the last boss: nothing here touches the floor 10 benchmark)
   {
     id = "sump_hag", name = "Sump Hag", sprite = "sump_hag",

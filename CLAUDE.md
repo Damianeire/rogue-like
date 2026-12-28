@@ -51,7 +51,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      perks (level-up knacks: one of three every level),
                      backgrounds (Sellsword / Duellist / Lamplighter, picked at a new descent),
                      themes (every five floors the stone changes: cellars, crypt, fungal, flooded),
-                     vault (locked treasuries: where they go, what is in them, who has the key),
+                     vault (locked treasuries: where they go, their three kinds, who has the key),
                      armoury (guard rooms full of gear behind crossed-sword doors),
                      altar (the Thirsty Stone: pay HP for a roll of the dice, odds on show),
                      tally (the Reckoning: lifetime numbers over every finished run)

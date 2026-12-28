@@ -6,11 +6,18 @@
 -- the door), locked, hasKey (the hero has it), seen, holderSeen, floorKey (it's lying about) }.
 -- The keeper is an ordinary monster with m.vaultKey = true. The rules are in game.lua.
 --
+-- Three kinds (vault.kind, V.KINDS):
+--   treasury  a prize, a second piece and two potions, all yours
+--   choice    three prizes for three different slots (item.pick): take one and the others crumble
+--   warden    a better prize, and a suit of armour behind it (m.statue) that wakes when anything is
+--             taken (item.warded, then vault.robbed)
+--
 -- Vaults roll their own dice per floor and are carved out of solid rock after everything else has
 -- been placed, so the rest of the floor is the same as it would be without one.
 
 local RNG = require("src.core.rng")
 local Items = require("src.core.items")
+local Entities = require("src.core.entities")
 local Map = require("src.core.map")
 
 local T = Map.T
@@ -23,6 +30,13 @@ V.CHANCE = 0.35          -- of a floor having one (if there's room for it)
 V.KEEPER_HP = 1.5        -- the keeper has this much more HP than its kind
 V.KEEPER_DMG = 1         -- and hits this much harder
 V.SIZES = { { 5, 3 }, { 3, 3 } }   -- inside: tiles along the door's wall, tiles deep; first that fits
+
+V.KINDS = { { id = "treasury", weight = 50 }, { id = "choice", weight = 25 }, { id = "warden", weight = 25 } }
+
+-- (its own dice again, so the kinds don't change where vaults go)
+function V.kindFor(seed, depth)
+  return RNG.stream("vaultkind", seed or 1, depth):weighted(V.KINDS).id
+end
 
 function V.rng(seed, depth)
   return RNG.stream("vault", seed or 1, depth)
@@ -75,7 +89,21 @@ function V.sites(map, rooms, along, deep, outside)
   return out
 end
 
--- What's inside: the prize (Fine or better, from a few floors further down), a second piece of
+-- A piece of gear from floor `depth` of at least quality `q` (or as near as thirty tries get), for a
+-- slot not in `taken`.
+function V.prize(r, depth, q, taken)
+  local best
+  for _ = 1, 30 do
+    local it = Items.random(r, depth, "equipment")
+    if not (taken and taken[it.def.slot]) then
+      if not best or (it.quality or 0) > (best.quality or 0) then best = it end
+      if (it.quality or 0) >= q then return it end
+    end
+  end
+  return best or Items.random(r, depth, "equipment")
+end
+
+-- What's inside a treasury: the prize (Fine or better, from a few floors further down), a second piece of
 -- gear for another slot, and a couple of Healing Potions.
 function V.stock(r, depth)
   local prize
@@ -91,6 +119,28 @@ function V.stock(r, depth)
   local potions = Items.create("potion")
   potions.count = 2
   return prize, second, potions
+end
+
+-- The three on offer in a choice vault: Fine or better, each for a different slot.
+function V.choices(r, depth)
+  local out, taken = {}, {}
+  for i = 1, 3 do
+    out[i] = V.prize(r, depth + 4, 1, taken)
+    taken[out[i].def.slot] = true
+    out[i].pick = true
+  end
+  return out[1], out[2], out[3]
+end
+
+-- The suit of armour for floor `depth`, standing at (x, y).
+function V.warden(depth, x, y)
+  local m = Entities.monster(Entities.byId.vault_warden, x, y, depth)
+  m.maxHp = 16 + 6 * depth
+  m.hp = m.maxHp
+  m.dmg = { 3 + math.floor(depth / 2), 7 + math.floor(depth / 2) }
+  m.xp = 8 + 2 * depth
+  m.statue, m.sprite = true, "warden_still"
+  return m
 end
 
 -- Who has the key: any monster that will stand and fight for it (no bosses, no thieves, and none
@@ -110,7 +160,7 @@ function V.pickKeeper(r, monsters, far)
 end
 
 -- Digs a vault, if the floor rolls one and there's room. outside(x, y) as in V.sites. Returns the
--- vault and its contents as { item, x, y } rows, or nil. The keeper gets the key and its extra HP.
+-- vault, its contents as { item, x, y } rows and its warden if it has one, or nil. The keeper gets the key and its extra HP.
 function V.place(seed, depth, map, rooms, monsters, outside)
   if depth < V.FROM then return nil end
   local r = V.rng(seed, depth)
@@ -140,12 +190,23 @@ function V.place(seed, depth, map, rooms, monsters, outside)
   map:set(site.x, site.y, T.LOCKED)
 
   -- the prize faces the door from the back wall, the rest stand either side of it
-  local prize, second, potions = V.stock(r, depth)
+  local kind = V.kindFor(seed, depth)
+  local prize, second, potions
+  if kind == "choice" then prize, second, potions = V.choices(r, depth)
+  else prize, second, potions = V.stock(r, depth) end
   local deep = (site.dx ~= 0) and (site.x2 - site.x1 + 1) or (site.y2 - site.y1 + 1)
   local bx, by = site.x + site.dx * deep, site.y + site.dy * deep
   local px, py = math.abs(site.dy), math.abs(site.dx)     -- along the back wall
   local side = (site.x2 - site.x1 >= 4 or site.y2 - site.y1 >= 4) and 2 or 1
   if r:chance(0.5) then side = -side end
+  local warden
+  if kind == "warden" then
+    -- it stands against the back wall, and what it guards lies at its feet
+    warden = V.warden(depth, bx, by)
+    prize = V.prize(r, depth + 5, 2)
+    bx, by = bx - site.dx, by - site.dy
+    prize.warded, second.warded, potions.warded = true, true, true
+  end
   local contents = {
     { item = prize, x = bx, y = by },
     { item = second, x = bx + px * side, y = by + py * side },
@@ -153,7 +214,7 @@ function V.place(seed, depth, map, rooms, monsters, outside)
   }
   return { x = site.x, y = site.y, ox = site.ox, oy = site.oy,
     x1 = site.x1, y1 = site.y1, x2 = site.x2, y2 = site.y2,
-    locked = true, hasKey = false, seen = false, holderSeen = false }, contents
+    kind = kind, locked = true, hasKey = false, seen = false, holderSeen = false }, contents, warden
 end
 
 -- Is (x, y) inside the vault (not its door)?

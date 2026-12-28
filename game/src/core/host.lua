@@ -270,6 +270,16 @@ Host.lines = {
     "Open at last. Take everything. It's what they'd have wanted. It isn't.",
     "A vault, cracked. The ballad gets a heist verse. I do love a heist verse.",
   },
+  vault_choice = {
+    "One of three. You'll wonder about the other two for years.",
+    "The {item}, then. I'd have gone for the other one. Any other one.",
+    "Dust. Two perfectly good treasures, and now I'm sneezing.",
+  },
+  warden_wakes = {
+    "It moved. The armour moved. There's nobody in the armour!",
+    "Ah. That one wasn't decorative. It's slow, though. Hint. Hint.",
+    "Somebody's inherited a grudge and no body to keep it in. Walk briskly.",
+  },
   vault_missed = {
     "You've still got the vault key. The vault is back up there. A souvenir, then.",
     "Leaving with the key and without the treasure. Bold. Baffling, but bold.",
@@ -571,7 +581,7 @@ Host.chance = {
   boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
-  vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_missed = 1,
+  vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_choice = 1, warden_wakes = 1, vault_missed = 1,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }
 
@@ -579,7 +589,7 @@ Host.chance = {
 Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = true, timer_out = true, death = true,
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
-  trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true,
+  trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true, vault_choice = true, warden_wakes = true,
   armoury_enter = true, armoury_cleared = true,
   altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true,
   kelpie_boss_phase = true, kelpie_boss_kill = true }

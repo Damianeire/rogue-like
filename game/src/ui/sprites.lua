@@ -897,6 +897,26 @@ D.boss_kelpie = {
   "cAcCAcCCAcCCAcCA",
   ".AAcAAAcAAAcAAA.",
 }
+-- the suit of armour in some vaults: standing there, and with something behind the visor
+D.warden = {
+  ".....kkkkkk.....",
+  "....kGGwGggk....",
+  "....kGwGGggk....",
+  "....kkkkkkkk....",
+  "....kkCkkCkk.kk.",
+  "....kGkkkkgkkGwk",
+  "..kkkGgkkggkkwGk",
+  ".kGGkkkkkkkkkwGk",
+  "kGwGggGyygggkwGk",
+  "kGGgkGgyygKkkwGk",
+  "kgGkkGggggKkgwGk",
+  ".kkGkkgggKk.nyyn",
+  ".kGgknnyynnkkggk",
+  "..kkkGgkkgKk.nn.",
+  "...kGGgk.kggk.yk",
+  "...kkkkk.kkkkk..",
+}
+D.warden_still = recolor(D.warden, { C = "K" })
 -- a won run's mark in the Hall of Legends
 D.crown = {
   "................",

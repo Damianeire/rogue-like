@@ -99,7 +99,7 @@ end
 local function adjacentMonsters(game)
   local p, list = game.player, {}
   for _, m in ipairs(game.monsters) do
-    if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then list[#list + 1] = m end
+    if not m.statue and math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then list[#list + 1] = m end
   end
   return list
 end
@@ -131,6 +131,19 @@ function Bot.equipUpgrade(game)
     if entry.def.slot then
       local gain = Bot.sheetValue(game:previewEquip(entry, sheetTry)) - base
       if gain > bestGain then best, bestGain = i, gain end
+    end
+  end
+  return best
+end
+
+-- In a choice vault (item.pick), the one of those in view most worth having, or nil.
+function Bot.bestPick(game)
+  local base, best, bestGain = nil, nil, nil
+  for _, it in ipairs(game.items) do
+    if it.pick and it.seen then
+      base = base or Bot.sheetValue(game:statSheet(sheetNow))
+      local gain = Bot.sheetValue(game:previewEquip(it, sheetTry)) - base
+      if not best or gain > bestGain then best, bestGain = it, gain end
     end
   end
   return best
@@ -652,9 +665,16 @@ function Bot.decideClever(game)
 
   -- loot we can see or remember
   local occ = game:occupancy()
+  -- (of a vault's one-of-three, only the best will do: mind not to tread on the others)
+  local pick = Bot.bestPick(game)
+  if pick then
+    for _, it in ipairs(game.items) do
+      if it.pick and it ~= pick then occ[map:idx(it.x, it.y)] = true end
+    end
+  end
   local step = Bot.bfs(game, function(x, y)
     for _, it in ipairs(game.items) do
-      if it.x == x and it.y == y and it.seen then return true end
+      if it.x == x and it.y == y and it.seen and (not it.pick or it == pick) then return true end
     end
     return false
   end, false, occ)

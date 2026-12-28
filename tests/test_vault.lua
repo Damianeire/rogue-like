@@ -12,12 +12,12 @@ local Map = require("src.core.map")
 local T = Map.T
 local t = {}
 
--- A game on floor `depth` that has a vault (searching seeds from `from`).
-local function withVault(depth, from)
+-- A game on floor `depth` that has a vault of this kind (searching seeds from `from`).
+local function withVault(depth, from, kind)
   for seed = from or 1, (from or 1) + 400 do
     local g = Game.new(seed)
     g:newFloor(depth)
-    if g.vault then return g end
+    if g.vault and g.vault.kind == (kind or "treasury") then return g end
   end
   error("no vault found")
 end
@@ -141,8 +141,10 @@ function t.vaults_leave_the_rest_of_the_floor_alone()
   local with, had = snapshot(1)
   Vault.CHANCE = chance
   assert(had, "there was one")
-  assert(#with.monsters == #without.monsters and with.rng:float() == without.rng:float(), "same dice")
+  local extra = with.monsters[#with.monsters].def.warden and 1 or 0
+  assert(#with.monsters == #without.monsters + extra and with.rng:float() == without.rng:float(), "same dice")
   for i, m in ipairs(with.monsters) do
+    if m.def.warden then break end
     local o = without.monsters[i]
     assert(m.def == o.def and m.x == o.x and m.y == o.y)
   end
@@ -272,6 +274,125 @@ end
 function t.pell_has_lines_for_it()
   for _, k in ipairs({ "vault_seen", "keeper_seen", "key_found", "vault_open", "vault_missed" }) do
     assert(#Host.lines[k] >= 2 and Host.chance[k], k)
+  end
+end
+
+-- What lies in the vault, and its suit of armour if it has one.
+local function inside(g)
+  local list, warden = {}, nil
+  for _, it in ipairs(g.items) do if Vault.inside(g.vault, it.x, it.y) then list[#list + 1] = it end end
+  for _, m in ipairs(g.monsters) do if m.def.warden then warden = m end end
+  return list, warden
+end
+
+-- That vault open, the hero in its doorway and nobody else about but the warden.
+local function opened(kind, from)
+  local g = withVault(5, from, kind)
+  local v = g.vault
+  local items, warden = inside(g)
+  g.monsters, g.traps = { warden }, {}
+  v.hasKey = true
+  g.player.x, g.player.y = v.ox, v.oy
+  assert(g:playerAction({ type = "move", dx = v.x - v.ox, dy = v.y - v.oy }))
+  g.player.x, g.player.y = v.x, v.y
+  g.player.hp, g.player.maxHp = 200, 200
+  g:updateFOV()
+  g.playerDist = g.map:distances(v.x, v.y, 30)
+  return g, items, warden
+end
+
+local function stand(g, x, y)
+  g.player.x, g.player.y = x, y
+  g:updateFOV()
+  g:onPlayerEnter()
+  g.playerDist = g.map:distances(x, y, 30)
+end
+
+function t.every_kind_turns_up()
+  local n = {}
+  for seed = 1, 400 do
+    local k = Vault.kindFor(seed, 4)
+    n[k] = (n[k] or 0) + 1
+  end
+  assert(n.treasury > 160 and n.choice > 70 and n.warden > 70)
+end
+
+function t.a_choice_is_three_good_things_and_you_get_one()
+  for k = 1, 8 do
+    local g, items = opened("choice", k * 37)
+    assert(#items == 3)
+    local slots = {}
+    for _, it in ipairs(items) do
+      assert(it.pick and it.def.slot and not slots[it.def.slot], "three slots")
+      slots[it.def.slot] = true
+    end
+    local want = items[k % 3 + 1]
+    local before = #g.items
+    stand(g, want.x, want.y)
+    assert(#g.items == before - 3, "one taken, two gone")
+    assert(not want.pick and hasEvent(g, "vault_choice"))
+    local got = 0
+    for _, it in ipairs(g.player.inventory) do if it.id == want.id then got = got + 1 end end
+    assert(got == 1)
+  end
+end
+
+function t.the_armour_stands_still_until_you_take_something()
+  local g, items, w = opened("warden")
+  assert(w and w.statue and #items == 3)
+  assert(#g:visibleMonsters() == 0, "it's furniture")
+  local x, y = w.x, w.y
+  for _ = 1, 6 do g:playerAction({ type = "wait" }) end
+  assert(w.statue and w.x == x and w.y == y)
+  stand(g, items[1].x, items[1].y)
+  assert(g.vault.robbed and #inside(g) == 2, "the rest is still yours to take")
+  for _ = 1, 4 do g:playerAction({ type = "wait" }) end
+  assert(not w.statue and w.awake and w.sprite == "warden" and hasEvent(g, "warden_wakes"))
+  assert(#g:visibleMonsters() == 1)
+end
+
+function t.the_armour_also_minds_being_hit()
+  local g, _, w = opened("warden", 90)
+  w.hp = w.hp - 1
+  g:monsterAct(w)
+  assert(not w.statue)
+  local before = g.player.hp
+  g.player.x, g.player.y = w.x, w.y
+  for _, d in ipairs(Map.DIRS) do
+    if g.map:isWalkable(w.x + d[1], w.y + d[2]) then g.player.x, g.player.y = w.x + d[1], w.y + d[2] end
+  end
+  for _ = 1, 12 do g:monsterAct(w) end
+  assert(g.player.hp < before)
+  g:killMonster(w)
+  assert(g.achievements.unlocked.not_on_display)
+end
+
+function t.the_armour_is_slow_and_grows_with_the_floor()
+  local a, b = Vault.warden(2, 1, 1), Vault.warden(12, 1, 1)
+  assert(a.speed == 50 and b.maxHp > a.maxHp * 2 and b.dmg[1] > a.dmg[1])
+end
+
+function t.the_new_kinds_save_and_load()
+  for _, kind in ipairs({ "choice", "warden" }) do
+    local g = withVault(5, 1, kind)
+    local g2 = assert(Game.deserialize(g:serialize()))
+    local items, w = inside(g2)
+    assert(#items == 3 and g2.vault.kind == kind and (w ~= nil) == (kind == "warden"))
+    assert(kind == "choice" and items[1].pick or kind == "warden" and items[1].warded and w.statue)
+  end
+end
+
+function t.the_clever_bot_takes_the_best_of_three()
+  for k = 1, 5 do
+    local g, items = opened("choice", k * 31)
+    local wanted, taken
+    for _ = 1, 40 do
+      wanted = Bot.bestPick(g) or wanted
+      Bot.step(g, "clever")
+      if #inside(g) == 0 then break end
+    end
+    for _, it in ipairs(items) do if not it.pick then taken = it end end
+    assert(taken and taken == wanted, "took the one it was after")
   end
 end
 

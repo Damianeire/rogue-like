@@ -172,6 +172,38 @@ function t.the_flooded_halls()
   end)
 end
 
+function t.the_vaults()
+  withRender(function(R, frame)
+    local done = {}
+    for seed = 1, 300 do
+      local g = Game.new(seed)
+      g:newFloor(5)
+      local v = g.vault
+      if v and not done[v.kind] then
+        done[v.kind] = true
+        R.attach(g)
+        local warden
+        for _, m in ipairs(g.monsters) do if m.def.warden then warden = m end end
+        g.monsters = { warden }
+        v.hasKey = true
+        g.player.x, g.player.y = v.ox, v.oy
+        g:playerAction({ type = "move", dx = v.x - v.ox, dy = v.y - v.oy })
+        g.player.x, g.player.y = v.x, v.y
+        g:updateFOV()
+        frame(g)
+        for _, e in ipairs(Examine.targets(g)) do R.drawExamine(g, e, LABELS, 1) end
+        for _, it in ipairs(g.items) do
+          if it.pick or it.warded then g.player.x, g.player.y = it.x, it.y break end
+        end
+        g:onPlayerEnter()
+        if warden then g:monsterAct(warden) assert(not warden.statue) end
+        frame(g)
+      end
+    end
+    assert(done.treasury and done.choice and done.warden)
+  end)
+end
+
 function t.the_kelpie()
   withRender(function(R, frame)
     for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do

@@ -639,7 +639,13 @@ function love.load(args)
       -- screenshot helper: a vault on this floor (or the next that has one). "door": outside it;
       -- "key": the same with the key in hand; "open": just opened; "keeper": beside the keeper
       local d = g.depth
-      while not g.vault and d < 40 do d = d + 1; g:newFloor(d) end
+      -- (or "choice" / "warden": in the middle of an open one of that kind; "wakes": the armour stirring)
+      local kind = ({ choice = "choice", warden = "warden", wakes = "warden" })[opts.vault]
+      while not (g.vault and (not kind or g.vault.kind == kind)) and d < 200 do
+        d = d + 1
+        g.seed = g.seed + (kind and 1 or 0)
+        g:newFloor(kind and 5 or d)
+      end
       local v, p = g.vault, g.player
       if v then
         local x, y = v.ox, v.oy
@@ -660,13 +666,23 @@ function love.load(args)
         g:updateFOV()
         Render.attach(g)
         g.popups = {}
+        if kind then
+          v.hasKey = true
+          g:playerAction({ type = "move", dx = v.x - x, dy = v.y - y })
+          p.x, p.y = v.x, v.y
+          g:updateFOV()
+          if opts.vault == "wakes" then
+            for _ = 1, 2 do g:playerAction({ type = "move", dx = v.x - x, dy = v.y - y }) end
+            for _, m in ipairs(g.monsters) do if m.def.warden and m.statue then g:monsterAct(m) end end
+          end
+        end
         if opts.vault == "open" then g:playerAction({ type = "move", dx = v.x - x, dy = v.y - y }) end
         local dt = 1 / 60
         for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
         if opts.mode == "examine" then
           startExamine(g)
           for i, e in ipairs(state.examine and state.examine.list or {}) do
-            if e.kind == "vault" or e.ref.vaultKey then state.examine.idx = i; Render.focus = e; break end
+            if e.kind == "vault" or e.ref.vaultKey or (kind and (e.ref.pick or e.ref.statue)) then state.examine.idx = i; Render.focus = e; break end
           end
         end
       end

@@ -109,6 +109,12 @@ local AFFLICTS = {
 function Examine.traits(m)
   local d, out = m.def, {}
   if m.vaultKey then out[#out + 1] = "Has the vault key: tougher than its kind" end
+  if m.statue then
+    out[#out + 1] = "An empty suit of armour. Probably"
+    out[#out + 1] = "Take anything here and it wakes"
+    out[#out + 1] = "Slow: grab it and go, if you like"
+    return out
+  end
   if m.boss then
     local moves = { summon = "Calls for reinforcements", charge = "Charges in a straight line",
       shout = "Her wail stuns" }

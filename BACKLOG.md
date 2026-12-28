@@ -469,8 +469,10 @@ Do these first, in this order, before Phase 1.
   Duellist over the same 600: 80.0%.)
 - [x] A feat each for cracking a vault, clearing an armoury, feeding the Thirsty Stone three times and beating
   the Landlord. (v0.38.0: Withdrawal, Call to Arms, Blood Money, Paid in Full.)
-- [ ] Vault variety: now and then something other than gear on the back wall (a chest that isn't a
-  chest, a sleeping guardian, a shelf of potions to pick one from).
+- [x] Vault variety: now and then something other than gear on the back wall. (v0.41.0: `vault.kind`, its own dice:
+  treasury 50, choice 25 (three Fine+ pieces from depth + 4, `item.pick`), warden 25 (Vault Warden, `m.statue`,
+  wakes once `vault.robbed` or hurt; prize from depth + 5). Clever, seeds 1-400, floor 10: 79.8%.
+  `--vault choice|warden|wakes` helper.)
 - [x] The Landlord's floor should look like his: a bar, barrels and stools in the stairs room. (v0.38.0, looks
   only: `Game:taproom`, floorboards, and kegs, bottles and a pint sign on the back wall. Nothing stands on
   the floor, so nothing looks solid that isn't.)
@@ -493,6 +495,10 @@ Do these first, in this order, before Phase 1.
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
 - [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
   Show it on the daily screen; check each with `sim.lua --daily`.
+- [ ] The clever bot always fights a Vault Warden: teach it to grab and go when the fight looks dear.
+- [ ] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
+- [ ] A floor event for the Fungal Caverns (floors 11 to 15): spore drifts that move from room to room.
+- [ ] Look at a worn item beside the one on the floor in the examine panel (better or worse, at a glance).
 - [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
 - [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
   (v0.39.0: the Reckoning, X from the Hall of Legends. `src/core/tally.lua`, kept in tally.txt.)

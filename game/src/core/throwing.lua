@@ -78,7 +78,7 @@ function Throwing.targets(game, def)
   local p, map = game.player, game.map
   local list = {}
   for _, m in ipairs(game.monsters) do
-    if m.hp > 0 and not m.sunk and map:isVisible(m.x, m.y) then
+    if m.hp > 0 and not m.sunk and not m.statue and map:isVisible(m.x, m.y) then
       local d = Throwing.distance(p.x, p.y, m.x, m.y)
       if d <= def.range then
         local hit = Throwing.flight(game, m.x, m.y)

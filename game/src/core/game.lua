@@ -523,11 +523,12 @@ function Game:newFloor(depth)
   -- a locked vault, its key on some monster's belt (its own dice: see src/core/vault.lua)
   self.vault = nil
   if not self.boss then
-    local contents
-    self.vault, contents = Vault.place(self.seed, depth, map, rooms, self.monsters, function(x, y)
+    local contents, warden
+    self.vault, contents, warden = Vault.place(self.seed, depth, map, rooms, self.monsters, function(x, y)
       return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y)
     end)
     for _, c in ipairs(contents or {}) do self:placeItem(c.item, c.x, c.y) end
+    if warden then self.monsters[#self.monsters + 1] = warden end
   end
 
   -- or an armoury: a room of good steel with guards in it (its own dice: see src/core/armoury.lua)
@@ -764,11 +765,12 @@ function Game:hasItemAt(x, y)
   return false
 end
 
--- Monsters in view, bar the ones under water (all you can see of those is ripples).
+-- Monsters in view, bar the ones under water (all you can see of those is ripples) and a vault's
+-- suit of armour that hasn't moved yet.
 function Game:visibleMonsters()
   local list = {}
   for _, m in ipairs(self.monsters) do
-    if not m.sunk and self.map:isVisible(m.x, m.y) then list[#list + 1] = m end
+    if not m.sunk and not m.statue and self.map:isVisible(m.x, m.y) then list[#list + 1] = m end
   end
   return list
 end
@@ -1015,6 +1017,7 @@ end
 
 function Game:onPlayerEnter()
   local p = self.player
+  local lifted
   for i = #self.items, 1, -1 do
     local it = self.items[i]
     if it.x == p.x and it.y == p.y then
@@ -1027,9 +1030,11 @@ function Game:onPlayerEnter()
         local suffix = entry.count > 1 and (" (x" .. entry.count .. ")") or ""
         self:message("You pick up the " .. it.name .. suffix .. ".", "loot")
         self:emit("pickup", { item = it })
+        if it.pick or it.warded then lifted = it end
       end
     end
   end
+  if lifted then self:liftVaultItem(lifted) end
   if self.map:get(p.x, p.y) == T.STAIRS then
     if self.stairsSealed then
       self:message(self:sealedText(), "bad")
@@ -1082,8 +1087,46 @@ function Game:tryVault()
   self.map:unlock(v.x, v.y)
   self.stats.vaults = (self.stats.vaults or 0) + 1
   self:message("The key turns. The iron door swings open.", "good")
+  if v.kind == "choice" then self:message("Three treasures on the shelves. The sign says: ONE EACH.", "info")
+  elseif v.kind == "warden" then self:message("A suit of armour stands at the back. It looks empty.", "info") end
   self:emit("vault_open", { x = v.x, y = v.y })
   return true
+end
+
+-- Something lifted off a vault's shelf: in a choice vault the other two crumble, and where a suit of
+-- armour stands guard it has seen you do it (Game:wardenAct).
+function Game:liftVaultItem(it)
+  if it.pick then
+    it.pick = nil
+    local gone = {}
+    for i = #self.items, 1, -1 do
+      local o = self.items[i]
+      if o.pick then
+        gone[#gone + 1] = { x = o.x, y = o.y }
+        table.remove(self.items, i)
+      end
+    end
+    if #gone > 0 then
+      self:message("The others crumble to dust. One each, it seems.", "info")
+      self:emit("vault_choice", { item = it, gone = gone })
+    end
+  end
+  if it.warded then
+    it.warded = nil
+    if self.vault then self.vault.robbed = true end
+  end
+end
+
+-- An empty suit of armour (m.statue) stands there until something is taken or something hits it.
+-- Waking uses up its action.
+function Game:wardenAct(m)
+  if m.hp >= m.maxHp and not (self.vault and self.vault.robbed) then return end
+  m.statue, m.sprite = nil, m.def.sprite
+  m.awake, m.lost = true, 0
+  if self.map:isVisible(m.x, m.y) then
+    self:message("The suit of armour turns its head. There is nobody in it.", "bad")
+    self:emit("warden_wakes", { monster = m, x = m.x, y = m.y })
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -1668,7 +1711,7 @@ function Game:alertNearby(m)
   if self:bless("noAlert") == true then return end
   local woke = 0
   for _, o in ipairs(self.monsters) do
-    if o ~= m and not o.awake and not o.boss and not o.sunk and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
+    if o ~= m and not o.awake and not o.boss and not o.sunk and not o.statue and math.abs(o.x - m.x) + math.abs(o.y - m.y) <= r then
       o.awake = true
       o.lost = 0
       woke = woke + 1
@@ -1694,6 +1737,7 @@ function Game:monsterAct(m)
     if m.heap <= 0 then self:rise(m) end
     return
   end
+  if m.statue then return self:wardenAct(m) end
   if m.loot then return self:thiefFlee(m) end
   if m.sunk then return self:lurkAct(m) end
   if map:isVisible(m.x, m.y) then

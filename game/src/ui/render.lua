@@ -357,6 +357,13 @@ function R.update(dt, game)
       elseif ev.name == "shock" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, life = 0.45 }
         shake(6, 0.2)
+      elseif ev.name == "vault_choice" then
+        for _, g in ipairs(d.gone) do
+          R.floaters[#R.floaters + 1] = { x = g.x, y = g.y - 0.2, text = "DUST", c = "G", t = 0, life = 1.2 }
+        end
+      elseif ev.name == "warden_wakes" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "IT WAKES!", c = "R", t = 0, life = 1.4 }
+        shake(4, 0.2)
       elseif ev.name == "rears" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1, text = "IT REARS!", c = "C", t = 0, life = 1.3 }
       elseif ev.name == "wave" then
@@ -749,6 +756,12 @@ function R.drawWorld(game)
   for _, it in ipairs(game.items) do
     if map:isVisible(it.x, it.y) and not R.inFlight(it) then
       local bob = math.floor(math.sin(R.time * 3 + it.x) * 2)
+      if it.pick then
+        -- one of three in a vault: a ring of light under each
+        love.graphics.setColor(col("y", 0.30 + 0.12 * math.sin(R.time * 3 + it.x + it.y)))
+        love.graphics.ellipse("fill", (it.x - 0.5) * TS, it.y * TS - 6, TS * 0.48, TS * 0.18)
+        love.graphics.setColor(1, 1, 1)
+      end
       sprite(it.sprite, (it.x - 1) * TS, (it.y - 1) * TS + bob)
     end
   end
@@ -845,7 +858,7 @@ function R.drawWorld(game)
         love.graphics.setColor(1, 1, 1)
         sprite("vault_key", mx + TS / 2 - 16, my - 36 + math.floor(math.sin(R.time * 4) * 2), 2)
       end
-      if not m.awake then
+      if not m.awake and not m.statue then
         love.graphics.setFont(R.font.small)
         love.graphics.setColor(col("G", 0.8))
         love.graphics.print("z", mx + TS - 12, my - 4 + math.sin(R.time * 2) * 3)
@@ -2287,6 +2300,8 @@ function R.drawExamine(game, target, labels, count)
     elseif d.slot then
       add((Game.SLOT_LABELS[d.slot] or "Gear") .. ": " .. (bits ~= "" and bits or "no stats"), "y")
     else add("Walk over it to pick it up.", "G", R.font.small) end
+    if e.pick then add("One of three: take it, and the others are gone.", "R") end
+    if e.warded then add("That suit of armour is watching it.", "R") end
     add(d.desc or "", "C", nil, 10)
   end
   local headH = 96
