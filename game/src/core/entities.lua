@@ -193,6 +193,9 @@ Entities.TUNING = {
   alertRadius = 8,      -- a monster that spots you wakes sleeping monsters this close to it
   alertFrom = 2,        -- first floor where that happens (floor 1 stays gentle)
   bossFloorCount = 0.7, -- regular monster count on boss floors (the crew clears the set for the boss)
+  -- below the Landlord (v0.40: tests/deep.lua measures these; floors 1 to 15 don't see them)
+  deepGrowth = 0.5,     -- each floor below 15 counts as this much of a floor for the growth above
+  deepCount = 0.4,      -- of the usual monster count
 }
 
 Entities.byId = {}
@@ -256,8 +259,32 @@ Entities.final = {
   intro = "The Landlord! So this is where the floor went. He says you owe him for the pint.",
 }
 
+-- Bosses that keep to one floor instead of taking a turn in the cycle.
+-- waves = the "wave" move (Game:bossWave): rears for `charge` of its own actions, then a wave rolls out
+--   three tiles wide and `length` long toward the hero, hurting and sweeping back (up to `push` tiles)
+--   everything in its path. "dive" is a lurker's dive (see `lurks` above), once a phase.
+Entities.floorBosses = {
+  [18] = {
+    id = "kelpie", name = "Kelpie", sprite = "boss_kelpie", floorCount = 0.5,
+    hp = 230, dmg = { 10, 14 }, acc = 3, eva = 0, armor = 1, speed = 100, xp = 140,
+    waves = { length = 6, charge = 2, push = 3, dmg = { 18, 24 } },
+    lurks = { dive = 1, away = 4 },
+    phases = {
+      { below = 1.01, moves = { "wave" }, cooldown = 5 },
+      { below = 0.6, moves = { "dive", "wave" }, cooldown = 5,
+        say = "The Kelpie tosses its head, and the water climbs an inch." },
+      { below = 0.3, moves = { "dive", "wave" }, cooldown = 4,
+        say = "The Kelpie screams like a gate in a gale." },
+    },
+    habits = { "Rears, then a wave, three tiles wide", "Hurt, it dives: strike the ripples" },
+    desc = "A black horse made mostly of river. It would love you to climb on. Don't climb on.",
+    intro = "A Kelpie. Lovely horse. Drowns people. When it rears up, step out of its way. Sideways.",
+  },
+}
+
 Entities.bossById = {}
 for _, d in ipairs(Entities.bosses) do Entities.bossById[d.id] = d end
+for _, d in pairs(Entities.floorBosses) do Entities.bossById[d.id] = d end
 Entities.bossById[Entities.final.id] = Entities.final
 
 -- Which of a boss's phases it is in (index, phase), or nil for one without any.
@@ -281,6 +308,7 @@ function Entities.bossFor(depth)
   local every = Entities.BOSS_EVERY
   if depth < every or depth % every ~= 0 then return nil end
   if depth == Entities.FINAL_DEPTH then return Entities.final, 0 end
+  if Entities.floorBosses[depth] then return Entities.floorBosses[depth], 0 end
   local n = depth / every                       -- 1, 2, 3, ...
   local list = Entities.bosses
   return list[(n - 1) % #list + 1], math.floor((n - 1) / #list)
@@ -300,6 +328,7 @@ function Entities.boss(def, x, y, lap)
     x = x, y = y,
     hp = hp, maxHp = hp,
     dmg = { def.dmg[1] + up, def.dmg[2] + up },
+    waveDmg = def.waves and { def.waves.dmg[1] + up, def.waves.dmg[2] + up } or nil,
     acc = def.acc + lap, eva = def.eva, armor = def.armor + math.floor(lap / 2),
     speed = def.speed,
     xp = def.xp * (1 + lap),
@@ -330,7 +359,10 @@ function Entities.monster(def, x, y, depth)
   local tune = Entities.TUNING
   depth = depth or 1
   -- Monsters grow as you go deeper, and those met past their usual depth get tougher still.
-  local below = math.max(0, depth - def.minDepth)
+  -- (gently below the Landlord: a hero gains about half as much there as a troll would)
+  local last = Entities.FINAL_DEPTH
+  local below = math.max(0, math.min(depth, last) - def.minDepth)
+    + math.max(0, depth - math.max(last, def.minDepth)) * tune.deepGrowth
   local over = math.max(0, depth - def.maxDepth)
   local hp = math.floor(def.hp * (1 + tune.hpGrowth * below) + 0.5) + over * 2
   local dmgUp = math.floor(over / 2) + (tune.dmgEvery > 0 and math.floor(below / tune.dmgEvery) or 0)

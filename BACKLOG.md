@@ -450,10 +450,13 @@ Do these first, in this order, before Phase 1.
 ## Ongoing (do one when the top item is blocked or done early)
 
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail. (Done: the eight
-  plainest monsters, v0.39.0. Next: kobold, skeleton archer and snatchling, then the bosses, then armour.)
+  plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0. Next: armour and
+  weapons, then the hero and the Landlord.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
-- [ ] Profile on a large map and fix any frame time spikes.
+- [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
+  16 to 27 draw calls and 3 KB of garbage on any floor; a turn takes 0.2 ms, 1 at worst; the autosave every 100
+  turns took 5 and was the one real hitch. Now half that, and the bytes are the same.)
 - [x] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
   keeping old legends.txt lines readable. (v0.34.1: an optional ninth field; older runs show "-".)
 - [ ] Clever bot and the Gaffling: it doesn't yet step out of a Gaffling's line or count the hook in
@@ -474,10 +477,18 @@ Do these first, in this order, before Phase 1.
 - [x] Something new below floor 15 for those who keep delving: the Flooded Halls have no monsters of their own.
   (v0.39.0: Sump Hag (`lurks`) and Thunder Eel (`shocks`), kept to that theme by `needs = "flooded"`.
   Grudgebones now run to floor 20 and Gafflings all the way down, where there were only trolls.)
-- [ ] Below floor 15 it's a cliff: the clever bot, set down on floor 16 with full health and its floor 15 gear,
+- [x] Below floor 15 it's a cliff: the clever bot, set down on floor 16 with full health and its floor 15 gear,
   dies there in 72 of 100 tries, 200 turns in (it was 84). Find out why (30 monsters a floor? HP growth?)
   and ease it on the monster side, so beating the Landlord buys more than one floor. Leave floors 1-15 alone.
-- [ ] A boss for floor 18 that belongs in the water, instead of the ordinary three coming round again.
+  (v0.40.0: `tests/deep.lua`, 200 heroes brought to floor 16 warded. Share clearing floors 16 / 17 / 18: as it was
+  24 / 6 / 2%; `deepCount` 0.7 with `deepGrowth` 0.5 49 / 15 / 9%; 0.5 and 0.5 62 / 30 / 17%; 0.5 and 0 64 / 31 / 24%;
+  0.35 and 0.5 74 / 46 / 35% (all those with an easier Kelpie); 0.4 and 0.5 with the final Kelpie 73 / 51 / 26%, chosen.)
+- [x] A boss for floor 18 that belongs in the water, instead of the ordinary three coming round again.
+  (v0.40.0: the Kelpie, `Entities.floorBosses[18]`; `Game:bossWave` / `breakWave`, and a dive in each later phase.
+  Alone with it at full health the clever bot wins 90% (Landlord 81%), but it never forgets to step aside.
+  Floor 21 on, the ordinary three still come round. `--kelpie see|rears|wave|under` helper.)
+- [ ] Floors 21 and 24: the ordinary bosses there are weaker than a troll (a Goblin Warlord on lap 2 has 75 HP).
+  Give them bodyguards, or a floor boss of their own.
 - [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
 - [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
@@ -485,5 +496,6 @@ Do these first, in this order, before Phase 1.
 - [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
 - [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
   (v0.39.0: the Reckoning, X from the Hall of Legends. `src/core/tally.lua`, kept in tally.txt.)
-- [ ] Clear the drawing code of names that hide others (v0.38.0's crash was a local called `bar` over the
+- [x] Clear the drawing code of names that hide others (v0.38.0's crash was a local called `bar` over the
   function `bar`): a small test that reads the source for locals reusing a file-level function's name.
+  (v0.40.0: tests/test_shadowing.lua, over the whole game. It found no others.)

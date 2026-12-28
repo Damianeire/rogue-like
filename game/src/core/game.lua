@@ -160,6 +160,7 @@ function Game:applyCatches(m)
 end
 
 -- On arriving at a shrine floor (by descending, not by newFloor directly).
+Game.BOSS_UNDER = 12    -- its own actions a boss stays under water (Game:lurkAct) before coming up anyway
 Game.CLEAN_STREAK = 5   -- kills in a row without being hit before Pell remarks on it
 
 function Game:offerShrine()
@@ -433,6 +434,7 @@ function Game:newFloor(depth)
 
   local tune = Entities.TUNING
   local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
+  if depth > Entities.FINAL_DEPTH then nMon = math.floor(nMon * tune.deepCount + 0.5) end
   if self.boss then nMon = math.floor(nMon * (bossDef.floorCount or tune.bossFloorCount) + 0.5) end
   nMon = nMon + self:bless("monsters")
   local placed, k = 0, 0
@@ -1714,7 +1716,7 @@ function Game:monsterAct(m)
   if m.def.ranged and self:rangedAct(m) then return end
   if m.def.hooks and self:hookAct(m) then return end
   if m.def.shocks and self:shockAct(m) then return end
-  if m.def.lurks and self:dive(m) then return end
+  if m.def.lurks and not m.boss and self:dive(m) then return end
 
   if math.abs(m.x - p.x) + math.abs(m.y - p.y) == 1 then
     self:attack(m, p)
@@ -1992,9 +1994,10 @@ function Game:zap(e, dmg, by)
   if e == p then
     self.stats.damageTaken = self.stats.damageTaken + dmg
     self.stats.cleanKills = 0
-    self:message(("The %s's lightning goes through you for %d!"):format(by.name, dmg), "bad")
+    self:message((by.def.waves and "The %s's wave slams into you for %d!" or "The %s's lightning goes through you for %d!")
+      :format(by.name, dmg), "bad")
   elseif self.map:isVisible(e.x, e.y) then
-    self:message(("The lightning hits the %s for %d."):format(e.name, dmg), "info")
+    self:message(("The %s hits the %s for %d."):format(by.def.waves and "wave" or "lightning", e.name, dmg), "info")
   end
   self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = e ~= p, ranged = true, monster = e ~= p and e or nil })
   if e.hp > 0 then return false end
@@ -2003,7 +2006,7 @@ function Game:zap(e, dmg, by)
     return self.dead
   end
   self:killMonster(e)
-  if e.hp <= 0 then self:emit("shock_kill", { monster = e, by = by }) end
+  if e.hp <= 0 and by.def.shocks then self:emit("shock_kill", { monster = e, by = by }) end
   return e.hp <= 0
 end
 
@@ -2050,17 +2053,19 @@ function Game:surface(m, struck)
   m.sunk, m.hunting, m.away = nil, nil, nil
   m.awake, m.lost = true, 0
   if self.map:isVisible(m.x, m.y) then
-    self:message((struck and "A %s comes up spluttering!" or "A %s bursts out of the water!"):format(m.name),
+    self:message((struck and "%s %s comes up spluttering!" or "%s %s bursts out of the water!"):format(m.boss and "The" or "A", m.name),
       struck and "good" or "bad")
     self:emit("surface", { monster = m, x = m.x, y = m.y, struck = struck })
   end
 end
 
--- Badly hurt, a lurker goes under again, once, to come at you from somewhere else. True if it did.
+-- Badly hurt, a lurker goes under again, once (a boss once a phase), to come at you from somewhere
+-- else. True if it did.
 function Game:dive(m)
   local l = m.def.lurks
-  if m.dived or m.hp > m.maxHp * l.dive or self.map:get(m.x, m.y) ~= T.FLOOR then return false end
-  m.dived, m.sunk, m.hunting, m.away = true, true, true, l.away
+  if m.dived == (m.boss and m.phase or true) or m.hp > m.maxHp * l.dive or self.map:get(m.x, m.y) ~= T.FLOOR then return false end
+  m.dived, m.sunk, m.hunting, m.away = m.boss and m.phase or true, true, true, l.away
+  m.under = 0
   if m.status then m.status.burning = nil end      -- (that's one way to put it out)
   if self.map:isVisible(m.x, m.y) then
     self:message(("The %s slips under the water."):format(m.name), "bad")
@@ -2088,11 +2093,16 @@ function Game:lurkAct(m)
     m.pounce = nil
     return
   end
+  if m.boss then
+    -- a boss won't sulk down there: if you've gone where the water doesn't, it comes up and walks
+    m.under = (m.under or 0) + 1
+    if m.under > Game.BOSS_UNDER then return self:surface(m) end
+  end
   if not m.hunting then return end
   local dist = self.playerDist or map:distances(p.x, p.y, 30)
   local here = dist[map:idx(m.x, m.y)]
   if not here then
-    m.hunting = away or nil       -- lost you: it settles down to wait again
+    m.hunting = away or m.boss or nil       -- lost you: it settles down to wait again
     return
   end
   local bx, by, best
@@ -2118,6 +2128,11 @@ local NEIGHBOURS8 = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 
 -- Tries the boss's special move. Returns true if it used the boss's action.
 function Game:bossMove(m)
   local def = m.def
+  if m.charge then
+    m.charge = m.charge - 1
+    if m.charge <= 0 then self:breakWave(m) end
+    return true
+  end
   m.cooldown = (m.cooldown or 0) - 1
   local n, phase = Entities.phaseOf(m)
   if n and n > (m.phase or 1) then
@@ -2145,7 +2160,9 @@ end
 function Game:bossTry(m, move)
   if move == "summon" then return self:bossSummon(m)
   elseif move == "charge" then return self:bossCharge(m)
-  elseif move == "shout" then return self:bossShout(m) end
+  elseif move == "shout" then return self:bossShout(m)
+  elseif move == "dive" then return self:dive(m)
+  elseif move == "wave" then return self:bossWave(m) end
   return false
 end
 
@@ -2218,6 +2235,63 @@ function Game:bossShout(m)
   self:message(moveText(m, "shout", ("The %s wails. Your skull rings. You're stunned!"):format(m.name)), "bad")
   self:emit("boss_move", { monster = m, move = "shout", x = p.x, y = p.y })
   return true
+end
+
+-- Rears up for a wave (def.waves) if you're in reach. m.zone holds the tiles it will roll over (index ->
+-- how far along), m.sweep the way it goes; it breaks when m.charge, its own actions, has run down.
+function Game:bossWave(m)
+  local w, p, map = m.def.waves, self.player, self.map
+  if not map:isVisible(m.x, m.y) then return false end
+  local dx, dy = p.x - m.x, p.y - m.y
+  local sx, sy = 0, 0
+  if math.abs(dx) >= math.abs(dy) then sx = dx > 0 and 1 or -1 else sy = dy > 0 and 1 or -1 end
+  local zone = {}
+  for lane = -1, 1 do
+    for k = 1, w.length do
+      -- (each lane stops at the first wall, so a doorway lets only the middle one through)
+      local x, y = m.x + sx * k + sy * lane, m.y + sy * k + sx * lane
+      if not map:isWalkable(x, y) then break end
+      zone[map:idx(x, y)] = k
+    end
+  end
+  if not zone[map:idx(p.x, p.y)] then return false end
+  m.charge, m.zone, m.sweep = w.charge, zone, { sx, sy }
+  self:message(("The %s rears, and the water rises behind it. Get out of its way!"):format(m.name), "bad")
+  self:emit("rears", { monster = m, x = m.x, y = m.y })
+  return true
+end
+
+-- The wave rolls: everything in its path is hurt and swept along with it, the furthest first.
+function Game:breakWave(m)
+  local p, map, w = self.player, self.map, m.def.waves
+  local zone, sx, sy = m.zone or {}, m.sweep[1], m.sweep[2]
+  m.charge, m.zone, m.sweep = nil, nil, nil
+  self:emit("wave", { monster = m, x = m.x, y = m.y, zone = zone, sx = sx, sy = sy })
+  local hit = {}
+  if zone[map:idx(p.x, p.y)] then hit[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and not o.sunk and zone[map:idx(o.x, o.y)] then hit[#hit + 1] = o end
+  end
+  if #hit == 0 and map:isVisible(m.x, m.y) then self:message("The wave thunders past and breaks on nothing.", "good") end
+  table.sort(hit, function(a, b)
+    local da, db = zone[map:idx(a.x, a.y)], zone[map:idx(b.x, b.y)]
+    if da ~= db then return da > db end
+    return map:idx(a.x, a.y) < map:idx(b.x, b.y)
+  end)
+  for _, e in ipairs(hit) do
+    if e.hp > 0 and not self:zap(e, self.rng:int(m.waveDmg[1], m.waveDmg[2]), m) then
+      for _ = 1, e.boss and 0 or w.push do
+        local x, y = e.x + sx, e.y + sy
+        if not map:isWalkable(x, y) or self:monsterAt(x, y) or (x == p.x and y == p.y) then break end
+        e.x, e.y = x, y
+      end
+    end
+    if self.dead then return end
+  end
+  if hit[1] then
+    self:updateFOV()
+    self.playerDist = map:distances(p.x, p.y, 30)
+  end
 end
 
 ---------------------------------------------------------------------------

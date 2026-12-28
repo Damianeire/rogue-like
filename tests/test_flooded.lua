@@ -188,6 +188,21 @@ function t.they_live_in_the_flooded_halls_only()
   end
 end
 
+function t.fewer_of_them_below_the_landlord_and_slower_to_grow()
+  local troll = Entities.byId.cave_troll
+  local function hp(d) return Entities.monster(troll, 1, 1, d).hp end
+  eq(hp(15), math.floor(41 * (1 + 0.15 * 9) + 0.5), "floors 1 to 15 as they were")
+  assert(hp(17) > hp(15))
+  assert(hp(17) - hp(15) < (hp(15) - hp(13)) * 0.7, "gentler from here")
+  local n14, n16 = 0, 0
+  for seed = 1, 8 do
+    local g = Game.new(seed)
+    g:newFloor(14); n14 = n14 + #g.monsters
+    g:newFloor(16); n16 = n16 + #g.monsters
+  end
+  assert(n16 < n14 * 0.7 and n16 > n14 * 0.3, n16 .. " against " .. n14)
+end
+
 function t.they_save_and_load()
   local g, m = room("thunder_eel", 4, 4)
   m.awake = true

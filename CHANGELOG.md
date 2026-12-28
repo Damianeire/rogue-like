@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.40.0 (2026-12-28)
+- A new boss on floor 18: the Kelpie, a black horse made mostly of river. When it rears, a wave is coming:
+  three tiles wide, and it carries you with it. Step out sideways. Hurt it and it dives, so watch for ripples.
+- Below the Landlord there are fewer monsters now, and they toughen more slowly. Beating him should buy you
+  a few more floors, not just the one.
+- New art for the kobold, skeleton archer, snatchling, Goblin Warlord, Ogre Brute and Banshee.
+- The autosave takes half as long, so there should be less of a hitch every hundred turns.
+- One new feat, 36 in all.
+- Try it: title screen, Skip ahead to Floor 18, and look for the stairs.
+Sim: floors 1 to 15 unchanged (clever bot 85/100, dumb bot 0/100). Floor 16: the careful bot gets past it in
+73% of tries, up from 24%. It beats the Kelpie about half the time it reaches floor 18.
+
 ## v0.39.0 (2026-12-27)
 - The Flooded Halls (floor 16 down) have monsters of their own. The Sump Hag hides under the water: watch
   for ripples, and hit them before you walk past. The Thunder Eel crackles for two turns, then shocks

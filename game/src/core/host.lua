@@ -425,6 +425,28 @@ Host.lines = {
     "The {monster} is about to share something with the group. Leave the group.",
     "Two steps back. Three, if you're fond of your eyebrows.",
   },
+  -- the Kelpie, floor 18
+  rears = {
+    "It's rearing! Sideways! Sideways is the brave direction!",
+    "When a horse brings its own tide, one steps aside.",
+    "The river's standing up. I'd not be where it's looking.",
+  },
+  kelpie_surface = {
+    "Up it comes! Eleven stone of horse and forty of pond.",
+    "There it is! Behind you! Beside you! I'm not good at sides!",
+  },
+  kelpie_dive = {
+    "A horse that size, gone in six inches of water. I hate magic.",
+    "Under it goes. Find the ripples before they find you.",
+  },
+  kelpie_boss_phase = {
+    "I think you've annoyed the river.",
+    "It's lathered now. Mostly because it's water.",
+  },
+  kelpie_boss_kill = {
+    "The Kelpie's down, and so's the tide. My boots thank you.",
+    "You led a horse to water and beat it there. That's the verse.",
+  },
   shock_kill = {
     "The {monster}, felled by its own side. I'll call it weather.",
     "That's the {monster} cooked, and you never lifted a finger.",
@@ -545,6 +567,7 @@ Host.chance = {
   stolen = 1, thief_escaped = 1, recovered = 1, split = 0.35, spores = 0.5, collapse = 0.5, rise = 1, hooked = 0.5, scattered = 0.4,
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
   ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
+  rears = 0.5, kelpie_surface = 0.7, kelpie_dive = 0.7, kelpie_boss_phase = 1, kelpie_boss_kill = 1,
   boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
@@ -558,7 +581,8 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true,
   armoury_enter = true, armoury_cleared = true,
-  altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true }
+  altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true,
+  kelpie_boss_phase = true, kelpie_boss_kill = true }
 
 Host.COOLDOWN = 5
 
@@ -582,6 +606,9 @@ function Host.onEvent(game, name, data)
     name = data.jumped and "trap_jump" or ("trap_" .. data.id)
   end
   if name == "surface" and data and data.struck then name = "surface_struck" end
+  if data and data.monster and data.monster.def.id == "kelpie" and Host.lines["kelpie_" .. name] then
+    name = "kelpie_" .. name
+  end
   if name == "altar_drink" and data then
     name = (data.id == "nothing" or data.id == "company") and ("altar_" .. data.id) or "altar_gift"
   end

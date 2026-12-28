@@ -264,6 +264,12 @@ Synth.sounds = {
     { wave = "saw", f = 520, to = 70, dur = 0.24, vol = 0.24, at = 0.01, decay = 2 },
     { wave = "square", f = 100, to = 60, dur = 0.26, vol = 0.14, duty = 0.2, at = 0.12, decay = 2 },
   },
+  -- the Kelpie's wave: a rumble gathering, then a long wash of water
+  wave = {
+    { wave = "sine", f = 60, to = 110, dur = 0.22, vol = 0.40, decay = 1 },
+    { wave = "noise", f = 500, to = 2400, dur = 0.20, vol = 0.28, at = 0.04, decay = 1 },
+    { wave = "noise", f = 2600, to = 350, dur = 0.50, vol = 0.34, at = 0.20, decay = 2 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },

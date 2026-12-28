@@ -112,7 +112,10 @@ function Examine.traits(m)
   if m.boss then
     local moves = { summon = "Calls for reinforcements", charge = "Charges in a straight line",
       shout = "Her wail stuns" }
-    out[#out + 1] = d.phases and "Changes tactics as he's hurt" or moves[d.move] or "A boss"
+    for _, h in ipairs(d.habits or {}) do
+      if not m.sunk and not m.charge then out[#out + 1] = h end
+    end
+    out[#out + 1] = d.phases and "Changes tactics as " .. (d.final and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
     out[#out + 1] = "Bars the stairs while it lives"
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end
@@ -123,7 +126,7 @@ function Examine.traits(m)
     out[#out + 1] = "Nothing thrown will reach it"
     return out
   end
-  if d.lurks and not m.dived then out[#out + 1] = "Badly hurt, it dives and comes back" end
+  if d.lurks and not m.dived and not m.boss then out[#out + 1] = "Badly hurt, it dives and comes back" end
   if m.charge then
     out[#out + 1] = ("CHARGING: %d turn%s left. Get clear"):format(m.charge, m.charge == 1 and "" or "s")
   elseif d.shocks then

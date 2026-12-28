@@ -357,6 +357,11 @@ function R.update(dt, game)
       elseif ev.name == "shock" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, life = 0.45 }
         shake(6, 0.2)
+      elseif ev.name == "rears" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1, text = "IT REARS!", c = "C", t = 0, life = 1.3 }
+      elseif ev.name == "wave" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, sx = d.sx, sy = d.sy, life = 0.6 }
+        shake(7, 0.3)
       elseif ev.name == "beat" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "OPENING!", c = "y", t = 0, life = 1.0 }
       elseif ev.name == "trap_spotted" then
@@ -475,6 +480,26 @@ function R.drawMissiles()
       love.graphics.setColor(col("G", a))
       love.graphics.circle("line", ex, ey, 6)
       love.graphics.setLineWidth(1)
+    elseif f.zone and f.sx then
+      -- the Kelpie's wave: a crest of foam rolling along its three lanes, water sinking away behind it
+      local front = f.t / f.life * 9
+      for i, along in pairs(f.zone) do
+        local zx, zy = ((i - 1) % f.w) * TS, math.floor((i - 1) / f.w) * TS
+        local behind = front - along
+        if behind >= 0 then
+          love.graphics.setColor(col(behind < 1 and "c" or "B", math.max(0, 0.85 - behind * 0.16)))
+          love.graphics.rectangle("fill", zx, zy, TS, TS)
+          if behind < 1.4 then
+            -- the crest, on the side the wave is heading for
+            love.graphics.setColor(col("w", 0.95 - behind * 0.5))
+            for n = 0, 3 do
+              local off = (n * 5 + i) % 3 * 3
+              if f.sx ~= 0 then love.graphics.rectangle("fill", zx + (f.sx > 0 and TS - 14 + off or 2 + off), zy + n * TS / 4, 9, TS / 4 - 2)
+              else love.graphics.rectangle("fill", zx + n * TS / 4, zy + (f.sy > 0 and TS - 14 + off or 2 + off), TS / 4 - 2, 9) end
+            end
+          end
+        end
+      end
     elseif f.zone then
       -- a Thunder Eel letting go: every tile it reaches lights up, a jagged bolt across each
       for i in pairs(f.zone) do
@@ -615,6 +640,15 @@ function R.formatViewers(n)
   return tostring(n)
 end
 
+-- Turns until an eel (or a wave) goes off, over the monster's shoulder.
+function R.drawCharge(m, x, y)
+  love.graphics.setFont(R.font.med)
+  love.graphics.setColor(0, 0, 0, 0.8)
+  love.graphics.print(tostring(m.charge), x + R.TS - 12, y - 14)
+  love.graphics.setColor(col("y"))
+  love.graphics.print(tostring(m.charge), x + R.TS - 14, y - 16)
+end
+
 R.BOSS_MOVE_TEXT = { summon = "GOBLINS!", charge = "CHARGE!", shout = "WAIL!" }
 
 -- tiles: a theme's sprite names (Themes.list[n].tiles); the cellars' when left out
@@ -747,7 +781,7 @@ function R.drawWorld(game)
     end
   end
 
-  -- a crackling eel: every tile its shock will reach, brighter as the moment gets near
+  -- a crackling eel or a rearing Kelpie: every tile its shock will reach, brighter as the moment gets near
   for _, m in ipairs(game.monsters) do
     if m.charge and m.zone and map:isVisible(m.x, m.y) then
       local soon = m.charge <= 1
@@ -764,7 +798,7 @@ function R.drawWorld(game)
 
   -- monsters: bosses first so the neighbours their big sprite spills onto stay readable
   for _, m in ipairs(game.monsters) do
-    if m.boss and map:isVisible(m.x, m.y) then
+    if m.boss and not m.sunk and map:isVisible(m.x, m.y) then
       -- bosses: a pulsing spotlight on the floor and a sprite half again as big,
       -- standing on its own tile and spilling a little over the neighbours
       local bx, by = R.drawPos(m)
@@ -775,6 +809,7 @@ function R.drawWorld(game)
       local s = R.SCALE * 1.5
       sprite(m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
       drawFlash(m, m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
+      if m.charge then R.drawCharge(m, bx + TS * 0.25, by - TS * 0.4) end
     end
   end
   for _, m in ipairs(game.monsters) do
@@ -798,14 +833,7 @@ function R.drawWorld(game)
       elseif m.hp < m.maxHp then
         bar(mx + 4, my - 6, TS - 8, 7, m.hp / m.maxHp, "r")
       end
-      if m.charge then
-        -- turns until it goes off
-        love.graphics.setFont(R.font.med)
-        love.graphics.setColor(0, 0, 0, 0.8)
-        love.graphics.print(tostring(m.charge), mx + TS - 12, my - 14)
-        love.graphics.setColor(col("y"))
-        love.graphics.print(tostring(m.charge), mx + TS - 14, my - 16)
-      end
+      if m.charge then R.drawCharge(m, mx, my) end
       if m.status then R.drawStatusIcons(m, mx, my) end
       if m.loot then
         -- a thief holds your stolen thing up for all to see

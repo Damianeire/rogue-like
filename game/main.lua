@@ -223,6 +223,7 @@ local function parseArgs(args)
     elseif a == "--reckoning" then opts.reckoning = true
     elseif a == "--flood" then opts.flood = args[i + 1]; i = i + 1
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
+    elseif a == "--kelpie" then opts.kelpie = args[i + 1]; i = i + 1
     elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
@@ -508,6 +509,30 @@ function love.load(args)
           break
         end
       end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      if state.mode == "examine" then startExamine(g) end
+    end
+    if opts.kelpie then
+      -- screenshot helper: floor 18. "see": the Kelpie across the room; "rears": a wave on its way;
+      -- "wave": it breaks (--at seconds in); "under": it has dived
+      g:newFloor(18)
+      local b, p = g.boss, g.player
+      p.level, p.base.maxHp = 14, 60
+      g:refreshStats()
+      p.hp = p.maxHp
+      for i = #g.monsters, 1, -1 do if g.monsters[i] ~= b then table.remove(g.monsters, i) end end
+      local best, d = 99, g.map:distances(b.x, b.y, 4)
+      for i = 1, g.map.w * g.map.h do
+        local x, y = g.map:xy(i)
+        if d[i] and (x == b.x or y == b.y) and math.abs(d[i] - 3) < best then best, p.x, p.y = math.abs(d[i] - 3), x, y end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      b.awake, b.cooldown = true, 0
+      if opts.kelpie == "under" then b.hp = math.floor(b.maxHp * 0.55) end
+      for _ = 1, ({ rears = 1, wave = 3, under = 1 })[opts.kelpie] or 0 do g:monsterAct(b) end
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
       if state.mode == "examine" then startExamine(g) end

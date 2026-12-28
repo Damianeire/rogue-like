@@ -69,6 +69,8 @@ game/                LOVE game folder (main.lua, conf.lua)
 tests/run.lua        unit tests (tests/test_*.lua); `run.lua 1/4` runs one part of four, to run parts side by side
                      test_drawing.lua draws real frames with a stand-in for love: add new screens to it
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
+tests/deep.lua       benchmark for floor 16 down: heroes set down there warded, then played on (see its top)
+                     test_shadowing.lua fails if a local hides a function of its own file
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
 tools/build_trimui.sh  build dist/DungeonPrimetime-TrimUI.zip (the one the owner uses)
 tools/build_port.sh  build dist/dungeonprimetime.zip for PortMaster
@@ -178,6 +180,8 @@ record both bots' numbers in the changelog.
 
 The last boss (`Entities.final`, floor 15) is tuned apart from the floor 10 benchmark: the clever bot
 should win about half the fights it gets with him (see the v0.36.0 entry in BACKLOG.md for how).
+Below him, `tests/deep.lua` with 200 heroes: about 70% clear floor 16, 50% floor 17, 25% beat floor 18's Kelpie.
+Only `deepCount` and `deepGrowth` in `Entities.TUNING` and the Flooded Halls' own monsters touch those floors.
 
 ## Style
 

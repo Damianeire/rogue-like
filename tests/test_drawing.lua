@@ -135,7 +135,7 @@ end
 
 function t.the_bosses_wounded()
   withRender(function(R, frame)
-    for _, floor in ipairs({ 3, 6, 9, 15 }) do
+    for _, floor in ipairs({ 3, 6, 9, 15, 18 }) do
       local g = Game.new(3)
       R.attach(g)
       g:newFloor(floor)
@@ -169,6 +169,35 @@ function t.the_flooded_halls()
     frame(g)
     g:dive(hag)
     frame(g)
+  end)
+end
+
+function t.the_kelpie()
+  withRender(function(R, frame)
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local g = Game.new(5)
+      R.attach(g)
+      g:newFloor(18)
+      local b, p = g.boss, g.player
+      g.monsters = { b }
+      g.map:set(b.x + d[1], b.y + d[2], 2)
+      p.x, p.y, p.hp, p.maxHp = b.x + d[1], b.y + d[2], 900, 900
+      g:updateFOV()
+      b.awake, b.cooldown = true, 0
+      frame(g)
+      g:monsterAct(b)
+      assert(b.charge, "rearing")
+      frame(g)
+      R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+      g:monsterAct(b)
+      g:monsterAct(b)
+      for _ = 1, 8 do frame(g) end
+      b.hp, b.cooldown = 60, 0
+      g:monsterAct(b)
+      assert(b.sunk, "under")
+      frame(g)
+      R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+    end
   end)
 end
 
