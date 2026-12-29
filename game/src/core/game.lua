@@ -21,6 +21,7 @@ local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
 local Daily = require("src.core.daily")
+local Twists = require("src.core.twists")
 local Version = require("src.core.version")
 
 local T = Map.T
@@ -55,6 +56,7 @@ function Game.new(seed, background, daily)
   self.rng = RNG.new(self.seed)
   self.flavor = RNG.new(self.seed + 7777)
   self.daily = daily
+  self.twist = daily and Daily.twist(daily) or nil      -- one bent rule (src/core/twists.lua)
   self.turn = 0
   self.depth = 0
   self.viewers = 1200
@@ -76,7 +78,7 @@ function Game.new(seed, background, daily)
   self.perkOffer = nil    -- { offer = {ids}, level } while a level up waits for the hero's choice
   self.perkPending = 0    -- more level ups still to choose for (several at once)
   self.omen = nil         -- { id, turns } while an omen hangs over the floor (src/core/omens.lua)
-  self.omenNext = Omens.EVERY
+  self.omenNext = math.floor(Omens.EVERY * Twists.mod(self.twist, "omenEvery", 1))
   local bg = Backgrounds.get(background)
   self.background = bg.id
   local p = Entities.player()
@@ -151,12 +153,12 @@ end
 
 -- A monster made after the hero took a blessing gets the catches applied.
 function Game:applyCatches(m)
-  local hp = self:bless("monsterHp")
+  local hp = self:bless("monsterHp") + self:twistMod("monsterHp", 0)
   if hp ~= 0 then
     m.maxHp = math.max(1, math.floor(m.maxHp * (1 + hp) + 0.5))
     m.hp = m.maxHp
   end
-  if self:bless("awake") == true and not m.boss then m.awake = true end
+  if (self:bless("awake") == true or self:twistMod("awake")) and not m.boss then m.awake = true end
 end
 
 -- On arriving at a shrine floor (by descending, not by newFloor directly).
@@ -288,12 +290,22 @@ end
 -- omens (src/core/omens.lua)
 ---------------------------------------------------------------------------
 
--- A modifier of the omen in force (0 for numbers when there is none, nil for flags).
+-- What the day's twist does to `key` (src/core/twists.lua), or `default`: always that off a daily delve.
+function Game:twistMod(key, default)
+  return Twists.mod(self.twist, key, default)
+end
+
+-- A modifier of the omen in force, and of the day's twist with it: added together, or multiplied for
+-- the multipliers (the ones with a default of 1). `default` (0 if left out) when there's neither.
 function Game:omenMod(key, default)
+  default = default or 0
   local o = self.omen and Omens.byId[self.omen.id]
   local v = o and o[key]
-  if v == nil then return default or 0 end
-  return v
+  if v == nil then v = default end
+  local tw = self.twist and self:twistMod(key)
+  if tw == nil then return v end
+  if default == 1 then return v * tw end
+  return v + tw
 end
 
 function Game:beginOmen(id)
@@ -311,7 +323,7 @@ end
 function Game:endOmen(quiet)
   local d = self.omen and Omens.byId[self.omen.id]
   self.omen = nil
-  self.omenNext = self.turn + Omens.EVERY + self.rng:int(-Omens.JITTER, Omens.JITTER)
+  self.omenNext = self.turn + math.floor(Omens.EVERY * self:twistMod("omenEvery", 1)) + self.rng:int(-Omens.JITTER, Omens.JITTER)
   if d and not quiet then
     self:message(("The %s passes."):format(d.name:gsub("^The ", "")), "info")
     if d.sight then self:updateFOV() end
@@ -437,7 +449,7 @@ function Game:newFloor(depth)
   local nMon = math.min(tune.countBase + math.floor(depth * tune.countPerFloor) + self.rng:int(0, 2), tune.countCap)
   if depth > Entities.FINAL_DEPTH then nMon = math.floor(nMon * tune.deepCount + 0.5) end
   if self.boss then nMon = math.floor(nMon * (bossDef.floorCount or tune.bossFloorCount) + 0.5) end
-  nMon = nMon + self:bless("monsters")
+  nMon = math.floor(nMon * self:twistMod("count", 1) + 0.5) + self:bless("monsters")
   local placed, k = 0, 0
   while placed < nMon and k < #far do
     k = k + 1
@@ -480,7 +492,7 @@ function Game:newFloor(depth)
 
   for _, m in ipairs(self.monsters) do self:applyCatches(m) end
 
-  local nItems = 5 + self.rng:int(0, 4) + self:bless("items")
+  local nItems = 5 + self.rng:int(0, 4) + self:bless("items") + self:twistMod("items", 0)
   local k = 1
   for _ = 1, nItems do
     local pos = any[k]
@@ -503,7 +515,7 @@ function Game:newFloor(depth)
   if not self.boss then
     self.merchant = Merchant.place(self.seed, depth, rooms, start, stairs, function(x, y)
       return map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) and not self:hasItemAt(x, y)
-    end)
+    end, self:twistMod("merchant"))
     if self.merchant then map:block(self.merchant.x, self.merchant.y) end
   end
 
@@ -519,7 +531,7 @@ function Game:newFloor(depth)
     local mc = self.merchant
     return map:get(x, y) == T.FLOOR and not self:hasItemAt(x, y) and not self:monsterAt(x, y)
       and not (mc and mc.x == x and mc.y == y)
-  end, self.boss ~= nil)
+  end, self.boss ~= nil, self:twistMod("traps"))
 
   -- a locked vault, its key on some monster's belt (its own dice: see src/core/vault.lua)
   self.vault = nil
@@ -527,7 +539,7 @@ function Game:newFloor(depth)
     local contents, warden
     self.vault, contents, warden = Vault.place(self.seed, depth, map, rooms, self.monsters, function(x, y)
       return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y)
-    end)
+    end, self:twistMod("vault"))
     for _, c in ipairs(contents or {}) do self:placeItem(c.item, c.x, c.y) end
     if warden then self.monsters[#self.monsters + 1] = warden end
   end
@@ -538,8 +550,14 @@ function Game:newFloor(depth)
     local gear, guards
     self.armoury, gear, guards = Armoury.place(self.seed, depth, map, rooms, start, stairs, function(x, y)
       return not map:isBlocked(x, y) and not self:monsterAt(x, y) and not self:hasItemAt(x, y) and not self:trapAt(x, y)
-    end)
+    end, self:twistMod("armoury"))
     for _, c in ipairs(gear or {}) do self:placeItem(c.item, c.x, c.y) end
+    if guards and self.armoury.kind == "dice" then
+      -- (anything else that happened to be in there has been dealt in)
+      for _, m in ipairs(self.monsters) do
+        if Armoury.inside(self.armoury, m.x, m.y) then m.dicing, m.awake, m.sunk = true, true, nil end
+      end
+    end
     for _, m in ipairs(guards or {}) do
       self:applyCatches(m)
       self.monsters[#self.monsters + 1] = m
@@ -906,7 +924,7 @@ function Game:evasionOf(e) return self:stat("evasion", e) end
 
 -- Chance that a hits d, 35% to 97%.
 function Game:hitChance(a, d)
-  if d.heap or d.sunk then return 1 end   -- (a heap of bones doesn't dodge, nor does a hag who thinks she's hidden)
+  if d.heap or d.sunk or d.dicing then return 1 end   -- (a heap of bones doesn't dodge, nor does a hag who thinks she's hidden)
   if a.pounce then return 1 end           -- (and nobody sees a lurker coming)
   local c = 0.85 + 0.05 * (self:stat("accuracy", a) - self:stat("evasion", d))
   return math.max(0.35, math.min(0.97, c))
@@ -1154,8 +1172,20 @@ function Game:lookForArmoury()
   if not a or a.entered then return end
   local map, p = self.map, self.player
   if a.doors[map:idx(p.x, p.y)] or Armoury.inside(a, p.x, p.y) then
-    a.seen, a.entered = true, true
-    self:emit("armoury_enter", { x = p.x, y = p.y })
+    a.seen, a.entered, a.since = true, true, self.turn
+    if a.kind == "captain" then
+      local captain
+      for _, m in ipairs(self.monsters) do
+        if m.guard then
+          m.awake, m.lost = true, 0
+          if m.captain then captain = m end
+        end
+      end
+      if captain then self:message(("\"On your feet!\" The guard captain has seen you. The %s, with the medal."):format(captain.name), "bad") end
+    elseif a.kind == "dice" then
+      self:message("The guards are playing dice. Nobody has looked up yet.", "info")
+    end
+    self:emit("armoury_enter", { x = p.x, y = p.y, kind = a.kind })
     return
   end
   if a.seen then return end
@@ -1166,6 +1196,26 @@ function Game:lookForArmoury()
       self:emit("armoury_seen")
       return
     end
+  end
+end
+
+-- A guard at the dice (m.dicing): sees nothing until somebody is hit, or you've stood about too long.
+function Game:diceAct(m)
+  local a = self.armoury
+  if m.hp < m.maxHp or not a or (a.entered and self.turn - (a.since or 0) >= Armoury.DICE_TURNS) then self:upFromDice() end
+end
+
+function Game:upFromDice()
+  local seen = false
+  for _, o in ipairs(self.monsters) do
+    if o.dicing then
+      o.dicing, o.awake, o.lost = nil, true, 0
+      seen = seen or self.map:isVisible(o.x, o.y)
+    end
+  end
+  if seen then
+    self:message("Somebody looks up. There are dice everywhere.", "bad")
+    self:emit("dice_over", { x = self.player.x, y = self.player.y })
   end
 end
 
@@ -1601,7 +1651,7 @@ function Game:descend(dropped)
   if self.omen then self:endOmen(true) end
   self:newFloor(self.depth + 1)
   if dropped then self:teleportPlayer() end
-  if Blessings.FLOORS[self.depth] then self:offerShrine() end
+  if Blessings.FLOORS[self.depth] or self:twistMod("shrines") then self:offerShrine() end
 end
 
 ---------------------------------------------------------------------------
@@ -1753,6 +1803,7 @@ function Game:monsterAct(m)
     return
   end
   if m.statue then return self:wardenAct(m) end
+  if m.dicing then return self:diceAct(m) end
   if m.loot then return self:thiefFlee(m) end
   if m.sunk then return self:lurkAct(m) end
   if map:isVisible(m.x, m.y) then
@@ -2444,7 +2495,8 @@ function Game:searchTraps()
         and not (t.x == p.x and t.y == p.y) and self.rng:chance(Traps.SPOT_CHANCE) then
       t.found = true
       local d = Traps.defs[t.id]
-      self:message(("You spot a %s. You'll step round it."):format(d.name:lower()), "good")
+      local what = d.name:lower()
+      self:message(("You spot %s %s. You'll step round it."):format(what:find("^[aeiou]") and "an" or "a", what), "good")
       if t.id == "trapdoor" then self:message("Or jump down it: stand on it and press A.", "info") end
       self.stats.trapsFound = (self.stats.trapsFound or 0) + 1
       self:emit("trap_spotted", { id = t.id, x = t.x, y = t.y })
@@ -2475,7 +2527,7 @@ function Game:springTrap(t)
     for _, m in ipairs(self.monsters) do
       if not m.boss and not m.loot then
         if not m.awake then woke = woke + 1 end
-        m.awake, m.lost = true, 0
+        m.awake, m.lost, m.dicing = true, 0, nil
       end
     end
     self:message("A rune flares under your foot and a bell tolls. Everything on this floor is awake now.", "bad")
@@ -2597,7 +2649,7 @@ function Game:attack(a, d)
 
   local lo, hi = self:damageRange(a)
   local dmg = rng:int(lo, hi)
-  local crit = rng:chance(self:stat("crit", a) / 100)
+  local crit = rng:chance(self:stat("crit", a) / 100) or d.dicing == true     -- (never saw it coming)
   -- the Duellist's rhythm: every Nth hit in a row finds an opening
   local beat = false
   local groove = byPlayer and self:bgMod("groove") or 0
@@ -2699,7 +2751,18 @@ function Game:killMonster(m, cause)
     self:message("Its key clatters to the floor.", "loot")
     self:emit("key_dropped", { monster = m, x = m.x, y = m.y })
   end
-  if m.guard then self:guardDown(m) end
+  if m.prize then
+    -- a guard captain's own kit
+    local it = m.prize
+    m.prize = nil
+    self:placeItem(it, m.x, m.y)
+    if self.map:isVisible(m.x, m.y) then it.seen = true end
+    self:message(("The captain drops the %s."):format(it.name), "loot")
+  end
+  if m.guard then
+    if m.dicing then m.dicing = nil; self:upFromDice() end
+    self:guardDown(m)
+  end
   -- a run of kills without a scratch (Pell notices at five)
   self.stats.cleanKills = (self.stats.cleanKills or 0) + 1
   if self.stats.cleanKills == Game.CLEAN_STREAK then self:emit("untouched", { kills = self.stats.cleanKills }) end

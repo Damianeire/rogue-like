@@ -161,10 +161,11 @@ end
 
 -- Digs a vault, if the floor rolls one and there's room. outside(x, y) as in V.sites. Returns the
 -- vault, its contents as { item, x, y } rows and its warden if it has one, or nil. The keeper gets the key and its extra HP.
-function V.place(seed, depth, map, rooms, monsters, outside)
+-- (chance: of there being one at all, if not the usual)
+function V.place(seed, depth, map, rooms, monsters, outside, chance)
   if depth < V.FROM then return nil end
   local r = V.rng(seed, depth)
-  if not r:chance(V.CHANCE) then return nil end
+  if not r:chance(chance or V.CHANCE) then return nil end
   local site
   for _, size in ipairs(V.SIZES) do
     local sites = V.sites(map, rooms or {}, size[1], size[2], outside)

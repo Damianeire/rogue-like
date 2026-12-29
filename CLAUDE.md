@@ -56,6 +56,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      altar (the Thirsty Stone: pay HP for a roll of the dice, odds on show),
                      tally (the Reckoning: lifetime numbers over every finished run)
                      daily (the daily delve: a day's seed and hero, best result per day, streaks),
+                     twists (the daily delve's twist: one rule bent, a different one each day),
                      skip (title-screen "Skip ahead": the bot plays a warded test run down to floor N)
   src/ui/            render, input, sprites (16x16 text pixel art), settings, savefile (run.sav),
                      synth (pure-Lua chiptune generator, unit tested), sfx (plays synth sounds on events),

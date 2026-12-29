@@ -8,6 +8,7 @@
 local RNG = require("src.core.rng")
 local Backgrounds = require("src.core.backgrounds")
 local Legends = require("src.core.legends")
+local Twists = require("src.core.twists")
 
 local D = {}
 
@@ -63,6 +64,23 @@ function D.background(key)
   for i, id in ipairs(Backgrounds.ORDER) do order[i] = id end
   RNG.stream("daily hero", block):shuffle(order)
   return order[n % 3 + 1]
+end
+
+-- The day's twist (an id from src/core/twists.lua). Every one has its turn before any comes round again,
+-- and never the same two days running.
+function D.twist(key)
+  local n = D.dayNumber(key)
+  local size = #Twists.ORDER
+  local function shuffled(block)
+    local order = {}
+    for i, id in ipairs(Twists.ORDER) do order[i] = id end
+    RNG.stream("daily twist", block):shuffle(order)
+    return order
+  end
+  local block = math.floor(n / size)
+  local order = shuffled(block)
+  if order[1] == shuffled(block - 1)[size] then order[1], order[2] = order[2], order[1] end
+  return order[n % size + 1]
 end
 
 -- The dice a daily floor is laid out with: they depend on the day and the floor only, not on what

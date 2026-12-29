@@ -11,7 +11,7 @@
 #   --flood ripples|ambush|eel|shock: the Flooded Halls' monsters beside you (with --floor 16 or deeper)
 #   --kelpie see|rears|wave|under: the Kelpie on floor 18
 #   --ferry see|wide|close|swing|aboard|guards: the Ferryman on floor 21 (guards: floor 24's boss and his trolls)
-#   --armoury door|in: outside an armoury's door, or in the doorway
+#   --armoury door|in|dice|captain: outside an armoury's door, or in the doorway (of one of that kind)
 #   --finale see|bell|last|won|home: the Landlord on floor 15, and what comes after
 #   --altar see|open|fed|poor|full: the Thirsty Stone on this floor or the next with one
 #   --grudge stand|heap|rise: a Grudgebones beside you (stand), knocked down (heap), or getting up (rise)

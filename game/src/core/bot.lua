@@ -622,7 +622,7 @@ function Bot.decideClever(game)
         if step then return stepTo(step) end
       end
       -- let it come to us so we get the first swing (don't stand around forever)
-      if nd <= 3 and M.waited < 4 and not shooter then
+      if nd <= 3 and M.waited < 4 and not shooter and not nearest.dicing then
         M.waited = M.waited + 1
         return { type = "wait" }
       end

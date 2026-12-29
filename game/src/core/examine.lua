@@ -140,6 +140,11 @@ local AFFLICTS = {
 function Examine.traits(m)
   local d, out = m.def, {}
   if m.vaultKey then out[#out + 1] = "Has the vault key: tougher than its kind" end
+  if m.dicing then
+    out[#out + 1] = "Playing dice: hasn't noticed you"
+    out[#out + 1] = "Your first blow can't miss, and hurts"
+  end
+  if m.captain then out[#out + 1] = "The captain: tougher, and well equipped" end
   if m.statue then
     out[#out + 1] = "An empty suit of armour. Probably"
     out[#out + 1] = "Take anything here and it wakes"
@@ -200,7 +205,7 @@ function Examine.traits(m)
     out[#out + 1] = s.id == "stun" and "Stunned: loses its next turn" or ("%s (%d)"):format(s.def.name, s.turns)
   end
   if m.guard then out[#out + 1] = "Guards the armoury" end
-  out[#out + 1] = m.awake and "Awake" or "Asleep"
+  if not m.dicing then out[#out + 1] = m.awake and "Awake" or "Asleep" end
   return out
 end
 

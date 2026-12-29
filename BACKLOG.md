@@ -451,8 +451,8 @@ Do these first, in this order, before Phase 1.
 
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail. (Done: the eight
   plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0; weapons, armour,
-  helmets and the tower shield, the hero and the Landlord, v0.42.0. Next: potions, scrolls, rings and amulets, then
-  the Vault Warden's and merchant's neighbours that still look plain: chests, doors.)
+  helmets and the tower shield, the hero and the Landlord, v0.42.0; potions, rings, chests,
+  scrolls, buckler, lantern and Mother Gannet, v0.43.0. Next: amulets, shrine, doors and the other shields.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -501,14 +501,20 @@ Do these first, in this order, before Phase 1.
   the Ferryman 68%, floor 24's 55%, floor 27's 40%. `--ferry see|wide|close|swing|aboard|guards` helper.)
 - [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
-- [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
-  Show it on the daily screen; check each with `sim.lua --daily`.
+- [x] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
+  Show it on the daily screen; check each with `sim.lua --daily`. (v0.43.0: nine of them, `src/core/twists.lua`;
+  none touches the torch or healing. `sim.lua --daily --twist id`, clever, 100 days, share reaching floor 10:
+  no twist 77%, rent 89, stars 86, tempers 85 (at 2 and 2 only 45), gods 83, market 80, flagstones 79,
+  insomnia 79, bruisers 76, muster 74.)
 - [ ] The clever bot always fights a Vault Warden: teach it to grab and go when the fight looks dear.
-- [ ] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
+- [x] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
+  (v0.43.0: `armoury.kind`, its own dice: asleep 50, dice 25 (`m.dicing`, a chest for the winner, the first blow
+  can't miss), captain 25 (`m.captain`, `m.prize`). Clever, seeds 1-400, floor 10: 79.25%. `--armoury dice|captain`.)
 - [ ] A floor event for the Fungal Caverns (floors 11 to 15): spore drifts that move from room to room.
 - [x] Look at a worn item beside the one on the floor in the examine panel (better or worse, at a glance).
   (v0.42.0: `Examine.compare`; and a green arrow in the pack on anything better than what's worn.)
-- [ ] The same green arrow on Mother Gannet's stall, and on gear lying in the dungeon once you've looked at it.
+- [x] The same green arrow on gear lying in the dungeon. (v0.43.0: `isBetter`, worked out once a turn. Mother
+  Gannet's cards already say "Better than your ...".)
 - [ ] A floor boss for 24, 27 or 30 of its own, so those who get that far meet somebody new.
 - [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
 - [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.

@@ -295,6 +295,15 @@ Host.lines = {
     "In we go. I'll be just behind you. Well behind you.",
     "Stand in the doorway, that's my advice. They can only queue.",
   },
+  armoury_dice = {
+    "They're playing dice. Quietly, now. Pick the one who's winning.",
+    "A guard room, a chest of winnings, and not one of them looking up. Lovely.",
+    "Don't cough. Don't clank. Hit something.",
+  },
+  armoury_captain = {
+    "That one has a medal. In my experience they're given for being hard to kill.",
+    "A captain. Wide awake, shiny boots, no sense of humour.",
+  },
   armoury_cleared = {
     "The guards are down. Help yourself. Mind the pointy end, it's all pointy end.",
     "A whole armoury, taken single-handed. That's not a verse, that's a chapter.",
@@ -599,7 +608,7 @@ Host.chance = {
   winds_up = 0.4, ferryman_hooked = 0.6, ferryman_boss_phase = 1, ferryman_boss_kill = 1,
   boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
-  armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
+  armoury_seen = 1, armoury_enter = 1, armoury_dice = 1, armoury_captain = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_choice = 1, warden_wakes = 1, vault_missed = 1,
   status_kill = 0.6, trap_spikes = 0.7, trap_alarm = 1, trap_trapdoor = 1, trap_jump = 1, trap_spotted = 0.4,
 }
@@ -609,7 +618,7 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   boss_seen = true, boss_kill = true, resume = true, shrine = true, blessed = true, shrine_skip = true,
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true, vault_choice = true, warden_wakes = true,
-  armoury_enter = true, armoury_cleared = true,
+  armoury_enter = true, armoury_dice = true, armoury_captain = true, armoury_cleared = true,
   altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true,
   kelpie_boss_phase = true, kelpie_boss_kill = true, ferryman_boss_phase = true, ferryman_boss_kill = true }
 
@@ -635,6 +644,7 @@ function Host.onEvent(game, name, data)
     name = data.jumped and "trap_jump" or ("trap_" .. data.id)
   end
   if name == "surface" and data and data.struck then name = "surface_struck" end
+  if name == "armoury_enter" and data and data.kind and Host.lines["armoury_" .. data.kind] then name = "armoury_" .. data.kind end
   -- some have lines of their own for what others do too
   local own = data and data.monster and data.monster.def and data.monster.def.id .. "_" .. name
   if own and Host.lines[own] then name = own end

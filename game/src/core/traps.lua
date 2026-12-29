@@ -47,10 +47,10 @@ end
 
 -- The floor's traps: a list of { x, y, id }. spots is a list of { x, y } floor tiles to choose
 -- from (already shuffled by the caller), free(x, y) says whether a tile is still free, and boss is
--- true on a boss floor (no trapdoors there: the boss has to be faced).
-function Traps.place(seed, depth, spots, free, boss)
+-- true on a boss floor (no trapdoors there: the boss has to be faced). times: a multiplier on how many.
+function Traps.place(seed, depth, spots, free, boss, times)
   local out = {}
-  local n = Traps.count(depth)
+  local n = Traps.count(depth) * (times or 1)
   if n == 0 or #spots == 0 then return out end
   local r = Traps.rng(seed, depth)
   local made = {}

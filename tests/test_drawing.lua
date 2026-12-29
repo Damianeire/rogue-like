@@ -221,6 +221,29 @@ function t.the_vaults()
   end)
 end
 
+function t.the_armouries()
+  withRender(function(R, frame)
+    local done = {}
+    for seed = 1, 300 do
+      local g = Game.new(seed)
+      g:newFloor(5)
+      local a = g.armoury
+      if a and not done[a.kind] then
+        done[a.kind] = true
+        R.attach(g)
+        local x, y = g.map:xy((next(a.doors)))
+        g.player.x, g.player.y, g.player.hp = x, y, 900
+        g:updateFOV()
+        frame(g)
+        for _, e in ipairs(Examine.targets(g)) do R.drawExamine(g, e, LABELS, 1) end
+        g:upFromDice()
+        frame(g)
+      end
+    end
+    assert(done.asleep and done.dice and done.captain)
+  end)
+end
+
 function t.the_kelpie()
   withRender(function(R, frame)
     for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
@@ -269,6 +292,27 @@ function t.the_ferryman()
       for _ = 1, 3 do g:monsterAct(b) frame(g) end
       for _ = 1, 8 do frame(g) end
     end
+  end)
+end
+
+function t.the_daily_screen_and_every_twist()
+  withRender(function(R)
+    local Daily = require("src.core.daily")
+    local list = {}
+    for d = 1, 9 do
+      local day = Daily.key(2026, 5, d)
+      Daily.begin(list, day)
+      if d % 2 == 0 then
+        Daily.finish(list, day, { renown = 5000, floor = 5, level = 4, kills = 20, turns = 1000, feats = 6,
+          cause = "Cave Troll", date = "26 Dec", background = "duellist", won = d == 4 })
+      end
+    end
+    for d = 1, 20 do
+      local day = Daily.key(2026, 5, d)
+      R.drawDaily({ today = day, list = list, options = { "Descend" }, sel = 1 }, LABELS)
+      R.drawPause(1, { "Resume" }, Daily.twist(day))
+    end
+    R.drawPause(1, { "Resume" })
   end)
 end
 

@@ -55,10 +55,11 @@ end
 -- Whether she turns up, and where: a spot in a room with neither the start nor the stairs, not on
 -- an item, a monster or the room's edge. Returns the merchant table or nil.
 -- free(x, y) says whether a tile is clear.
-function M.place(seed, depth, rooms, start, stairs, free)
+-- (chance: of her turning up, if not the usual)
+function M.place(seed, depth, rooms, start, stairs, free, chance)
   if depth < M.FROM then return nil end
   local r = M.rng(seed, depth)
-  if not r:chance(M.CHANCE) then return nil end
+  if not r:chance(chance or M.CHANCE) then return nil end
   local function inside(room, p) return p.x >= room.x and p.x < room.x + room.w and p.y >= room.y and p.y < room.y + room.h end
   local candidates = {}
   for _, room in ipairs(rooms or {}) do

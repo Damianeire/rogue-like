@@ -5,6 +5,7 @@ local Sprites = require("src.ui.sprites")
 local PixelFont = require("src.ui.pixelfont")
 local Map = require("src.core.map")
 local Items = require("src.core.items")
+local Twists = require("src.core.twists")
 local Daily = require("src.core.daily")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
@@ -108,6 +109,30 @@ function R.setFontStyle(style)
 end
 
 -- Call whenever a new Game starts.
+-- A green arrow on gear that beats what you're wearing: in the pack, and lying on the floor.
+local function betterMark(x, y)
+  love.graphics.setColor(col("k"))
+  love.graphics.polygon("fill", x - 10, y + 10, x, y - 10, x + 10, y + 10)
+  love.graphics.setColor(col("l"))
+  love.graphics.polygon("fill", x - 6, y + 7, x, y - 6, x + 6, y + 7)
+end
+
+-- Does this gear beat what's worn? Worked out once a turn for each piece, not once a frame.
+local better, betterTurn, betterGame = setmetatable({}, { __mode = "k" }), nil, nil
+local betterNow, betterNew = {}, {}
+local function isBetter(game, it)
+  if not it.def.slot then return false end
+  if betterTurn ~= game.turn or betterGame ~= game then
+    betterTurn, betterGame = game.turn, game
+    for k in pairs(better) do better[k] = nil end
+  end
+  if better[it] == nil then
+    local gain = Bot.sheetValue(game:previewEquip(it, betterNew)) - Bot.sheetValue(game:statSheet(betterNow))
+    better[it] = gain > 0.01
+  end
+  return better[it]
+end
+
 function R.attach(game)
   R.focus = nil
   R.chest = nil
@@ -361,6 +386,8 @@ function R.update(dt, game)
         for _, g in ipairs(d.gone) do
           R.floaters[#R.floaters + 1] = { x = g.x, y = g.y - 0.2, text = "DUST", c = "G", t = 0, life = 1.2 }
         end
+      elseif ev.name == "dice_over" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1, text = "OI!", c = "R", t = 0, life = 1.2 }
       elseif ev.name == "warden_wakes" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "IT WAKES!", c = "R", t = 0, life = 1.4 }
         shake(4, 0.2)
@@ -785,6 +812,10 @@ function R.drawWorld(game)
         love.graphics.setColor(1, 1, 1)
       end
       sprite(it.sprite, (it.x - 1) * TS, (it.y - 1) * TS + bob)
+      if isBetter(game, it) then
+        betterMark(it.x * TS - 10, it.y * TS - 12 + bob)
+        love.graphics.setColor(1, 1, 1)
+      end
     end
   end
 
@@ -879,6 +910,20 @@ function R.drawWorld(game)
         -- the keeper of the vault: its key swings above its head
         love.graphics.setColor(1, 1, 1)
         sprite("vault_key", mx + TS / 2 - 16, my - 36 + math.floor(math.sin(R.time * 4) * 2), 2)
+      end
+      if m.captain then
+        -- a guard captain wears a medal, and it swings
+        love.graphics.setColor(1, 1, 1)
+        sprite("medal", mx + TS / 2 - 16, my - 34 + math.floor(math.sin(R.time * 4) * 2), 2)
+      elseif m.dicing then
+        -- a die, thrown up and caught
+        local dy = my - 14 - math.abs(math.sin(R.time * 4 + m.x)) * 12
+        love.graphics.setColor(col("k"))
+        love.graphics.rectangle("fill", mx + TS / 2 - 9, dy - 9, 18, 18, 3, 3)
+        love.graphics.setColor(col("w"))
+        love.graphics.rectangle("fill", mx + TS / 2 - 7, dy - 7, 14, 14, 2, 2)
+        love.graphics.setColor(col("r"))
+        for n = -1, 1 do love.graphics.rectangle("fill", mx + TS / 2 - 1.5 + n * 4, dy - 1.5 + n * 4, 3, 3) end
       end
       if not m.awake and not m.statue then
         love.graphics.setFont(R.font.small)
@@ -1338,13 +1383,6 @@ function R.drawCharacterSheet(game, it, x, y, w)
     end
   end
   return ry + rowH
-end
-
-local function betterMark(x, y)
-  love.graphics.setColor(col("k"))
-  love.graphics.polygon("fill", x - 10, y + 10, x, y - 10, x + 10, y + 10)
-  love.graphics.setColor(col("l"))
-  love.graphics.polygon("fill", x - 6, y + 7, x, y - 6, x + 6, y + 7)
 end
 
 R.INV_ROWS = 10
@@ -2068,7 +2106,8 @@ function R.drawAltar(game, labels)
   shadowText(labels.b .. ": step away", R.font.body, 0, y + 46, R.W, "center", "G")
 end
 
-function R.drawPause(sel, options)
+-- twist: the day's twist id on a daily delve, shown beside the menu (or nil).
+function R.drawPause(sel, options, twist)
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
   local step = #options > 10 and 48 or 52
@@ -2076,6 +2115,16 @@ function R.drawPause(sel, options)
   local x, y = (R.W - w) / 2, (R.H - h) / 2
   panel(x, y, w, h, "c")
   shadowText("PAUSED", R.font.big, x, y + 20, w, "center", "w")
+  local tw = Twists.get(twist)
+  if tw then
+    panel(24, y, 332, 190, "m")
+    shadowText("Today's twist", R.font.body, 40, y + 14, 300, "left", "G")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("y"))
+    love.graphics.print(tw.name, 40, y + 44)
+    love.graphics.setColor(col("w"))
+    love.graphics.printf(tw.text, 40, y + 78, 300, "left")
+  end
   for i, label in ipairs(options) do
     local oy = y + 96 + (i - 1) * step
     if i == sel then
@@ -2331,7 +2380,7 @@ function R.drawExamine(game, target, labels, count)
     add("Whatever is in there, somebody went to a lot of trouble over it.", "C", nil, 10)
   elseif target.kind == "armoury" then
     e = ARMOURY_DOOR
-    add("Good gear inside, and guards sleeping beside it. You can go round.", "w")
+    add("Good gear inside, and guards beside it. You can go round.", "w")
     add("Fight from the doorway and they have to take turns.", "C", nil, 10)
   elseif target.kind == "altar" then
     e = STONE
@@ -2711,7 +2760,7 @@ end
 -- the daily delve (src/core/daily.lua): today's hero, today's best, and the days before
 ---------------------------------------------------------------------------
 
-R.DAILY_ROWS = 7
+R.DAILY_ROWS = 4
 
 -- view: { today = day key, list = results, options = {labels}, sel = n, confirm = bool }
 function R.drawDaily(view, labels)
@@ -2773,7 +2822,18 @@ function R.drawDaily(view, labels)
     end
   end
 
+  -- the day's twist: the one rule that's different
   x = 660
+  local tw = Twists.get(Daily.twist(view.today))
+  if tw then
+    panel(x, y, w, 146, "m")
+    shadowText("Today's twist", R.font.body, x + 28, y + 14, w - 56, "left", "G")
+    shadowText(tw.name, R.font.med, x + 28, y + 42, w - 56, "left", "y")
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("w"))
+    love.graphics.printf(tw.text, x + 28, y + 84, w - 56, "left")
+    y, h = y + 160, h - 160
+  end
   panel(x, y, w, h, "K")
   shadowText("Days before", R.font.body, x + 28, y + 18, 300, "left", "y")
   local streak = Daily.streak(view.list, view.today)
@@ -2802,7 +2862,7 @@ function R.drawDaily(view, labels)
   end
   if n == 0 then
     love.graphics.setColor(col("G"))
-    love.graphics.printf("Nothing here yet. Pell has left room for it.", x + 28, y + 190, w - 56, "center")
+    love.graphics.printf("Nothing here yet. Pell has left room for it.", x + 28, y + 130, w - 56, "center")
   end
 
   if view.confirm then

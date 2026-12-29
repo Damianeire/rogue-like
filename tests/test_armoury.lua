@@ -87,10 +87,10 @@ function t.stocked_and_guarded()
     local g = withArmoury(8, k * 31)
     local a = g.armoury
     local guards = guardsOf(g)
-    assert(#guards == Armoury.guards(8) and #guards == 5)
+    assert(Armoury.guards(8) == 5 and #guards == (a.kind == "captain" and 4 or 5))
     local spots = {}
     for _, m in ipairs(guards) do
-      assert(Armoury.inside(a, m.x, m.y) and not m.awake, "asleep inside")
+      assert(Armoury.inside(a, m.x, m.y) and (not m.awake or a.kind == "dice"), "asleep inside")
       assert(not m.def.thief and not m.def.escort)
       local i = g.map:idx(m.x, m.y)
       assert(not spots[i], "one to a tile")
@@ -167,6 +167,95 @@ function t.pell_has_lines_for_it()
   for _, k in ipairs({ "armoury_seen", "armoury_enter", "armoury_cleared" }) do
     assert(#Host.lines[k] >= 3 and Host.chance[k], k)
   end
+end
+
+-- An armoury of this kind on floor 5, the hero one step outside a door of it.
+local function ofKind(kind)
+  for k = 1, 60 do
+    local g = withArmoury(5, k * 17)
+    if g.armoury.kind == kind then
+      local x, y, ox, oy = aDoor(g)
+      g.player.x, g.player.y, g.player.hp, g.player.maxHp = ox, oy, 500, 500
+      for i = #g.monsters, 1, -1 do if not g.monsters[i].guard then table.remove(g.monsters, i) end end
+      g:updateFOV()
+      return g, x - ox, y - oy
+    end
+  end
+  error("no " .. kind .. " armoury in sixty")
+end
+
+function t.kinds_turn_up_in_their_proportions()
+  local n, by = 400, {}
+  for k = 1, n do
+    local id = Armoury.kindRng(k * 13, 5):weighted(Armoury.KINDS).id
+    by[id] = (by[id] or 0) + 1
+  end
+  assert(by.asleep > n * 0.4 and by.dice > n * 0.17 and by.captain > n * 0.17)
+end
+
+function t.dice_players_dont_look_up_at_once()
+  local g, dx, dy = ofKind("dice")
+  local a = g.armoury
+  local guards, chest = guardsOf(g), nil
+  assert(#guards == Armoury.guards(5))
+  for _, it in ipairs(g.items) do if it.def.effect == "box" and Armoury.inside(a, it.x, it.y) then chest = it end end
+  assert(chest, "the stakes")
+  for _, m in ipairs(guards) do
+    assert(m.dicing and Armoury.inside(a, m.x, m.y) and not (m.x == chest.x and m.y == chest.y))
+  end
+  for _ = 1, 6 do g:playerAction({ type = "wait" }) end
+  assert(guards[1].dicing, "they can't see you outside")
+  g:playerAction({ type = "move", dx = dx, dy = dy })
+  assert(a.entered and guards[1].dicing)
+  for _ = 1, Armoury.DICE_TURNS + 1 do g:playerAction({ type = "wait" }) end
+  for _, m in ipairs(guards) do assert(not m.dicing and m.awake) end
+  assert(hasEvent(g, "dice_over"))
+end
+
+function t.the_first_blow_at_the_dice_tells()
+  for k = 1, 6 do
+    local g, dx, dy = ofKind("dice")
+    for _ = 1, k do g.rng:next() end
+    g:playerAction({ type = "move", dx = dx, dy = dy })
+    local m = guardsOf(g)[1]
+    m.hp, m.maxHp, m.armor = 900, 900, 0
+    local _, hi = g:damageRange(g.player)
+    assert(g:hitChance(g.player, m) == 1)
+    g:attack(g.player, m)
+    assert(m.hp < 900 and 900 - m.hp <= hi * 2 and hasEvent(g, "crit"))
+    g:monsterAct(m)
+    for _, o in ipairs(guardsOf(g)) do assert(not o.dicing, "and up they all get") end
+  end
+  -- even when it kills outright
+  local g = ofKind("dice")
+  local list = guardsOf(g)
+  list[1].def, list[1].hp = Entities.byId.goblin, 0
+  g:killMonster(list[1])
+  assert(not list[2].dicing)
+end
+
+function t.a_captain_wakes_the_room_and_leaves_his_kit()
+  local g, dx, dy = ofKind("captain")
+  local guards, captain = guardsOf(g), nil
+  assert(#guards == Armoury.guards(5) - 1)
+  for _, m in ipairs(guards) do
+    assert(not m.awake)
+    if m.captain then captain = m end
+  end
+  assert(captain and captain.maxHp > Entities.monster(captain.def, 1, 1, 5).maxHp * 1.5)
+  assert(captain.prize and captain.prize.def.slot)
+  local h = assert(Game.deserialize(g:serialize()))
+  local kept
+  for _, m in ipairs(h.monsters) do kept = kept or (m.captain and m.prize) end
+  assert(kept and kept.name == captain.prize.name and kept.def == captain.prize.def, "saved with his kit on")
+  g:playerAction({ type = "move", dx = dx, dy = dy })
+  for _, m in ipairs(guards) do assert(m.awake, "on their feet") end
+  local prize = captain.prize
+  captain.def, captain.hp = Entities.byId.goblin, 0
+  g:killMonster(captain)
+  local found
+  for _, it in ipairs(g.items) do found = found or it == prize end
+  assert(found and prize.x == captain.x and prize.y == captain.y)
 end
 
 return t

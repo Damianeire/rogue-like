@@ -32,6 +32,7 @@ local LegendFile = require("src.ui.legendfile")
 local TallyFile = require("src.ui.tallyfile")
 local Daily = require("src.core.daily")
 local DailyFile = require("src.ui.dailyfile")
+local Twists = require("src.core.twists")
 local Sfx = require("src.ui.sfx")
 local Music = require("src.ui.music")
 
@@ -138,6 +139,8 @@ local function newDaily()
   local g = Game.new(Daily.seed(day), Daily.background(day), day)
   g.nemeses = LegendFile.nemeses()
   g:message(("The daily delve for %s. The floors are the same on every try."):format(Daily.short(day)), "info")
+  local tw = Twists.get(g.twist)
+  if tw then g:message(("Today: %s. %s"):format(tw.name, tw.text), "achievement") end
   startPlaying(g)
 end
 
@@ -568,7 +571,13 @@ function love.load(args)
       -- screenshot helper: an armoury on this floor (or the next that has one). "door": outside one of
       -- its doors; "in": standing in the doorway
       local d = g.depth
-      while not g.armoury and d < 40 do d = d + 1; g:newFloor(d) end
+      -- (or "dice" / "captain": in the doorway of one of that kind)
+      local kind = (opts.armoury == "dice" or opts.armoury == "captain") and opts.armoury
+      while (not g.armoury or (kind and g.armoury.kind ~= kind)) and d < 300 do
+        d = d + 1
+        if kind then g.seed = g.seed + 1 end
+        g:newFloor(kind and 5 or d)
+      end
       local a, p = g.armoury, g.player
       if a then
         for i in pairs(a.doors) do
@@ -580,7 +589,7 @@ function love.load(args)
         g:updateFOV()
         Render.attach(g)
         g.popups = {}
-        if opts.armoury == "in" then
+        if opts.armoury == "in" or kind then
           for i in pairs(a.doors) do
             local x, y = g.map:xy(i)
             if math.abs(x - p.x) + math.abs(y - p.y) == 1 then g:playerAction({ type = "move", dx = x - p.x, dy = y - p.y }) break end
@@ -1484,7 +1493,7 @@ function love.draw()
     if state.mode ~= "shop" and state.mode ~= "chest" and state.mode ~= "altar" and state.mode ~= "victory" then Render.drawPopup() end
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
     elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
-    elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels())
+    elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels(), g.twist)
     elseif state.mode == "map" then Render.drawMapScreen(g)
     elseif state.mode == "examine" then Render.drawExamine(g, examineTarget(), L, #state.examine.list)
     elseif state.mode == "aim" then Render.drawAim(g, state.aim, L)

@@ -5,7 +5,13 @@
 --
 -- The state is game.armoury: { x, y, w, h (the room), doors (map index -> true for each door),
 -- seen (a door of it), entered, cleared }. The guards are
--- ordinary monsters with m.guard = true. The rules are in game.lua. Armouries roll their own dice
+-- ordinary monsters with m.guard = true. `kind` says what they're up to:
+--   asleep   as it sounds
+--   dice     awake, round a game of dice (m.dicing) with the stakes in the middle. They don't look up until
+--            one of them is hit or you've been in there A.DICE_TURNS turns, and a blow before then can't miss
+--   captain  one fewer, but one of them is a captain (m.captain): tougher, with a fine piece of gear on
+--            (m.prize), and as soon as you set foot in there they're all awake
+-- The rules are in game.lua. Armouries roll their own dice
 -- per floor (as vaults do), so everything else on the floor is where it would be without one.
 
 local RNG = require("src.core.rng")
@@ -25,6 +31,16 @@ A.GUARDS = 3             -- guards = GUARDS + floor(depth / GUARDS_EVERY), at mo
 A.GUARDS_EVERY = 4
 A.GUARDS_MAX = 6
 A.RACK = { "weapon", "armor", "helmet", "shield" }  -- one piece of gear for each of these slots
+
+A.KINDS = { { id = "asleep", weight = 50 }, { id = "dice", weight = 25 }, { id = "captain", weight = 25 } }
+A.DICE_TURNS = 3
+A.CAPTAIN_HP = 1.6       -- a captain has this much more HP than its kind
+A.CAPTAIN_DMG = 1        -- and hits this much harder
+
+-- (its own dice again, so the kinds don't change where armouries go or what's in them)
+function A.kindRng(seed, depth)
+  return RNG.stream("armourykind", seed or 1, depth)
+end
 
 function A.rng(seed, depth)
   return RNG.stream("armoury", seed or 1, depth)
@@ -103,13 +119,34 @@ local function gearFor(r, depth, slot)
   return it
 end
 
+-- Round the middle of the room with them, and the stakes (a chest) on the floor between them.
+-- open: the tiles with nothing else on them.
+function A.sitDown(r, map, room, open, gear, guards)
+  local used, spots = {}, {}
+  for _, g in ipairs(gear) do used[map:idx(g.x, g.y)] = true end
+  local cx, cy = room.x + (room.w - 1) / 2, room.y + (room.h - 1) / 2
+  for _, pos in ipairs(open) do
+    local x, y = pos[1], pos[2]
+    local i = map:idx(x, y)
+    if not used[i] then spots[#spots + 1] = { x = x, y = y, i = i, d = (x - cx) ^ 2 + (y - cy) ^ 2 } end
+  end
+  table.sort(spots, function(a, b) return a.d < b.d or (a.d == b.d and a.i < b.i) end)
+  local pot = spots[1]
+  gear[#gear + 1] = { item = Items.create(r:chance(0.3) and "chest_silver" or "chest_bronze"), x = pot.x, y = pot.y }
+  for k, m in ipairs(guards) do
+    m.x, m.y = spots[k + 1].x, spots[k + 1].y
+    m.dicing, m.awake = true, true
+  end
+end
+
 -- Furnishes an armoury if the floor rolls one and a room suits: shuts its doors, and returns the
 -- armoury, its gear as { item, x, y } rows and its guards (sleeping monsters), or nil. free(x, y)
 -- says whether a tile is clear of monsters, items, traps and the merchant.
-function A.place(seed, depth, map, rooms, start, stairs, free)
+-- (chance: of trying for one, if not the usual)
+function A.place(seed, depth, map, rooms, start, stairs, free, chance)
   if depth < A.FROM then return nil end
   local r = A.rng(seed, depth)
-  if not r:chance(A.CHANCE) then return nil end
+  if not r:chance(chance or A.CHANCE) then return nil end
   local pool = {}
   for _, room in ipairs(rooms or {}) do
     if room.w * room.h >= A.MIN_AREA and not inside(room, start.x, start.y) and not inside(room, stairs.x, stairs.y)
@@ -122,18 +159,19 @@ function A.place(seed, depth, map, rooms, start, stairs, free)
   local room = pool[r:int(1, #pool)]
 
   -- the gear goes against the walls, the guards wherever there's room
-  local edge, middle = {}, {}
+  local edge, middle, open = {}, {}, {}
   for y = room.y, room.y + room.h - 1 do
     for x = room.x, room.x + room.w - 1 do
       if map:get(x, y) == T.FLOOR and free(x, y) then
         local onEdge = x == room.x or y == room.y or x == room.x + room.w - 1 or y == room.y + room.h - 1
         local list = onEdge and edge or middle
         list[#list + 1] = { x, y }
+        open[#open + 1] = { x, y }
       end
     end
   end
   local nGuards = A.guards(depth)
-  if #edge < #A.RACK or #edge + #middle < #A.RACK + nGuards then return nil end
+  if #edge < #A.RACK or #edge + #middle < #A.RACK + nGuards + 1 then return nil end
   r:shuffle(edge)
   r:shuffle(middle)
 
@@ -154,12 +192,29 @@ function A.place(seed, depth, map, rooms, start, stairs, free)
     m.guard, m.sunk = true, nil      -- (a guard sleeps on the job, not under it)
     guards[#guards + 1] = m
   end
+
+  local kr = A.kindRng(seed, depth)
+  local kind = kr:weighted(A.KINDS).id
+  if kind == "dice" then A.sitDown(kr, map, room, open, gear, guards)
+  elseif kind == "captain" then
+    table.remove(guards)
+    local c = guards[1]
+    c.captain = true
+    c.maxHp = math.floor(c.maxHp * A.CAPTAIN_HP + 0.5)
+    c.hp = c.maxHp
+    c.dmg = { c.dmg[1] + A.CAPTAIN_DMG, c.dmg[2] + A.CAPTAIN_DMG }
+    for _ = 1, 30 do
+      c.prize = Items.random(kr, depth + 3, "equipment")
+      if (c.prize.quality or 0) >= 1 then break end
+    end
+  end
+
   MapGen.addDoors(map, room)
   local doors = {}
   rim(room, function(x, y)
     if map:get(x, y) ~= T.WALL then doors[map:idx(x, y)] = true end
   end)
-  return { x = room.x, y = room.y, w = room.w, h = room.h, doors = doors,
+  return { x = room.x, y = room.y, w = room.w, h = room.h, doors = doors, kind = kind,
     seen = false, entered = false, cleared = false }, gear, guards
 end
 

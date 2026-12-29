@@ -18,6 +18,7 @@
 -- --nothrow             the clever bot never throws knives or flasks (measuring what they are worth)
 -- --background sellsword  the hero background every run starts with (default: the Duellist)
 -- --daily               play daily delves (one a day from 1 Jan 2026) instead of seeds, with the day's hero
+-- --twist market        with --daily: every day has this twist (src/core/twists.lua; "none": no twists)
 -- With no --bot, both bots play the same seeds and are reported side by side.
 -- A run ends at death, at --depth (default 15) or at maxTurns.
 -- "Survived" means reaching floor 10 (the balance target in CLAUDE.md).
@@ -90,6 +91,10 @@ if flags.armouries then require("src.core.armoury").CHANCE = tonumber(flags.armo
 if flags.altars then require("src.core.altar").CHANCE = tonumber(flags.altars) end
 if flags.nothrow then Bot.THROW = false end
 if flags.extragear then require("src.core.game").EXTRA_GEAR = tonumber(flags.extragear) end
+if type(flags.twist) == "string" then
+  assert(flags.twist == "none" or require("src.core.twists").defs[flags.twist], "unknown twist " .. flags.twist)
+  require("src.core.daily").twist = function() return flags.twist ~= "none" and flags.twist or nil end
+end
 local bots = (flags.bot == nil or flags.bot == "both") and { "dumb", "clever" } or { flags.bot }
 for _, b in ipairs(bots) do
   assert(b == "dumb" or b == "clever", "unknown bot '" .. tostring(b) .. "' (dumb | clever | both)")

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.43.0 (2026-12-29)
+- The daily delve has a twist now: one rule that's different, and a different one each day. Vaults on nearly
+  every floor, say, or nobody asleep, or fewer monsters but bigger. There are nine, none of which touches
+  your torch or your potions. The pause menu reminds you which one you're in.
+- Armouries aren't all alike either. Sometimes the guards are playing dice: get the first blow in and it can't
+  miss, and there's a chest for the winner. Sometimes there's a captain, wide awake, wearing something good.
+- Gear lying on the floor gets the green arrow too, if it's better than what you're wearing.
+- New art for potions, scrolls, rings, chests, the buckler and Mother Gannet.
+- Try it: title screen, Daily delve. For armouries, look for crossed swords on a door from floor 4.
+Sim: clever bot reaches floor 10 in 79% over seeds 1 to 400 (as before). Dumb bot 0/100.
+
 ## v0.42.0 (2026-12-29)
 - A new boss on floor 21: the Ferryman, with a very long pole. When he swings it wide, get in close to him.
   When he swings it short, step back. The lit tiles show which. Later on he brings company, and swings twice.

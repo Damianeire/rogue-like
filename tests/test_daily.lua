@@ -3,6 +3,7 @@
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
 local Daily = require("src.core.daily")
+local Twists = require("src.core.twists")
 
 local t = {}
 
@@ -141,6 +142,79 @@ function t.results_survive_the_file()
   local messy = Daily.decode("rubbish\n2026-99-01|3\n" .. text .. "2026-12-26|9|1|2\n2026-12-01|2|broken|line\n")
   assert(#messy == 3 and messy[1].tries == 1 and messy[3].best == nil)
   assert(#Daily.decode(nil) == 0 and #Daily.decode("") == 0)
+end
+
+function t.every_twist_has_its_day()
+  local size = #Twists.ORDER
+  local n = 0
+  for id, d in pairs(Twists.defs) do
+    n = n + 1
+    assert(#d.name <= 20 and #d.text <= 90, id .. " is too long for the screen")
+  end
+  assert(n == size)
+  local ids = {}
+  for m = 1, 12 do for d = 1, 28 do ids[#ids + 1] = Daily.twist(Daily.key(2027, m, d)) end end
+  for i = 2, 28 do assert(ids[i] ~= ids[i - 1], "the same twist twice running") end
+  local seen, kinds = {}, 0
+  for _, id in ipairs(ids) do if not seen[id] then seen[id] = true; kinds = kinds + 1 end end
+  assert(kinds == size, "all of them turn up")
+end
+
+-- A daily delve with this twist whatever the day says.
+local function twisted(id, seed)
+  local usual = Daily.twist
+  Daily.twist = function() return id end
+  local ok, g = pcall(Game.new, seed or 5, nil, "2026-12-26")
+  Daily.twist = usual
+  assert(ok, g)
+  return g
+end
+
+function t.twists_do_what_they_say()
+  local function over(id, count)
+    local total = 0
+    for seed = 1, 12 do
+      local g = twisted(id, seed)
+      g:newFloor(5)
+      total = total + count(g)
+    end
+    return total
+  end
+  local function monsters(g) return #g.monsters end
+  local function traps(g) return #g.traps end
+  assert(over("market", monsters) > over(nil, monsters) * 1.1)
+  assert(over("bruisers", monsters) < over(nil, monsters) * 0.85)
+  assert(over("flagstones", traps) >= over(nil, traps) * 2.5)
+  assert(over("rent", function(g) return g.vault and 1 or 0 end) >= 10)
+  assert(over("muster", function(g) return g.armoury and 1 or 0 end) > over(nil, function(g) return g.armoury and 1 or 0 end) + 3)
+  assert(over("insomnia", function(g)
+    for _, m in ipairs(g.monsters) do if not m.awake and not m.statue then return 1 end end
+    return 0
+  end) == 0)
+  local plain, tempers = twisted(nil), twisted("tempers")
+  local a, b = plain:damageRange(plain.player)
+  local c, d = tempers:damageRange(tempers.player)
+  assert(c == a + 3 and d == b + 3)
+  local m1, m2 = plain.monsters[1], tempers.monsters[1]
+  assert(select(2, tempers:damageRange(m2)) == select(2, plain:damageRange(m1)) + 1)
+  assert(twisted("stars").omenNext < plain.omenNext / 2)
+  local gods = twisted("gods")
+  gods.monsters = {}
+  gods.depth = 2
+  gods:descend()
+  assert(gods.depth == 3 and gods.shrine, "a shrine on a floor that never has one")
+  assert(plain:omenMod("xpMult", 1) == 1 and twisted("insomnia"):omenMod("xpMult", 1) == 1.25)
+end
+
+function t.twists_stay_in_the_daily_and_in_its_save()
+  local day = "2026-12-26"
+  assert(Game.new(5).twist == nil)
+  local g = Game.new(Daily.seed(day), nil, day)
+  assert(g.twist == Daily.twist(day))
+  assert(Game.deserialize(g:serialize()).twist == g.twist)
+  -- a daily begun before there were twists stays without one
+  g.twist = nil
+  assert(Game.deserialize(g:serialize()).twist == nil)
 end
 
 return t

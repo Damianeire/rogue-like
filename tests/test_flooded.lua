@@ -181,7 +181,7 @@ function t.they_live_in_the_flooded_halls_only()
     local g = Game.new(seed)
     g:newFloor(16)
     for _, m in ipairs(g.monsters) do
-      if m.def.lurks then assert(m.guard or m.sunk) end
+      if m.def.lurks then assert(m.guard or m.dicing or m.sunk) end
       assert(not (m.guard and m.sunk), "guards stay in sight")
       assert(not (m.vaultKey and m.def.lurks), "the key isn't at the bottom of a puddle")
     end
