@@ -36,8 +36,19 @@ jobs:
           VERSION=$(sed -n 's/.*"\(.*\)".*/\1/p' game/src/core/version.lua)
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
           gh release delete latest --yes --cleanup-tag || true
+          sleep 10      # (let GitHub finish with the old tag: it can turn the new release into a draft)
           gh release create latest dist/DungeonPrimetime-TrimUI.zip dist/dungeonprimetime.zip dist/dungeonprimetime.love \
             --title "Dungeon Primetime v$VERSION (latest)" --notes-file notes.md --target "$GITHUB_SHA"
+          # A draft can't be downloaded. Make sure it's public, and still is a little later.
+          for try in 1 2 3 4; do
+            sleep 8
+            gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "latest" and .draft) | .id' > drafts.txt
+            while read -r id; do
+              echo "release $id is a draft: publishing it"
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false > /dev/null
+            done < drafts.txt
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" --jq .draft)" = "false"
 
   # Browser version on GitHub Pages: https://damianeire.github.io/rogue-like/
   # Build/upload and deploy are separate jobs (GitHub's recommended layout): deploying in the
