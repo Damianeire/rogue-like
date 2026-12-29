@@ -224,6 +224,7 @@ local function parseArgs(args)
     elseif a == "--flood" then opts.flood = args[i + 1]; i = i + 1
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
     elseif a == "--kelpie" then opts.kelpie = args[i + 1]; i = i + 1
+    elseif a == "--ferry" then opts.ferry = args[i + 1]; i = i + 1
     elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
@@ -463,7 +464,7 @@ function love.load(args)
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
       -- (examining: look at it, not at whatever was nearest before it turned up)
-      if state.mode == "examine" then startExamine(g) end
+      if opts.mode == "examine" then startExamine(g) end
     end
     if opts.hook then
       -- screenshot helper: a Gaffling three tiles off in a clear line hooks you (a sure hit),
@@ -488,7 +489,7 @@ function love.load(args)
         local dt = 1 / 60
         for _ = 1, math.floor(opts.at / dt + 0.5) do Render.update(dt, g) end
       end
-      if state.mode == "examine" then startExamine(g) end
+      if opts.mode == "examine" then startExamine(g) end
     end
     if opts.flood then
       -- screenshot helper (use --floor 16 or deeper): "ripples" a Sump Hag lying in wait two tiles off;
@@ -511,7 +512,7 @@ function love.load(args)
       end
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
-      if state.mode == "examine" then startExamine(g) end
+      if opts.mode == "examine" then startExamine(g) end
     end
     if opts.kelpie then
       -- screenshot helper: floor 18. "see": the Kelpie across the room; "rears": a wave on its way;
@@ -535,7 +536,33 @@ function love.load(args)
       for _ = 1, ({ rears = 1, wave = 3, under = 1 })[opts.kelpie] or 0 do g:monsterAct(b) end
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
-      if state.mode == "examine" then startExamine(g) end
+      if opts.mode == "examine" then startExamine(g) end
+    end
+    if opts.ferry then
+      -- screenshot helper: floor 21. "see": the Ferryman across the room; "wide" / "close": winding up;
+      -- "swing": round it comes (--at seconds in); "aboard": his passengers; "guards": floor 24's boss instead
+      g:newFloor(opts.ferry == "guards" and 24 or 21)
+      local b, p = g.boss, g.player
+      p.level, p.base.maxHp = 16, 90
+      g:refreshStats()
+      p.hp = p.maxHp
+      if opts.ferry ~= "guards" then
+        for i = #g.monsters, 1, -1 do if g.monsters[i] ~= b then table.remove(g.monsters, i) end end
+      end
+      local want, best, d = opts.ferry == "close" and 1 or 2, 99, g.map:distances(b.x, b.y, 5)
+      for i = 1, g.map.w * g.map.h do
+        local x, y = g.map:xy(i)
+        if d[i] and (x == b.x or y == b.y) and not g:monsterAt(x, y) and math.abs(d[i] - want) < best then best, p.x, p.y = math.abs(d[i] - want), x, y end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      b.awake, b.cooldown = true, 0
+      if opts.ferry == "aboard" then b.hp = math.floor(b.maxHp * 0.55) end
+      for _ = 1, ({ wide = 1, close = 1, swing = 3, aboard = 1 })[opts.ferry] or 0 do g:monsterAct(b) end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      if opts.mode == "examine" then startExamine(g) end
     end
     if opts.armoury then
       -- screenshot helper: an armoury on this floor (or the next that has one). "door": outside one of

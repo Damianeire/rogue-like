@@ -270,6 +270,16 @@ Synth.sounds = {
     { wave = "noise", f = 500, to = 2400, dur = 0.20, vol = 0.28, at = 0.04, decay = 1 },
     { wave = "noise", f = 2600, to = 350, dur = 0.50, vol = 0.34, at = 0.20, decay = 2 },
   },
+  -- the Ferryman's pole: the creak of it going back, and the long whoosh and knock of it coming round
+  creak = {
+    { wave = "saw", f = 90, to = 150, dur = 0.16, vol = 0.22, decay = 1 },
+    { wave = "square", f = 210, to = 300, dur = 0.12, vol = 0.10, duty = 0.15, at = 0.12, decay = 2 },
+  },
+  swing = {
+    { wave = "noise", f = 700, to = 3400, dur = 0.16, vol = 0.34, decay = 1 },
+    { wave = "noise", f = 3400, to = 500, dur = 0.20, vol = 0.32, at = 0.14, decay = 2 },
+    { wave = "square", f = 140, to = 70, dur = 0.10, vol = 0.26, duty = 0.4, at = 0.16, decay = 3 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },

@@ -272,7 +272,11 @@ Entities.final = {
 -- Bosses that keep to one floor instead of taking a turn in the cycle.
 -- waves = the "wave" move (Game:bossWave): rears for `charge` of its own actions, then a wave rolls out
 --   three tiles wide and `length` long toward the hero, hurting and sweeping back (up to `push` tiles)
---   everything in its path. "dive" is a lurker's dive (see `lurks` above), once a phase.
+--   everything in its path.
+-- pole = the "swing" move (Game:bossSwing): winds up for `charge` of its own actions, then sweeps either
+--   everything up to `near` tiles off, diagonals included, or everything beyond that out to `far`,
+--   whichever you're in. `back` = the winding up before it comes round the other way (in a phase with `again`).
+-- "dive" is a lurker's dive (see `lurks` above), once a phase.
 Entities.floorBosses = {
   [18] = {
     id = "kelpie", name = "Kelpie", sprite = "boss_kelpie", floorCount = 0.5,
@@ -289,6 +293,25 @@ Entities.floorBosses = {
     habits = { "Rears, then a wave, three tiles wide", "Hurt, it dives: strike the ripples" },
     desc = "A black horse made mostly of river. It would love you to climb on. Don't climb on.",
     intro = "A Kelpie. Lovely horse. Drowns people. When it rears up, step out of its way. Sideways.",
+  },
+  [21] = {
+    id = "ferryman", name = "Ferryman", sprite = "boss_ferryman", floorCount = 0.5,
+    hp = 250, dmg = { 11, 15 }, acc = 3, eva = 0, armor = 1, speed = 100, xp = 160,
+    pole = { near = 1, far = 3, charge = 2, back = 1, dmg = { 20, 27 } },
+    hooks = { range = 6, reload = 4 },
+    minion = "grudgebones", maxMinions = 2, summons = 2, minionHp = 0.5,     -- (two, once, and not in the best of health)
+    phases = {
+      { below = 1.01, moves = { "swing" }, cooldown = 4 },
+      { below = 0.6, moves = { "summon", "swing" }, cooldown = 4,
+        say = "The Ferryman holds up two fingers. \"Room for two more. All aboard.\"" },
+      { below = 0.3, moves = { "swing" }, cooldown = 3, again = true,
+        say = "The Ferryman spits on his hands. \"There and back, then.\"" },
+    },
+    text = { summon = "The Ferryman knocks on his boat. His passengers get up!" },
+    cry = { summon = "ALL ABOARD!" },
+    habits = { "Swings wide: get in close to him", "Swings short: step back" },
+    desc = "Takes the dead across. Doesn't say across what. Isn't strict about \"dead\".",
+    intro = "The Ferryman. When he swings that pole wide, get in close. Yes, I heard myself.",
   },
 }
 
@@ -309,9 +332,17 @@ function Entities.phaseOf(m)
 end
 
 Entities.BOSS_TUNING = {
+  -- the ordinary three when they come round again below the Landlord (floors 24, 27, 30...): bulk enough
+  -- to stand beside a troll down there, and trolls to stand beside
+  deepHp = 100, deepDmg = 3, guards = 2, guard = "cave_troll",
   hpPerLap = 0.6,       -- extra HP (fraction of base) each time the cycle comes round again
   dmgPerLap = 2,        -- extra damage (min and max) per lap
 }
+
+-- One of the ordinary three, met again below the Landlord?
+function Entities.deepBoss(def, depth)
+  return (depth or 0) > Entities.FINAL_DEPTH and not def.phases
+end
 
 -- Which boss guards this floor (nil on ordinary floors), and how many laps of the cycle in.
 function Entities.bossFor(depth)
@@ -324,11 +355,13 @@ function Entities.bossFor(depth)
   return list[(n - 1) % #list + 1], math.floor((n - 1) / #list)
 end
 
-function Entities.boss(def, x, y, lap)
+-- depth: the floor it guards (only matters below the Landlord, to the ordinary three).
+function Entities.boss(def, x, y, lap, depth)
   local tune = Entities.BOSS_TUNING
   lap = lap or 0
   local hp = math.floor(def.hp * (1 + tune.hpPerLap * lap) + 0.5)
   local up = tune.dmgPerLap * lap
+  if Entities.deepBoss(def, depth) then hp, up = hp + tune.deepHp, up + tune.deepDmg end
   return {
     kind = "monster",
     boss = true,
@@ -339,6 +372,7 @@ function Entities.boss(def, x, y, lap)
     hp = hp, maxHp = hp,
     dmg = { def.dmg[1] + up, def.dmg[2] + up },
     waveDmg = def.waves and { def.waves.dmg[1] + up, def.waves.dmg[2] + up } or nil,
+    poleDmg = def.pole and { def.pole.dmg[1] + up, def.pole.dmg[2] + up } or nil,
     acc = def.acc + lap, eva = def.eva, armor = def.armor + math.floor(lap / 2),
     speed = def.speed,
     xp = def.xp * (1 + lap),

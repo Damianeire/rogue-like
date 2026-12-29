@@ -269,6 +269,8 @@ local function fightCost(game, list)
     if b and not (b.id == "poison" and game:perk("noPoison") == true) then c = c + b.turns * (b.dmg or 1) end
     -- one that gets up again costs a turn more: the blow that scatters its bones
     if m.def.rises and not m.risen and not m.heap then c = c + monsterDpt(game, m) end
+    -- a hooker gets a cast or so in on the way (the hook bites as hard as its blows)
+    if m.def.hooks and Bot.MIND_HOOKS then c = c + monsterDpt(game, m) * 100 / m.speed end
     cost = cost + c
   end
   return cost
@@ -418,6 +420,50 @@ function Bot.dodgeShock(game)
   return nil
 end
 
+-- Bot.MIND_HOOKS = false: the clever bot takes no notice of boathooks (for measuring).
+Bot.MIND_HOOKS = true
+Bot.SIDESTEPS = 2        -- in a row, before it gets on with things
+
+-- Standing in line with something about to cast a hook (def.hooks), and nothing beside us yet: a step
+-- to a tile out of every such line, and not next to anything. Returns an action or nil.
+function Bot.dodgeHook(game, M)
+  if not Bot.MIND_HOOKS then return nil end
+  local p, map = game.player, game.map
+  local list
+  for _, m in ipairs(game:visibleMonsters()) do
+    if m.def.hooks and m.awake and (m.hookWait or 0) <= 1 then
+      list = list or {}
+      list[#list + 1] = m
+    end
+  end
+  local function inLine(x, y)
+    for _, m in ipairs(list) do if game:canHook(m, x, y) then return true end end
+    return false
+  end
+  if not list or not inLine() then
+    M.sidesteps = 0
+    return nil
+  end
+  if (M.sidesteps or 0) >= Bot.SIDESTEPS then return nil end
+  for k = 1, 4 do
+    local x, y = p.x + DIRS[k][1], p.y + DIRS[k][2]
+    if map:isWalkable(x, y) and not map:isBlocked(x, y) and not game:monsterAt(x, y) and not inLine(x, y) then
+      local clear = true
+      for _, m in ipairs(game.monsters) do
+        if not m.def.hooks and not m.statue and map:isVisible(m.x, m.y) and math.abs(m.x - x) + math.abs(m.y - y) == 1 then clear = false end
+      end
+      for _, t in ipairs(game.traps or {}) do
+        if t.found and t.x == x and t.y == y then clear = false end
+      end
+      if clear then
+        M.sidesteps = (M.sidesteps or 0) + 1
+        return stepTo(DIRS[k])
+      end
+    end
+  end
+  return nil
+end
+
 -- Share of Max HP the clever bot keeps back when it feeds the Thirsty Stone (above 1: never does).
 Bot.ALTAR_KEEP = 0.4
 
@@ -531,6 +577,9 @@ function Bot.decideClever(game)
     end
     -- time's up or we're running: make for the exit and only fight what blocks the way
     if (wantLeave or fleeing) and exitOpen and stairsStep then return stepTo(stairsStep) end
+
+    local aside = Bot.dodgeHook(game, M)
+    if aside then return aside end
 
     local pd = map:distances(p.x, p.y, 10)
     local nearest, nd = nil, 99

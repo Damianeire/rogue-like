@@ -117,7 +117,7 @@ end
 
 function t.every_floor_as_it_is_played()
   withRender(function(R, frame)
-    for floor = 1, 18 do
+    for floor = 1, 24 do
       local g = Game.new(floor)
       R.attach(g)
       g.ward = true
@@ -135,7 +135,7 @@ end
 
 function t.the_bosses_wounded()
   withRender(function(R, frame)
-    for _, floor in ipairs({ 3, 6, 9, 15, 18 }) do
+    for _, floor in ipairs({ 3, 6, 9, 15, 18, 21, 24 }) do
       local g = Game.new(3)
       R.attach(g)
       g:newFloor(floor)
@@ -143,6 +143,23 @@ function t.the_bosses_wounded()
       g.player.x, g.player.y = g.boss.x, g.boss.y + 1
       g:updateFOV()
       frame(g)
+    end
+  end)
+end
+
+function t.gear_looked_at_and_in_the_pack()
+  withRender(function(R)
+    local g = Game.new(5)
+    R.attach(g)
+    for _, id in ipairs(Items.ids) do
+      local it = Items.create(id, 1)
+      R.drawExamine(g, { kind = "item", ref = it, x = g.player.x, y = g.player.y }, LABELS, 1)
+      if id ~= "vault_key" then g:addToInventory(it) end
+    end
+    g.player.weapon = Items.create("longsword")
+    for i = 1, #g.player.inventory do R.drawInventory(g, i, LABELS) end
+    for _, id in ipairs({ "dagger", "battle_axe", "longsword" }) do
+      R.drawExamine(g, { kind = "item", ref = Items.create(id), x = 1, y = 1 }, LABELS, 1)
     end
   end)
 end
@@ -229,6 +246,28 @@ function t.the_kelpie()
       assert(b.sunk, "under")
       frame(g)
       R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+    end
+  end)
+end
+
+function t.the_ferryman()
+  withRender(function(R, frame)
+    for _, d in ipairs({ 1, 2 }) do
+      local g = Game.new(5)
+      R.attach(g)
+      g:newFloor(21)
+      local b, p = g.boss, g.player
+      g.monsters = { b }
+      for k = 1, 2 do g.map:set(b.x + k, b.y, 2) end
+      p.x, p.y, p.hp, p.maxHp = b.x + d, b.y, 900, 900
+      g:updateFOV()
+      b.awake, b.cooldown, b.phase, b.hp = true, 0, 3, 40
+      g:monsterAct(b)
+      assert(b.swing == (d == 1 and "close" or "wide"), "winding up")
+      frame(g)
+      R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+      for _ = 1, 3 do g:monsterAct(b) frame(g) end
+      for _ = 1, 8 do frame(g) end
     end
   end)
 end

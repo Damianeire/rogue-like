@@ -366,6 +366,12 @@ function R.update(dt, game)
         shake(4, 0.2)
       elseif ev.name == "rears" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1, text = "IT REARS!", c = "C", t = 0, life = 1.3 }
+      elseif ev.name == "winds_up" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1.3, text = d.kind == "wide" and "GET IN!" or "GET BACK!",
+          c = d.kind == "wide" and "C" or "R", t = 0, life = 1.3 }
+      elseif ev.name == "swing" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, swing = d.kind, life = 0.4 }
+        shake(6, 0.2)
       elseif ev.name == "wave" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, sx = d.sx, sy = d.sy, life = 0.6 }
         shake(7, 0.3)
@@ -507,6 +513,22 @@ function R.drawMissiles()
           end
         end
       end
+    elseif f.swing then
+      -- the Ferryman's pole going round once: the tiles it swept, and the pole with its tail of spray
+      love.graphics.setColor(col("O", 0.45 * a))
+      for i in pairs(f.zone) do
+        love.graphics.rectangle("fill", ((i - 1) % f.w) * TS + 1, math.floor((i - 1) / f.w) * TS + 1, TS - 2, TS - 2)
+      end
+      local from, to = 0.5 * TS, (f.swing == "wide" and 3.4 or 1.4) * TS
+      if f.swing == "wide" then from = 1.5 * TS end
+      for n = 5, 0, -1 do
+        local ang = math.min(1, k * 1.25) * math.pi * 2 - n * 0.16
+        local c, s = math.cos(ang), math.sin(ang)
+        love.graphics.setLineWidth(n == 0 and 7 or 5)
+        love.graphics.setColor(col(n == 0 and "N" or "C", (n == 0 and 1 or 0.5 - n * 0.08) * math.min(1, 2 - 2 * k)))
+        love.graphics.line(cx + c * from, cy + s * from, cx + c * to, cy + s * to)
+      end
+      love.graphics.setLineWidth(1)
     elseif f.zone then
       -- a Thunder Eel letting go: every tile it reaches lights up, a jagged bolt across each
       for i in pairs(f.zone) do
@@ -794,7 +816,7 @@ function R.drawWorld(game)
     end
   end
 
-  -- a crackling eel or a rearing Kelpie: every tile its shock will reach, brighter as the moment gets near
+  -- a crackling eel, a rearing Kelpie or the Ferryman's pole: every tile its shock will reach, brighter as the moment gets near
   for _, m in ipairs(game.monsters) do
     if m.charge and m.zone and map:isVisible(m.x, m.y) then
       local soon = m.charge <= 1
@@ -1318,6 +1340,13 @@ function R.drawCharacterSheet(game, it, x, y, w)
   return ry + rowH
 end
 
+local function betterMark(x, y)
+  love.graphics.setColor(col("k"))
+  love.graphics.polygon("fill", x - 10, y + 10, x, y - 10, x + 10, y + 10)
+  love.graphics.setColor(col("l"))
+  love.graphics.polygon("fill", x - 6, y + 7, x, y - 6, x + 6, y + 7)
+end
+
 R.INV_ROWS = 10
 
 -- first visible row so that sel stays on screen
@@ -1374,6 +1403,7 @@ function R.drawInventory(game, sel, labels)
   end
   local first = R.inventoryScroll(sel, #inv)
   local last = math.min(#inv, first + R.INV_ROWS - 1)
+  local wearing = Bot.sheetValue(game:statSheet(sheetNow))
   for i = first, last do
     local it = inv[i]
     local ry = listY + (i - first) * 44
@@ -1385,6 +1415,10 @@ function R.drawInventory(game, sel, labels)
     end
     love.graphics.setColor(1, 1, 1)
     sprite(it.sprite, x + 24, ry + 5, 2)
+    -- a green arrow on gear that beats what you're wearing
+    if it.def.slot and Bot.sheetValue(game:previewEquip(it, sheetNew)) - wearing > 0.01 then
+      betterMark(x + 50, ry + 28)
+    end
     love.graphics.setFont(R.font.body)
     local q = it.quality or 0
     if q ~= 0 then love.graphics.setColor(col(Items.qualityColour(it)))
@@ -2231,6 +2265,25 @@ local RIPPLES = { name = "Ripples", sprite = "ripples" }
 local STONE = { name = "Thirsty Stone", sprite = "altar" }
 local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
+-- How a piece of gear measures up to what you're wearing (Examine.compare), in a word and a colour.
+local VERDICTS = {
+  empty = { "You have nothing on there", "l" }, better = { "Better than yours", "l" },
+  worse = { "Worse than yours", "R" }, same = { "Same as yours", "G" }, even = { "Different, not better", "y" },
+}
+
+-- What would change, as coloured text for printf: green for better, red for worse.
+local function deltaLine(cmp)
+  local out = {}
+  for _, d in ipairs(cmp.deltas) do
+    local text
+    if d.stat == "damage" then text = ("Damage %d-%d"):format(d.lo, d.hi)
+    else text = ("%s %+d%s"):format(Game.STAT_LABELS[d.stat], d.by, d.stat == "crit" and "%" or "") end
+    out[#out + 1] = { col(d.by > 0 and "l" or (d.by < 0 and "R" or "y")) }
+    out[#out + 1] = text .. "    "
+  end
+  return out
+end
+
 -- target: an entry from Examine.targets; count: how many there are to cycle through.
 function R.drawExamine(game, target, labels, count)
   if not target then return end
@@ -2251,7 +2304,7 @@ function R.drawExamine(game, target, labels, count)
   if target.kind == "trap" then e = Traps.defs[e.id] end
   local ripples = target.kind == "monster" and e.sunk
   local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
-  local lvl
+  local lvl, cmp
   if ripples then
     add("Something is lying in wait under the water.", "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
@@ -2300,8 +2353,13 @@ function R.drawExamine(game, target, labels, count)
     elseif d.slot then
       add((Game.SLOT_LABELS[d.slot] or "Gear") .. ": " .. (bits ~= "" and bits or "no stats"), "y")
     else add("Walk over it to pick it up.", "G", R.font.small) end
-    if e.pick then add("One of three: take it, and the others are gone.", "R") end
-    if e.warded then add("That suit of armour is watching it.", "R") end
+    cmp = Examine.compare(game, e)
+    if cmp and cmp.worn then
+      add("Wearing: " .. itemLine(cmp.worn), "G", nil, 10)
+      if #cmp.deltas > 0 then add(deltaLine(cmp), "w", nil, 4) end
+    end
+    if e.pick then add("One of three: take it, and the others are gone.", "R", nil, 10) end
+    if e.warded then add("That suit of armour is watching it.", "R", nil, 10) end
     add(d.desc or "", "C", nil, 10)
   end
   local headH = 96
@@ -2323,7 +2381,11 @@ function R.drawExamine(game, target, labels, count)
   if (e.quality or 0) ~= 0 then love.graphics.setColor(col(Items.qualityColour(e))) end
   love.graphics.printf(e.name, x + 96, y + 18, w - 112, "left")
   love.graphics.setFont(R.font.body)
-  if lvl then
+  if cmp then
+    local v = VERDICTS[cmp.verdict]
+    love.graphics.setColor(col(v[2]))
+    love.graphics.printf(v[1], x + 96, y + 56, w - 112, "left")
+  elseif lvl then
     love.graphics.setColor(col(lvl.colour))
     love.graphics.printf("Threat: " .. lvl.label, x + 96, y + 56, w - 112, "left")
   else

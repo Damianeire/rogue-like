@@ -89,4 +89,26 @@ function t.traits_describe_habits()
   end
 end
 
+function t.gear_is_weighed_against_what_you_wear()
+  local g = arena()
+  local p = g.player
+  assert(Examine.compare(g, Items.create("potion")) == nil, "nothing to weigh a potion against")
+  p.armor = nil
+  local c = Examine.compare(g, Items.create("leather"))
+  assert(c.verdict == "empty" and not c.worn)
+  p.armor = Items.create("leather")
+  c = Examine.compare(g, Items.create("chainmail"))
+  assert(c.verdict == "better" and c.worn == p.armor)
+  assert(#c.deltas == 1 and c.deltas[1].stat == "defence" and c.deltas[1].by == 2)
+  assert(Examine.compare(g, Items.create("jerkin")).verdict == "worse")
+  assert(Examine.compare(g, Items.create("leather")).verdict == "same")
+  p.weapon = Items.create("dagger")
+  c = Examine.compare(g, Items.create("battle_axe"))
+  assert(c.deltas[1].stat == "damage" and c.deltas[1].by > 0 and c.deltas[1].hi > c.deltas[1].lo)
+  local acc
+  for _, d in ipairs(c.deltas) do if d.stat == "accuracy" then acc = d.by end end
+  assert(acc == -3, "an axe is clumsier than a dagger")
+  assert(p.weapon.id == "dagger" and p.armor.id == "leather", "looking changes nothing")
+end
+
 return t

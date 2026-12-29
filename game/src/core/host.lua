@@ -457,6 +457,24 @@ Host.lines = {
     "The Kelpie's down, and so's the tide. My boots thank you.",
     "You led a horse to water and beat it there. That's the verse.",
   },
+  -- the Ferryman, floor 21
+  winds_up = {
+    "Watch his hands! Long grip, get in. Short grip, get out!",
+    "Here comes the pole. Stand where it isn't. That's all the advice I have.",
+    "He's winding up. If the floor is lit, the floor is wrong.",
+  },
+  ferryman_hooked = {
+    "He's brought you alongside. That's what he does with boats.",
+    "Hauled in by the Ferryman. He thinks you've booked.",
+  },
+  ferryman_boss_phase = {
+    "I think he's stopped offering you the scenic route.",
+    "He's cross. The river's very quiet about it.",
+  },
+  ferryman_boss_kill = {
+    "The Ferryman's down. Who takes him across? I'm not asking twice.",
+    "You owe him nothing now. He'd have wanted it in writing.",
+  },
   shock_kill = {
     "The {monster}, felled by its own side. I'll call it weather.",
     "That's the {monster} cooked, and you never lifted a finger.",
@@ -578,6 +596,7 @@ Host.chance = {
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
   ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
   rears = 0.5, kelpie_surface = 0.7, kelpie_dive = 0.7, kelpie_boss_phase = 1, kelpie_boss_kill = 1,
+  winds_up = 0.4, ferryman_hooked = 0.6, ferryman_boss_phase = 1, ferryman_boss_kill = 1,
   boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_cleared = 1,
@@ -592,7 +611,7 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true, vault_choice = true, warden_wakes = true,
   armoury_enter = true, armoury_cleared = true,
   altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true,
-  kelpie_boss_phase = true, kelpie_boss_kill = true }
+  kelpie_boss_phase = true, kelpie_boss_kill = true, ferryman_boss_phase = true, ferryman_boss_kill = true }
 
 Host.COOLDOWN = 5
 
@@ -616,9 +635,9 @@ function Host.onEvent(game, name, data)
     name = data.jumped and "trap_jump" or ("trap_" .. data.id)
   end
   if name == "surface" and data and data.struck then name = "surface_struck" end
-  if data and data.monster and data.monster.def.id == "kelpie" and Host.lines["kelpie_" .. name] then
-    name = "kelpie_" .. name
-  end
+  -- some have lines of their own for what others do too
+  local own = data and data.monster and data.monster.def and data.monster.def.id .. "_" .. name
+  if own and Host.lines[own] then name = own end
   if name == "altar_drink" and data then
     name = (data.id == "nothing" or data.id == "company") and ("altar_" .. data.id) or "altar_gift"
   end

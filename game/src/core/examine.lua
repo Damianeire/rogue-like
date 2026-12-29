@@ -2,6 +2,7 @@
 -- Pure Lua, uses only what the player can see (visible tiles, the monster's known stats).
 
 local Status = require("src.core.status")
+local Bot = require("src.core.bot")
 
 local Examine = {}
 
@@ -99,6 +100,36 @@ function Examine.targets(game)
   return mons
 end
 
+-- A piece of gear against what is worn in its place, or nil for anything that isn't gear:
+-- { verdict = "empty"|"better"|"worse"|"same"|"even", worn = the item there now or nil,
+--   deltas = { { stat = "damage"|a Game.STATS name, by = number, lo, hi (damage only) }, ... } }
+-- "even" is a trade: some stats up, some down, and nothing in it overall.
+local sheetNow, sheetNew = {}, {}
+function Examine.compare(game, item)
+  local new = game:previewEquip(item, sheetNew)
+  if not new then return nil end
+  local now = game:statSheet(sheetNow)
+  local worn = game.player[item.def.slot]
+  local out = { worn = worn, deltas = {} }
+  local dmg = (new.dmgLo + new.dmgHi) - (now.dmgLo + now.dmgHi)
+  if new.dmgLo ~= now.dmgLo or new.dmgHi ~= now.dmgHi then
+    out.deltas[1] = { stat = "damage", by = dmg, lo = new.dmgLo, hi = new.dmgHi }
+  end
+  for _, name in ipairs(game.STATS) do
+    -- (attack already shows in the damage)
+    if name ~= "attack" and new[name] ~= now[name] then
+      out.deltas[#out.deltas + 1] = { stat = name, by = new[name] - now[name] }
+    end
+  end
+  local gain = Bot.sheetValue(new) - Bot.sheetValue(now)
+  if not worn then out.verdict = "empty"
+  elseif #out.deltas == 0 and (worn.def.stuns or false) == (item.def.stuns or false) then out.verdict = "same"
+  elseif gain > 0.01 then out.verdict = "better"
+  elseif gain < -0.01 then out.verdict = "worse"
+  else out.verdict = "even" end
+  return out
+end
+
 local AFFLICTS = {
   poison = "Its sting poisons: a potion cures it",
   burning = "Its touch sets you alight",
@@ -121,7 +152,7 @@ function Examine.traits(m)
     for _, h in ipairs(d.habits or {}) do
       if not m.sunk and not m.charge then out[#out + 1] = h end
     end
-    out[#out + 1] = d.phases and "Changes tactics as " .. (d.final and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
+    out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole) and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
     out[#out + 1] = "Bars the stairs while it lives"
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end
@@ -133,7 +164,9 @@ function Examine.traits(m)
     return out
   end
   if d.lurks and not m.dived and not m.boss then out[#out + 1] = "Badly hurt, it dives and comes back" end
-  if m.charge then
+  if m.swing then
+    out[#out + 1] = (m.swing == "wide" and "SWINGING WIDE in %d: get in close" or "SWINGING SHORT in %d: step back"):format(m.charge)
+  elseif m.charge then
     out[#out + 1] = ("CHARGING: %d turn%s left. Get clear"):format(m.charge, m.charge == 1 and "" or "s")
   elseif d.shocks then
     out[#out + 1] = ("Charges, then shocks all within %d steps"):format(d.shocks.range)

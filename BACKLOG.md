@@ -450,8 +450,9 @@ Do these first, in this order, before Phase 1.
 ## Ongoing (do one when the top item is blocked or done early)
 
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail. (Done: the eight
-  plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0. Next: armour and
-  weapons, then the hero and the Landlord.)
+  plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0; weapons, armour,
+  helmets and the tower shield, the hero and the Landlord, v0.42.0. Next: potions, scrolls, rings and amulets, then
+  the Vault Warden's and merchant's neighbours that still look plain: chests, doors.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -459,8 +460,11 @@ Do these first, in this order, before Phase 1.
   turns took 5 and was the one real hitch. Now half that, and the bytes are the same.)
 - [x] Hall of Legends: record and show each run's background (Sellsword / Duellist / Lamplighter),
   keeping old legends.txt lines readable. (v0.34.1: an optional ninth field; older runs show "-".)
-- [ ] Clever bot and the Gaffling: it doesn't yet step out of a Gaffling's line or count the hook in
+- [x] Clever bot and the Gaffling: it doesn't yet step out of a Gaffling's line or count the hook in
   a fight's cost. Teach it, then re-measure (the deep game may need a touch more bite afterwards).
+  (v0.42.0: `Bot.dodgeHook`, at most two sidesteps in a row, and a cast in `fightCost`. 200 heroes set down on
+  floor 10 clear 1.95 floors on average, 1.75 without it: little more than noise, so nothing was re-tuned.
+  Gafflings only turn up from floor 10, so the floor 10 benchmark doesn't see it.)
 - [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
   `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
   If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.
@@ -489,8 +493,12 @@ Do these first, in this order, before Phase 1.
   (v0.40.0: the Kelpie, `Entities.floorBosses[18]`; `Game:bossWave` / `breakWave`, and a dive in each later phase.
   Alone with it at full health the clever bot wins 90% (Landlord 81%), but it never forgets to step aside.
   Floor 21 on, the ordinary three still come round. `--kelpie see|rears|wave|under` helper.)
-- [ ] Floors 21 and 24: the ordinary bosses there are weaker than a troll (a Goblin Warlord on lap 2 has 75 HP).
-  Give them bodyguards, or a floor boss of their own.
+- [x] Floors 21 and 24: the ordinary bosses there are weaker than a troll (a Goblin Warlord on lap 2 has 75 HP).
+  Give them bodyguards, or a floor boss of their own. (v0.42.0: the Ferryman on 21, `Game:bossSwing` / `landSwing`:
+  a pole swung wide or short, two passengers, a boathook. From 24 on the ordinary three get `BOSS_TUNING.deepHp`,
+  `deepDmg` and two trolls. 120 heroes set down on floor 21 by `tests/deep.lua`: 40% clear it (34% before, when
+  the boss was a walkover but there were more monsters). Alone with the boss at full health the clever bot beats
+  the Ferryman 68%, floor 24's 55%, floor 27's 40%. `--ferry see|wide|close|swing|aboard|guards` helper.)
 - [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
 - [ ] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
@@ -498,7 +506,10 @@ Do these first, in this order, before Phase 1.
 - [ ] The clever bot always fights a Vault Warden: teach it to grab and go when the fight looks dear.
 - [ ] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
 - [ ] A floor event for the Fungal Caverns (floors 11 to 15): spore drifts that move from room to room.
-- [ ] Look at a worn item beside the one on the floor in the examine panel (better or worse, at a glance).
+- [x] Look at a worn item beside the one on the floor in the examine panel (better or worse, at a glance).
+  (v0.42.0: `Examine.compare`; and a green arrow in the pack on anything better than what's worn.)
+- [ ] The same green arrow on Mother Gannet's stall, and on gear lying in the dungeon once you've looked at it.
+- [ ] A floor boss for 24, 27 or 30 of its own, so those who get that far meet somebody new.
 - [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
 - [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
   (v0.39.0: the Reckoning, X from the Hall of Legends. `src/core/tally.lua`, kept in tally.txt.)

@@ -181,6 +181,7 @@ record both bots' numbers in the changelog.
 The last boss (`Entities.final`, floor 15) is tuned apart from the floor 10 benchmark: the clever bot
 should win about half the fights it gets with him (see the v0.36.0 entry in BACKLOG.md for how).
 Below him, `tests/deep.lua` with 200 heroes: about 70% clear floor 16, 50% floor 17, 25% beat floor 18's Kelpie.
+Floor 21 (heroes set down there): about 40% clear it; the Ferryman loses about 6 fights in 10.
 Only `deepCount` and `deepGrowth` in `Entities.TUNING` and the Flooded Halls' own monsters touch those floors.
 
 ## Style

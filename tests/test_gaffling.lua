@@ -6,6 +6,7 @@ local Entities = require("src.core.entities")
 local Examine = require("src.core.examine")
 
 local T = Map.T
+local Bot = require("src.core.bot")
 local t = {}
 
 local function eq(a, b, msg)
@@ -119,6 +120,26 @@ function t.it_only_turns_up_beside_others_on_deep_floors()
   local RNG = require("src.core.rng")
   local rng = RNG.new(3)
   for _ = 1, 500 do assert(Entities.pick(rng, 12).id ~= "gaffling") end
+end
+
+function t.the_clever_bot_steps_out_of_line()
+  local g = Game.new(7)
+  g.depth = 12
+  local map = Map.new(15, 11)
+  for y = 2, 10 do for x = 2, 14 do map:set(x, y, Map.T.FLOOR) end end
+  g.map, g.items, g.traps, g.merchant, g.vault, g.armoury, g.altar = map, {}, {}, nil, nil, nil, nil
+  g.player.x, g.player.y, g.player.inventory = 5, 6, {}
+  local m = Entities.monster(Entities.byId.gaffling, 8, 6, 12)
+  m.awake = true
+  g.monsters, g.boss = { m }, nil
+  g:updateFOV()
+  assert(g:canHook(m) and not g:canHook(m, 5, 7))
+  local M = {}
+  local a = Bot.dodgeHook(g, M)
+  assert(a and a.type == "move" and a.dx == 0, "sideways")
+  assert(Bot.dodgeHook(g, M) and not Bot.dodgeHook(g, M), "but not for ever")
+  m.hookWait = 3
+  assert(not Bot.dodgeHook(g, {}), "nothing to fear while it winds in the line")
 end
 
 return t

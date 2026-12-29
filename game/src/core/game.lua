@@ -426,8 +426,9 @@ function Game:newFloor(depth)
   if bossDef then
     local bx, by = self:bossSpot()
     if bx then
-      self.boss = Entities.boss(bossDef, bx, by, lap)
+      self.boss = Entities.boss(bossDef, bx, by, lap, depth)
       self.monsters[1] = self.boss
+      if Entities.deepBoss(bossDef, depth) then self:bodyguards(self.boss) end
       self.stairsSealed = true
     end
   end
@@ -565,6 +566,20 @@ function Game:newFloor(depth)
   -- every five floors the stone changes (src/core/themes.lua; looks only)
   if Themes.entering(depth) then self:message("You enter " .. Themes.forDepth(depth).name .. ".", "good") end
   self:emit("floor_start", { depth = depth })
+end
+
+-- Trolls on the payroll, beside a boss who has come round again a long way down.
+function Game:bodyguards(boss)
+  local tune, map = Entities.BOSS_TUNING, self.map
+  local left = tune.guards
+  for _, d in ipairs(DIRS8) do
+    if left == 0 then return end
+    local x, y = boss.x + d[1], boss.y + d[2]
+    if map:get(x, y) == T.FLOOR and not self:monsterAt(x, y) then
+      self.monsters[#self.monsters + 1] = Entities.monster(Entities.byId[tune.guard], x, y, self.depth)
+      left = left - 1
+    end
+  end
 end
 
 -- A floor tile in the stairs room one or two steps from the stairs, for the boss to guard.
@@ -1966,10 +1981,11 @@ end
 
 -- Whether m could hook the hero from where it stands: same row or column, 2 to range tiles off,
 -- and nothing but open floor between (no wall, closed door, monster or Mother Gannet).
-function Game:canHook(m)
+-- (hx, hy: as if the hero stood there instead)
+function Game:canHook(m, hx, hy)
   local h, p, map = m.def.hooks, self.player, self.map
   if not h then return false end
-  local dx, dy = p.x - m.x, p.y - m.y
+  local dx, dy = (hx or p.x) - m.x, (hy or p.y) - m.y
   if dx ~= 0 and dy ~= 0 then return false end
   local d = math.abs(dx) + math.abs(dy)
   if d < 2 or d > h.range then return false end
@@ -2027,6 +2043,11 @@ end
 -- the Flooded Halls: things under the water, and things that crackle
 ---------------------------------------------------------------------------
 
+-- What a monster's own special blow is called in the log.
+local function blowName(m)
+  return (m.def.waves and "wave") or (m.def.pole and "pole") or "lightning"
+end
+
 -- Something other than a hero's blow hurts e (the hero or a monster): the hero's armour soaks some of it
 -- as it would any hit. `by` is the monster to blame. Returns true if it killed e for good.
 function Game:zap(e, dmg, by)
@@ -2038,10 +2059,10 @@ function Game:zap(e, dmg, by)
   if e == p then
     self.stats.damageTaken = self.stats.damageTaken + dmg
     self.stats.cleanKills = 0
-    self:message((by.def.waves and "The %s's wave slams into you for %d!" or "The %s's lightning goes through you for %d!")
-      :format(by.name, dmg), "bad")
+    self:message(((by.def.waves or by.def.pole) and "The %s's %s slams into you for %d!" or "The %s's %s goes through you for %d!")
+      :format(by.name, blowName(by), dmg), "bad")
   elseif self.map:isVisible(e.x, e.y) then
-    self:message(("The %s hits the %s for %d."):format(by.def.waves and "wave" or "lightning", e.name, dmg), "info")
+    self:message(("The %s hits the %s for %d."):format(blowName(by), e.name, dmg), "info")
   end
   self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = e ~= p, ranged = true, monster = e ~= p and e or nil })
   if e.hp > 0 then return false end
@@ -2174,7 +2195,9 @@ function Game:bossMove(m)
   local def = m.def
   if m.charge then
     m.charge = m.charge - 1
-    if m.charge <= 0 then self:breakWave(m) end
+    if m.charge <= 0 then
+      if m.swing then self:landSwing(m) else self:breakWave(m) end
+    end
     return true
   end
   m.cooldown = (m.cooldown or 0) - 1
@@ -2206,7 +2229,8 @@ function Game:bossTry(m, move)
   elseif move == "charge" then return self:bossCharge(m)
   elseif move == "shout" then return self:bossShout(m)
   elseif move == "dive" then return self:dive(m)
-  elseif move == "wave" then return self:bossWave(m) end
+  elseif move == "wave" then return self:bossWave(m)
+  elseif move == "swing" then return self:bossSwing(m) end
   return false
 end
 
@@ -2219,7 +2243,7 @@ end
 function Game:bossSummon(m)
   local def, map, p = m.def, self.map, self.player
   if not map:isVisible(m.x, m.y) then return false end
-  if m.summoned >= def.maxMinions * 2 then return false end
+  if m.summoned >= (def.summons or def.maxMinions * 2) then return false end
   local alive = 0
   for _, o in ipairs(self.monsters) do
     if o.minionOf == m then alive = alive + 1 end
@@ -2235,6 +2259,10 @@ function Game:bossSummon(m)
       self:applyCatches(minion)
       minion.awake = true
       minion.minionOf = m
+      if def.minionHp then
+        minion.maxHp = math.floor(minion.maxHp * def.minionHp + 0.5)
+        minion.hp = minion.maxHp
+      end
       minion.xp = 1                       -- no farming the warlord for XP
       self.monsters[#self.monsters + 1] = minion
       made = made + 1
@@ -2335,6 +2363,65 @@ function Game:breakWave(m)
   if hit[1] then
     self:updateFOV()
     self.playerDist = map:distances(p.x, p.y, 30)
+  end
+end
+
+-- The tiles a swing of the pole (def.pole) will catch from where m stands: the ones close to it, or
+-- ("wide") the ring beyond them. Walls stop it: only tiles it can be walked to in a few steps count.
+function Game:swingZone(m, kind)
+  local pole, map = m.def.pole, self.map
+  local zone = {}
+  for i, d in pairs(map:distances(m.x, m.y, 2 * pole.far)) do
+    local x, y = map:xy(i)
+    local off = math.max(math.abs(x - m.x), math.abs(y - m.y))
+    if d > 0 and off <= pole.far and (off > pole.near) == (kind == "wide") then zone[i] = off end
+  end
+  return zone
+end
+
+-- Winds up a swing at whichever ring the hero is standing in (m.swing: "wide" or "close"). The safe place
+-- is the other one. Lands when m.charge, its own actions, has run down.
+function Game:bossSwing(m, kind, charge)
+  local p, pole = self.player, m.def.pole
+  if not kind then
+    if not self.map:isVisible(m.x, m.y) then return false end
+    kind = math.max(math.abs(p.x - m.x), math.abs(p.y - m.y)) > pole.near and "wide" or "close"
+  end
+  local zone = self:swingZone(m, kind)
+  if not charge and not zone[self.map:idx(p.x, p.y)] then return false end
+  m.charge, m.zone, m.swing = charge or pole.charge, zone, kind
+  if self.map:isVisible(m.x, m.y) then
+    self:message((kind == "wide" and "The %s draws his pole back for a wide swing. Get in close!"
+      or "The %s shortens his grip on the pole. Step back!"):format(m.name), "bad")
+  end
+  self:emit("winds_up", { monster = m, x = m.x, y = m.y, kind = kind })
+  return true
+end
+
+-- Round it comes. In a phase with `again` it comes straight back, the other way in or out.
+function Game:landSwing(m)
+  local p, map = self.player, self.map
+  local zone, kind = m.zone or {}, m.swing
+  m.charge, m.zone, m.swing = nil, nil, nil
+  self:emit("swing", { monster = m, x = m.x, y = m.y, zone = zone, kind = kind })
+  local hit = {}
+  if zone[map:idx(p.x, p.y)] then hit[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and not o.sunk and zone[map:idx(o.x, o.y)] then hit[#hit + 1] = o end
+  end
+  if hit[1] ~= p and map:isVisible(m.x, m.y) then
+    self:message(kind == "wide" and "The pole goes over your head." or "The pole whistles past your nose.", "good")
+  end
+  for _, e in ipairs(hit) do
+    if e.hp > 0 then self:zap(e, self.rng:int(m.poleDmg[1], m.poleDmg[2]), m) end
+    if self.dead then return end
+  end
+  local _, phase = Entities.phaseOf(m)
+  if phase and phase.again and not m.swungBack then
+    m.swungBack = true
+    self:bossSwing(m, kind == "wide" and "close" or "wide", m.def.pole.back)
+  else
+    m.swungBack = nil
   end
 end
 

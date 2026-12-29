@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.42.0 (2026-12-29)
+- A new boss on floor 21: the Ferryman, with a very long pole. When he swings it wide, get in close to him.
+  When he swings it short, step back. The lit tiles show which. Later on he brings company, and swings twice.
+- The old bosses you meet again from floor 24 are much tougher now, with two trolls at their side.
+- New art for the hero, the Landlord, and most weapons, armour and helmets.
+- Look at gear on the floor (L1) and it tells you if it's better or worse than yours, and by how much.
+  In the pack, a green arrow marks anything better than what you're wearing.
+- Skip ahead goes down to floor 24 now. One new feat, 38 in all.
+- Try it: open the pack for the new art. Title screen, Skip ahead to Floor 21, for the Ferryman.
+Sim: clever bot reaches floor 10 in 88/100, dumb bot 0/100 (nothing changed above floor 15 but the art).
+Set down on floor 21, the careful bot clears it in 40% of tries.
+
 ## v0.41.0 (2026-12-28)
 - Vaults aren't all alike now. About half are the treasure rooms you know. In some, three fine pieces are on
   offer and you may take one: the others turn to dust. L1 lets you look at each before you choose.
