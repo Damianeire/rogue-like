@@ -465,9 +465,14 @@ Do these first, in this order, before Phase 1.
   (v0.42.0: `Bot.dodgeHook`, at most two sidesteps in a row, and a cast in `fightCost`. 200 heroes set down on
   floor 10 clear 1.95 floors on average, 1.75 without it: little more than noise, so nothing was re-tuned.
   Gafflings only turn up from floor 10, so the floor 10 benchmark doesn't see it.)
-- [ ] Re-measure each blessing alone with the clever bot (`--force id`, 400 seeds each, against
-  `--shrines none`) and re-order `Bot.BLESSING_ORDER`, which still comes from v0.9 measurements.
-  If Moth Wings or Bell's Hush are clearly the weakest, give them a better gift.
+- [x] Re-measure each blessing alone with the clever bot. (29 Dec, v0.42.0, seeds 1-200, one shrine on floor 2, share
+  reaching floor 10, give or take 3: hound 89.5, moth 85, hungry 84, bell 83.5, ember 82.5, no shrines at all 82.5,
+  miser 78.5, pilgrim 77.5, anvil 76.5. So Anvil Skin, the bot's first choice, now does more harm than good.)
+- [ ] **Shrines, levelled (a balance item, take the nights it needs).** From the numbers above: give Anvil Skin,
+  Pilgrim's Stamina and Miser's Purse a better gift or a lighter catch (nothing on a shrine should be worse than
+  walking past), then re-order `Bot.BLESSING_ORDER` by a fresh measurement, then re-tune the monsters. The bot
+  still uses the old order on purpose: with hound, bell, hungry, moth, ember, miser, pilgrim, anvil it reaches floor 10
+  in 88.5% of seeds 1-400 (79.25% now), so the new order needs tougher monsters with it (`hpGrowth`, was 0.15).
 - [x] Lamplighter re-balance after vaults and armouries. (v0.34.2. Clever, seeds 1-300: as it was 86.7%;
   torch +75 85.7%; Max HP -8 85.7%; no knives 82.3% (chosen; 85.0% on seeds 301-600, was 88.0%).
   Duellist over the same 600: 80.0%.)
