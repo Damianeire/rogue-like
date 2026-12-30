@@ -21,6 +21,7 @@ local PRIORITY = {
   arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6, split = 5,
   sting = 5, sizzle = 4, daze = 5, clatter = 5, reform = 6, hook = 5, clank = 6, bell = 7, spot = 4,
   splash = 5, crackle = 6, zap = 7, wave = 8, jingle = 6, locked = 4, unlock = 9, gulp = 8, victory = 11,
+  shrine = 8, blessed = 9,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -97,8 +98,9 @@ local function onEvent(game, name, d)
   elseif name == "pickup" then Sfx.play("pickup")
   elseif name == "box_open" then Sfx.play("rattle")   -- the reveal plays "chest" as the lid opens
   elseif name == "descend" then Sfx.play("stairs")
-  elseif name == "level_up" or name == "blessed" then Sfx.play("levelup")
-  elseif name == "shrine" then Sfx.play("chest")
+  elseif name == "level_up" then Sfx.play("levelup")
+  elseif name == "shrine" then Sfx.play("shrine")
+  elseif name == "blessed" then Sfx.play("blessed")
   elseif name == "achievement" then Sfx.play("feat")
   elseif name == "death" then Sfx.play("death")
   elseif name == "equip" then Sfx.play("equip")

@@ -1,5 +1,5 @@
 -- Plays the tunes from src/ui/tunes.lua: one for the floor's theme, another once a boss has seen
--- you. A tune is rendered a couple of milliseconds a frame and then loops as an ordinary sound,
+-- you, and Mother Gannet's while you're near her. A tune is rendered a couple of milliseconds a frame and then loops as an ordinary sound,
 -- so it costs nothing to play. Every audio call is guarded: no audio, no music, no crash.
 
 local Tunes = require("src.ui.tunes")
@@ -42,6 +42,9 @@ function Music.setLevel(level)
   Music.level = VOLUME[level] and level or "high"
 end
 
+-- How near Mother Gannet (in steps, more or less) you have to be to hear her.
+Music.EARSHOT = 7
+
 -- Which tune suits the moment, and which to have ready next. Nil: silence.
 -- game: the run on screen, or nil on the title screens.
 function Music.choose(game)
@@ -51,6 +54,11 @@ function Music.choose(game)
   if b and b.hp > 0 then
     if b.seen then return "boss", theme end
     return theme, "boss"
+  end
+  local mc, p = game.merchant, game.player
+  if mc then
+    if mc.seen and math.abs(mc.x - p.x) + math.abs(mc.y - p.y) <= Music.EARSHOT then return "gannet", theme end
+    return theme, "gannet"
   end
   return theme
 end

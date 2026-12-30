@@ -89,6 +89,19 @@ function t.the_right_tune_for_the_moment()
   assert(Music.choose({ depth = 3, boss = { hp = 0, seen = true } }) == "cellars")
 end
 
+function t.mother_gannet_hums_when_you_are_near()
+  local g = { depth = 7, merchant = { x = 20, y = 10 }, player = { x = 20, y = 12 } }
+  local want, nextUp = Music.choose(g)
+  assert(want == "crypt" and nextUp == "gannet", "not before you've seen her, but have it ready")
+  g.merchant.seen = true
+  want, nextUp = Music.choose(g)
+  assert(want == "gannet" and nextUp == "crypt", "and keep the floor's own tune for after")
+  g.player.x = 40
+  assert(Music.choose(g) == "crypt")
+  g.player.x, g.boss = 20, { hp = 9, seen = true }
+  assert(Music.choose(g) == "boss", "a boss is louder than she is")
+end
+
 function t.music_levels_cycle()
   assert(Music.nextLevel("high") == "low" and Music.nextLevel("low") == "off" and Music.nextLevel("off") == "high")
 end

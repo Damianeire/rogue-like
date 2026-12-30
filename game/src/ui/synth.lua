@@ -193,6 +193,21 @@ Synth.sounds = {
     { wave = "square", f = note(15), dur = 0.30, vol = 0.24, duty = 0.5, decay = 2 },
     { wave = "triangle", f = note(-9), dur = 0.54, vol = 0.30, at = 0, decay = 2 },
   },
+  -- a wayside shrine: a low bell in an empty chapel, and something humming a fifth above it
+  shrine = {
+    { wave = "sine", f = note(-17), dur = 1.5, vol = 0.30, decay = 1.4 },
+    { wave = "sine", f = note(-5), dur = 1.5, vol = 0.16, at = 0, decay = 1.8 },
+    { wave = "triangle", f = note(2), dur = 1.0, vol = 0.13, at = 0.35, decay = 1.6 },
+    { wave = "triangle", f = note(7), dur = 0.9, vol = 0.11, at = 0.55, decay = 1.8 },
+  },
+  -- a god saying yes: the same bell, and the hum resolves upwards
+  blessed = {
+    { wave = "sine", f = note(-12), dur = 1.3, vol = 0.28, decay = 1.6 },
+    { wave = "triangle", f = note(2), dur = 0.5, vol = 0.14, at = 0, decay = 2 },
+    { wave = "triangle", f = note(7), dur = 0.5, vol = 0.14, at = 0.14, decay = 2 },
+    { wave = "triangle", f = note(12), dur = 1.0, vol = 0.16, at = 0.28, decay = 2 },
+    { wave = "sine", f = note(19), dur = 0.9, vol = 0.09, at = 0.42, decay = 2.5 },
+  },
   -- a little fanfare: up a major arpeggio and a held chord
   feat = {
     { wave = "square", f = note(-2), dur = 0.09, vol = 0.20, duty = 0.25, decay = 1 },

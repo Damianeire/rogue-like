@@ -122,24 +122,31 @@ end
 
 -- BFS distance map from (sx, sy) across walkable tiles. Returns idx -> distance.
 function Map:distances(sx, sy, maxDist)
+  local w, h, tiles, blocked = self.w, self.h, self.tiles, self.blocked
+  local WALL, LOCKED = T.WALL, T.LOCKED
   local dist = {}
-  local qx, qy = { sx }, { sy }
-  local head = 1
-  dist[self:idx(sx, sy)] = 0
-  local dirs = Map.DIRS
-  while head <= #qx do
-    local x, y = qx[head], qy[head]
+  local start = (sy - 1) * w + sx
+  local queue, head, tail = { start }, 1, 1
+  dist[start] = 0
+  while head <= tail do
+    local ci = queue[head]
     head = head + 1
-    local d = dist[(y - 1) * self.w + x]
+    local d = dist[ci]
     if not maxDist or d < maxDist then
-      for k = 1, 4 do
-        local nx, ny = x + dirs[k][1], y + dirs[k][2]
-        if self:inBounds(nx, ny) and self:isWalkable(nx, ny) then
-          local ni = (ny - 1) * self.w + nx
-          if dist[ni] == nil then
+      local x = (ci - 1) % w + 1
+      local y = (ci - x) / w + 1
+      for k = 1, 4 do                     -- the order of Map.DIRS: up, right, down, left
+        local ni
+        if k == 1 then ni = y > 1 and ci - w
+        elseif k == 2 then ni = x < w and ci + 1
+        elseif k == 3 then ni = y < h and ci + w
+        else ni = x > 1 and ci - 1 end
+        if ni and dist[ni] == nil then
+          local t = tiles[ni]
+          if t ~= WALL and t ~= LOCKED and not (blocked and blocked[ni]) then
             dist[ni] = d + 1
-            qx[#qx + 1] = nx
-            qy[#qy + 1] = ny
+            tail = tail + 1
+            queue[tail] = ni
           end
         end
       end

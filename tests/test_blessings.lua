@@ -63,21 +63,21 @@ function t.blessings_feed_the_stat_sheet()
   local g = withShrine({ "ember", "anvil", "pilgrim" })
   local p = g.player
   local lo, hi = g:damageRange(p)
-  local def, acc = g:stat("defence"), g:stat("accuracy")
+  local def, acc, mhp, ev = g:stat("defence"), g:stat("accuracy"), g:stat("maxHp"), g:stat("evasion")
   g:chooseBlessing(1)                                    -- ember: +1 Attack
   local lo2, hi2 = g:damageRange(p)
   assert(lo2 == lo + 1 and hi2 == hi + 1, "ember adds 1 damage")
   g.shrine = { offer = { "anvil" } }
-  g:chooseBlessing(1)                                    -- anvil: +1 Defence, -1 Accuracy
-  assert(g:stat("defence") == def + 1 and g:stat("accuracy") == acc - 1)
+  g:chooseBlessing(1)                                    -- anvil: +2 Defence, +10 Max HP, -1 Evasion
+  assert(g:stat("defence") == def + 2 and g:stat("maxHp") == mhp + 10 and g:stat("evasion") == ev - 1)
   local maxHp, hp, eva = p.maxHp, p.hp, g:stat("evasion")
   g.shrine = { offer = { "pilgrim" } }
-  g:chooseBlessing(1)                                    -- pilgrim: +12 Max HP, -1 Evasion
-  assert(p.maxHp == maxHp + 12 and p.hp == hp + 12, "pilgrim raises max and current HP")
-  assert(g:stat("evasion") == eva - 1)
+  g:chooseBlessing(1)                                    -- pilgrim: +20 Max HP, +1 Accuracy, -1 Evasion
+  assert(p.maxHp == maxHp + 20 and p.hp == hp + 20, "pilgrim raises max and current HP")
+  assert(g:stat("evasion") == eva - 1 and g:stat("accuracy") == acc + 1)
   -- and they stay through a level up (refreshStats re-derives max HP)
   g:gainXp(p.xpNext)
-  assert(p.maxHp == g:stat("maxHp") and g:stat("maxHp") >= maxHp + 12 + 5)
+  assert(p.maxHp == g:stat("maxHp") and g:stat("maxHp") >= maxHp + 20 + 5)
 end
 
 function t.crit_blessing_is_a_percentage()
@@ -102,7 +102,7 @@ function t.catches_bite()
   local plain = Entities.monster(def, 1, 1, g.depth)
   local m = Entities.monster(def, 1, 1, g.depth)
   g:applyCatches(m)
-  assert(m.maxHp == math.floor(plain.maxHp * 1.1 + 0.5), "a tenth more health")
+  assert(m.maxHp == math.floor(plain.maxHp * 1.05 + 0.5), "a twentieth more health")
 
   local h = withShrine({ "hungry" })
   h:chooseBlessing(1)
@@ -138,7 +138,7 @@ function t.bell_silences_the_shouts()
   assert(not other.awake, "no backup with the Drowned Bell's blessing")
   local v = g.viewers
   g:addViewers(100)
-  assert(g.viewers == v + 50, "half the renown")
+  assert(g.viewers == v + 75, "a quarter less renown")
 end
 
 function t.hungry_saint_heals_on_a_kill()
@@ -151,7 +151,7 @@ function t.hungry_saint_heals_on_a_kill()
 end
 
 function t.bots_choose_at_a_shrine()
-  local g = withShrine({ "bell", "anvil", "moth" })
+  local g = withShrine({ "moth", "anvil", "pilgrim" })
   assert(Bot.chooseBlessing(g, "dumb").index == 1, "dumb takes the first")
   assert(Bot.chooseBlessing(g, "clever").index == 2, "clever takes its favourite")
   local turn = g.turn
@@ -188,6 +188,11 @@ function t.shrine_feats()
   end
   assert(g.achievements.unlocked.small_print and g.achievements.unlocked.devout)
   assert(g:inventoryCount() == inv, "shrine feats give no chests (balance)")
+end
+
+function t.every_god_has_a_face()
+  local Sprites = require("src.ui.sprites")
+  for _, d in ipairs(Blessings.defs) do assert(Sprites.data["god_" .. d.id], "no picture of " .. d.god) end
 end
 
 function t.blessing_text_fits_a_card()

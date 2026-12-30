@@ -42,8 +42,9 @@ Twists.defs = {
   },
   bruisers = {
     name = "Big Lads Only",
-    text = "A third fewer monsters. The rest have half as much health again.",
-    count = 0.67, monsterHp = 0.5, xpMult = 1.4,
+    -- (v0.44, with the new hpGrowth: at 0.5, 60 days in 100; at 0.2, 85)
+    text = "A third fewer monsters. The rest have a third more health.",
+    count = 0.67, monsterHp = 0.33, xpMult = 1.4,
   },
   tempers = {
     name = "Short Tempers",

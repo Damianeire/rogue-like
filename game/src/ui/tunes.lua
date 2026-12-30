@@ -1,4 +1,5 @@
--- The music, as numbers: one slow loop for each floor theme and a fast one for bosses. Pure Lua
+-- The music, as numbers: one slow loop for each floor theme, a fast one for bosses and a jaunty one
+-- for Mother Gannet. Pure Lua
 -- (no LOVE), so it is unit tested; src/ui/music.lua plays it.
 --
 -- Nothing is recorded. Each tune has a mode, a pace, a chord for each bar and some habits, and
@@ -46,6 +47,10 @@ Tunes.defs = {
   flooded = {   -- ripples running down over long low notes
     seed = 13, bpm = 60, root = -8, scale = { 0, 2, 3, 5, 7, 8, 10 }, gain = 1.35, a = { 0, 6, 5, 6 }, b = { 2, 6, 3, 4 },
     rhythms = SPARSE, arp = { 4, 3, 2, 1, 4, 3, 2, 3 }, lead = "reed", bass = "drone",
+  },
+  gannet = {    -- Mother Gannet hums while she adds up what you owe
+    seed = 34, bpm = 112, root = -2, scale = { 0, 2, 4, 5, 7, 9, 10 }, a = { 0, 3, 6, 0 }, b = { 3, 0, 4, 0 },
+    rhythms = BOUNCY, arp = { 1, 3, 0, 3, 2, 3, 0, 3 }, lead = "pluck", bass = "hop",
   },
   boss = {      -- drums
     seed = 21, bpm = 138, root = -7, scale = { 0, 2, 3, 5, 7, 8, 10 }, a = { 0, 0, 5, 6 }, b = { 3, 0, 5, 4 },

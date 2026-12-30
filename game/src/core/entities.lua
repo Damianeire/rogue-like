@@ -192,7 +192,8 @@ Entities.TUNING = {
   -- (0.15 measured 79.0% over seeds 1-600). v0.25 (status effects: poison, burning, stun, about
   -- -10 for the clever bot at 0.14): 0.12. v0.27 (a perk every level, about +7): 0.14.
   -- v0.33 (vaults, about +3): 0.15.
-  hpGrowth = 0.15,      -- extra max HP per floor below the monster's first floor (fraction of base)
+  -- v0.44 (every shrine blessing worth having, about +10; monsters outlast it, runs are hardly longer): 0.24.
+  hpGrowth = 0.24,      -- extra max HP per floor below the monster's first floor (fraction of base)
   dmgEvery = 3,         -- +1 damage (min and max) every N floors below its first floor (0 = off)
   accEvery = 0,         -- +1 accuracy every N floors below its first floor (0 = off)
   countBase = 8,        -- monsters per floor = countBase + floor(depth * countPerFloor) + 0..2
@@ -203,9 +204,10 @@ Entities.TUNING = {
   alertRadius = 8,      -- a monster that spots you wakes sleeping monsters this close to it
   alertFrom = 2,        -- first floor where that happens (floor 1 stays gentle)
   bossFloorCount = 0.7, -- regular monster count on boss floors (the crew clears the set for the boss)
-  -- below the Landlord (v0.40: tests/deep.lua measures these; floors 1 to 15 don't see them)
-  deepGrowth = 0.5,     -- each floor below 15 counts as this much of a floor for the growth above
-  deepCount = 0.4,      -- of the usual monster count
+  -- below the Landlord (v0.40: tests/deep.lua measures these; floors 1 to 15 don't see them;
+  -- v0.44, with the new hpGrowth: 0.5 and 0.4 before)
+  deepGrowth = 0.4,     -- each floor below 15 counts as this much of a floor for the growth above
+  deepCount = 0.35,     -- of the usual monster count
 }
 
 Entities.byId = {}

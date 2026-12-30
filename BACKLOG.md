@@ -452,7 +452,8 @@ Do these first, in this order, before Phase 1.
 - [ ] Art pass: redraw one sprite family per night (monsters, items, tiles) with more detail. (Done: the eight
   plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0; weapons, armour,
   helmets and the tower shield, the hero and the Landlord, v0.42.0; potions, rings, chests,
-  scrolls, buckler, lantern and Mother Gannet, v0.43.0. Next: amulets, shrine, doors and the other shields.)
+  scrolls, buckler, lantern and Mother Gannet, v0.43.0; amulets, wolf tooth, kite shield, shrine and wooden door, and an emblem
+  for each god, v0.44.0. Next: stairs, traps, throwing knife and oil flask, the Thirsty Stone.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -468,11 +469,18 @@ Do these first, in this order, before Phase 1.
 - [x] Re-measure each blessing alone with the clever bot. (29 Dec, v0.42.0, seeds 1-200, one shrine on floor 2, share
   reaching floor 10, give or take 3: hound 89.5, moth 85, hungry 84, bell 83.5, ember 82.5, no shrines at all 82.5,
   miser 78.5, pilgrim 77.5, anvil 76.5. So Anvil Skin, the bot's first choice, now does more harm than good.)
-- [ ] **Shrines, levelled (a balance item, take the nights it needs).** From the numbers above: give Anvil Skin,
+- [x] **Shrines, levelled (a balance item, take the nights it needs).** From the numbers above: give Anvil Skin,
   Pilgrim's Stamina and Miser's Purse a better gift or a lighter catch (nothing on a shrine should be worse than
   walking past), then re-order `Bot.BLESSING_ORDER` by a fresh measurement, then re-tune the monsters. The bot
   still uses the old order on purpose: with hound, bell, hungry, moth, ember, miser, pilgrim, anvil it reaches floor 10
   in 88.5% of seeds 1-400 (79.25% now), so the new order needs tougher monsters with it (`hpGrowth`, was 0.15).
+  (v0.44.0. Big doses of each stat first, to see what a point is worth (table at the top of `blessings.lua`): a
+  price of -1 Accuracy or -1 Evasion cost more than most gifts gave. Then one shrine on floor 2, seeds 1-400, share
+  reaching floor 10, give or take 2: ember 88.2, miser 87.2, hound 87.2, bell 86.5, hungry 85.8, anvil 85.2, moth 84.2,
+  pilgrim 83.2, no shrine 82.2. All four shrines in that order: 91.0% at the old `hpGrowth`; 86.2 at 0.20, 83.4 at 0.23
+  (800 seeds), 79.9 at 0.24 (800 seeds), chosen. Sellsword 82.3, Lamplighter 84.3 (seeds 1-300). 200 heroes set
+  down on floor 15 get past it in 27% of tries (29.5% before). Below: `deepGrowth` 0.4, `deepCount` 0.35, floors
+  16 / 17 / 18 cleared by 70 / 50 / 31%, floor 21 by 43%. Twist "Big Lads Only" eased from 0.5 to 0.33.)
 - [x] Lamplighter re-balance after vaults and armouries. (v0.34.2. Clever, seeds 1-300: as it was 86.7%;
   torch +75 85.7%; Max HP -8 85.7%; no knives 82.3% (chosen; 85.0% on seeds 301-600, was 88.0%).
   Duellist over the same 600: 80.0%.)
@@ -521,9 +529,18 @@ Do these first, in this order, before Phase 1.
 - [x] The same green arrow on gear lying in the dungeon. (v0.43.0: `isBetter`, worked out once a turn. Mother
   Gannet's cards already say "Better than your ...".)
 - [ ] A floor boss for 24, 27 or 30 of its own, so those who get that far meet somebody new.
-- [ ] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
+- [x] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
+  (v0.44.0: `Tunes.defs.gannet`, heard within `Music.EARSHOT` steps once you've seen her; `shrine` and `blessed`
+  sounds. As with the other tunes, only the tests have listened to it.)
 - [x] A page of lifetime numbers from the title screen: runs, kills, deepest floor, what kills you most.
   (v0.39.0: the Reckoning, X from the Hall of Legends. `src/core/tally.lua`, kept in tally.txt.)
 - [x] Clear the drawing code of names that hide others (v0.38.0's crash was a local called `bar` over the
   function `bar`): a small test that reads the source for locals reusing a file-level function's name.
   (v0.40.0: tests/test_shadowing.lua, over the whole game. It found no others.)
+- [ ] The careful bot's Lamplighter dies on floor 1 in 14 runs of 300, the Duellist in 1 of 400. Find out why (no
+  knives? the smaller Max HP?) and make his first floor a little kinder without helping him later.
+- [ ] More gods: two or three new blessings, so four shrines don't show most of the eight. Use the table at the top of
+  `blessings.lua` to price them, then measure each alone (`--shrines 2 --force id`).
+- [ ] A shrine you can see: put the standing stone itself in the first room of a shrine floor, once you've chosen.
+- [ ] Say in the character sheet what your blessings do (gift and price), not just their names.
+- [ ] A few more lines for Pell at a shrine, one or two for each god.

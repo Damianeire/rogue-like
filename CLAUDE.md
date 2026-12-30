@@ -70,6 +70,7 @@ game/                LOVE game folder (main.lua, conf.lua)
 tests/run.lua        unit tests (tests/test_*.lua); `run.lua 1/4` runs one part of four, to run parts side by side
                      test_drawing.lua draws real frames with a stand-in for love: add new screens to it
 tests/sim.lua        dumb + clever bots play N seeded games each; fails on crash or broken invariant
+tools/sim_parallel.sh  the same over many seeds on every core at once, results added up (one bot at a time)
 tests/deep.lua       benchmark for floor 16 down: heroes set down there warded, then played on (see its top)
                      test_shadowing.lua fails if a local hides a function of its own file
 tools/screenshot.sh  render a frame headlessly to PNG (needs love + xvfb)
@@ -170,9 +171,9 @@ harder by cutting healing: tonic frequency and strength, natural regen and the f
 are deliberately generous. The owner prefers careful, well-tested balance over fast changes;
 taking several nights over a balance item is fine.
 
-Since v0.13 (80x48 floors) the clever bot takes about 11 minutes per 200 seeds. Run seed batches
-in parallel in the background (`nohup luajit tests/sim.lua 200 8000 201 --bot clever > out.txt &`)
-and poll the output; a foreground command over 10 minutes gets killed. Seed batches of 200 can
+For balance numbers use `tools/sim_parallel.sh 400 1 --bot clever --depth 10` (since v0.44 about two minutes on four
+cores; `--depth 10` stops on arriving at floor 10, which is all the target asks). Run it in the background from a
+copy of the repo if you mean to keep editing: a foreground command over 10 minutes gets killed. Seed batches of 200 can
 differ by 5 to 8 points, so judge balance on 400+ seeds. `--tune`, `--pre FILE.lua`, `--noslot`
 and `--extragear` are there for experiments (see the top of tests/sim.lua).
 

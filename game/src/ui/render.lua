@@ -1072,9 +1072,9 @@ function R.drawBlessings(game)
     local d = Blessings.byId[id]
     if d then
       love.graphics.setColor(1, 1, 1)
-      sprite("shrine", R.W - 42, ry - 4, 1.75)
-      shadowText(d.name, R.font.body, R.W - 420, ry, 368, "right", "C")
-      ry = ry + 30
+      sprite("god_" .. id, R.W - 46, ry - 4, 2)
+      shadowText(d.name, R.font.body, R.W - 424, ry, 368, "right", "C")
+      ry = ry + 36
     end
   end
 end
@@ -1102,22 +1102,29 @@ function R.drawShrine(game, sel, labels)
   love.graphics.setColor(0, 0, 0, 0.78)
   love.graphics.rectangle("fill", 0, 0, R.W, R.H)
   love.graphics.setColor(1, 1, 1)
-  sprite("shrine", R.W / 2 - 32, 62, 4)
-  shadowText("A WAYSIDE SHRINE", R.font.big, 0, 134, R.W, "center", "y")
-  shadowText("Three old gods want a word. Every gift has a price.", R.font.body, 0, 190, R.W, "center", "G")
+  shadowText("A WAYSIDE SHRINE", R.font.big, 0, 54, R.W, "center", "y")
+  shadowText("Three old gods want a word. Every gift has a price.", R.font.body, 0, 108, R.W, "center", "G")
+  love.graphics.setColor(1, 1, 1)
+  sprite("shrine", R.W / 2 - 340, 62, 4)
+  sprite("shrine", R.W / 2 + 276, 62, 4)
   local n = #sh.offer
-  local cw, ch, gap = 372, 290, 26
+  local cw, ch, gap = 372, 380, 26
   local x0 = (R.W - (n * cw + (n - 1) * gap)) / 2
-  local y = 232
+  local top = 152
   for i, id in ipairs(sh.offer) do
     local d = Blessings.byId[id]
     local x = x0 + (i - 1) * (cw + gap)
     local on = (sel == i)
-    panel(x, y, cw, ch, on and "y" or "K")
+    panel(x, top, cw, ch, on and "y" or "K")
     if on then
       love.graphics.setColor(col("y", 0.10))
-      love.graphics.rectangle("fill", x + 3, y + 3, cw - 6, ch - 6)
+      love.graphics.rectangle("fill", x + 3, top + 3, cw - 6, ch - 6)
     end
+    -- the god, dimmed until you look their way
+    local lit = on and 1 or 0.7
+    love.graphics.setColor(lit, lit, lit)
+    sprite("god_" .. id, x + cw / 2 - 48, top + 18, 6)
+    local y = top + 112
     love.graphics.setFont(R.font.small)
     love.graphics.setColor(col("G"))
     love.graphics.printf("from " .. d.god, x + 16, y + 16, cw - 32, "center")
@@ -1133,16 +1140,17 @@ function R.drawShrine(game, sel, labels)
     love.graphics.setColor(col("R"))
     love.graphics.printf(d.catch, x + 92, y + 152, cw - 112, "left")
     -- what it does to the stat sheet, in numbers
-    local py = y + 214
-    for _, row in ipairs(blessingPreview(game, d)) do
+    local rows = blessingPreview(game, d)
+    local py = y + (#rows > 2 and 184 or 206)
+    for _, row in ipairs(rows) do
       local fmt = (row[1] == "Crit") and "%s  %d%% > %d%%" or "%s  %d > %d"
       love.graphics.setColor(col(row[4] and "l" or "R"))
       love.graphics.printf(fmt:format(row[1], row[2], row[3]), x + 20, py, cw - 40, "center")
-      py = py + 28
+      py = py + 26
     end
   end
   -- walk on by
-  local wy = y + ch + 26
+  local wy = top + ch + 26
   local ww = 320
   local wx = (R.W - ww) / 2
   if sel == n + 1 then

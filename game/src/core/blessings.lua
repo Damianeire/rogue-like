@@ -13,6 +13,11 @@
 --   noAlert   monsters never shout for backup
 --   awake     monsters start awake
 -- Catches never touch tonics, natural healing or the torch (see CLAUDE.md).
+--
+-- What things are worth to the clever bot (v0.44, one shrine on floor 2, big doses over seeds 1-400,
+-- as the change in log-odds of reaching floor 10; 0.2 is about 3 points at 81%): +1 Evasion 0.36,
+-- -1 Evasion -0.25, +1 Accuracy 0.32, -1 Accuracy -0.44, +1 Defence 0.18, +10% Crit 0.42,
+-- +10 Max HP 0.08, one more find a floor 0.15, one more monster a floor -0.13.
 
 local Blessings = {}
 
@@ -21,13 +26,13 @@ Blessings.FLOORS = { [2] = true, [4] = true, [6] = true, [8] = true }
 Blessings.defs = {
   {
     id = "anvil", god = "the Anvil Saint", name = "Anvil Skin",
-    boon = "+1 Defence", catch = "-1 Accuracy",
-    stats = { defence = 1, accuracy = -1 },
+    boon = "+2 Defence, +10 Max HP", catch = "-1 Evasion",
+    stats = { defence = 2, maxHp = 10, evasion = -1 },
   },
   {
     id = "ember", god = "the Ember Widow", name = "Ember's Kiss",
-    boon = "+1 Attack", catch = "Monsters have 10% more health",
-    stats = { attack = 1 }, monsterHp = 0.10,
+    boon = "+1 Attack", catch = "Monsters have 5% more health",
+    stats = { attack = 1 }, monsterHp = 0.05,
   },
   {
     id = "hound", god = "the Laughing Hound", name = "Hound's Grin",
@@ -36,18 +41,18 @@ Blessings.defs = {
   },
   {
     id = "hungry", god = "the Hungry Saint", name = "Saint's Appetite",
-    boon = "Every kill heals you 1", catch = "Every monster starts awake",
-    killHeal = 1, awake = true,
+    boon = "Every kill heals 1, +10 Max HP", catch = "Every monster starts awake",
+    stats = { maxHp = 10 }, killHeal = 1, awake = true,
   },
   {
     id = "miser", god = "the Old Miser", name = "Miser's Purse",
-    boon = "Two extra finds on every floor", catch = "Two extra monsters on every floor",
-    items = 2, monsters = 2,
+    boon = "Three extra finds on every floor", catch = "Two extra monsters on every floor",
+    items = 3, monsters = 2,
   },
   {
     id = "pilgrim", god = "the Grey Pilgrim", name = "Pilgrim's Stamina",
-    boon = "+12 Max HP", catch = "-1 Evasion",
-    stats = { maxHp = 12, evasion = -1 },
+    boon = "+20 Max HP, +1 Accuracy", catch = "-1 Evasion",
+    stats = { maxHp = 20, accuracy = 1, evasion = -1 },
   },
   {
     id = "moth", god = "the Moth Queen", name = "Moth Wings",
@@ -56,8 +61,8 @@ Blessings.defs = {
   },
   {
     id = "bell", god = "the Drowned Bell", name = "Bell's Hush",
-    boon = "Monsters never shout for backup", catch = "Pell writes you half the renown",
-    noAlert = true, renown = -0.5,
+    boon = "+1 Accuracy, no shouts for backup", catch = "You earn a quarter less renown",
+    stats = { accuracy = 1 }, noAlert = true, renown = -0.25,
   },
 }
 

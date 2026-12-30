@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.44.0 (2026-12-30)
+- No blessing at a shrine is worse than walking past any more. Some of the old ones quietly did more harm than good (Anvil
+  Skin and Pilgrim's Stamina most of all), so six of the eight have a better gift, a lighter price, or both.
+- To match, monsters gain health faster the deeper you go. Below the Landlord there are slightly fewer of them.
+- The eight gods have faces: each has a picture on the shrine screen, and beside your blessings as you play.
+- Mother Gannet hums a tune of her own when you're near her stall, and shrines have their own sounds.
+- New art for amulets, the wolf-tooth charm, the kite shield, the shrine and wooden doors.
+- Daily delve: "Big Lads Only" is a bit gentler (a third more health, not half).
+- Try it: the first shrine is on floor 2. Mother Gannet turns up on about a third of floors.
+Sim: clever bot reaches floor 10 in 80% over seeds 1 to 800 (it would have been 91% with the old monsters).
+Dumb bot 0/200. Sellsword 82%, Lamplighter 84%.
+
 ## v0.43.0 (2026-12-29)
 - The daily delve has a twist now: one rule that's different, and a different one each day. Vaults on nearly
   every floor, say, or nobody asleep, or fewer monsters but bigger. There are nine, none of which touches

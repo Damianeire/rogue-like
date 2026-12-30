@@ -42,18 +42,27 @@ end
 -- Walks only on tiles the player has seen unless omniscient is true.
 -- Tiles in occ (idx -> true) are goals-only, never walked through.
 -- Returns the first step {dx, dy} and the path length, or nil.
+-- (The simulator spends a third of its time here, so it works on plain tile indexes and keeps its
+-- tables between calls: `mark` holds the number of the search that last reached a tile. pred must
+-- not start a search of its own.)
+local mark, prev, dist, queue, searchNo = {}, {}, {}, {}, 0
+
 function Bot.bfs(game, pred, omniscient, occ)
   local map, p = game.map, game.player
   occ = occ or game:occupancy()
-  local start = map:idx(p.x, p.y)
-  local prev = { [start] = 0 }
-  local dist = { [start] = 0 }
-  local qx, qy = { p.x }, { p.y }
-  local head = 1
-  while head <= #qx do
-    local x, y = qx[head], qy[head]
+  local w, h, tiles, seen, blocked = map.w, map.h, map.tiles, map.seen, map.blocked
+  local WALL, LOCKED = T.WALL, T.LOCKED
+  searchNo = searchNo + 1
+  local no = searchNo
+  local start = (p.y - 1) * w + p.x
+  mark[start], prev[start], dist[start] = no, 0, 0
+  queue[1] = start
+  local head, tail = 1, 1
+  while head <= tail do
+    local ci = queue[head]
     head = head + 1
-    local ci = map:idx(x, y)
+    local x = (ci - 1) % w + 1
+    local y = (ci - x) / w + 1
     if ci ~= start and pred(x, y) then
       local i = ci
       while prev[i] ~= start do i = prev[i] end
@@ -61,15 +70,18 @@ function Bot.bfs(game, pred, omniscient, occ)
       return { tx - p.x, ty - p.y }, dist[ci]
     end
     if ci == start or not occ[ci] then
-      for k = 1, 4 do
-        local nx, ny = x + DIRS[k][1], y + DIRS[k][2]
-        if map:inBounds(nx, ny) then
-          local ni = map:idx(nx, ny)
-          if prev[ni] == nil and map:isWalkable(nx, ny) and (omniscient or map.seen[ni]) then
-            prev[ni] = ci
-            dist[ni] = dist[ci] + 1
-            qx[#qx + 1] = nx
-            qy[#qy + 1] = ny
+      for k = 1, 4 do                     -- the order of Map.DIRS: up, right, down, left
+        local ni
+        if k == 1 then ni = y > 1 and ci - w
+        elseif k == 2 then ni = x < w and ci + 1
+        elseif k == 3 then ni = y < h and ci + w
+        else ni = x > 1 and ci - 1 end
+        if ni and mark[ni] ~= no and (omniscient or seen[ni]) then
+          local t = tiles[ni]
+          if t ~= WALL and t ~= LOCKED and not (blocked and blocked[ni]) then
+            mark[ni], prev[ni], dist[ni] = no, ci, dist[ci] + 1
+            tail = tail + 1
+            queue[tail] = ni
           end
         end
       end
@@ -760,8 +772,8 @@ function Bot.decide(game, kind)
   return Bot.decideClever(game)
 end
 
--- Shrine blessings, best first, for the clever bot (see the measurements in BACKLOG.md).
-Bot.BLESSING_ORDER = { "anvil", "hungry", "ember", "hound", "miser", "pilgrim", "moth", "bell" }
+-- Shrine blessings, best first, for the clever bot (measured one by one, v0.44: see BACKLOG.md).
+Bot.BLESSING_ORDER = { "ember", "miser", "hound", "bell", "hungry", "anvil", "moth", "pilgrim" }
 Bot.WALK_PAST = {}       -- blessings the clever bot refuses (sim experiments: --only)
 
 -- Which shrine offer to take: the dumb bot grabs the first, the clever one its favourite.

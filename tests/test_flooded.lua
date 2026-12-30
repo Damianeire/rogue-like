@@ -191,7 +191,7 @@ end
 function t.fewer_of_them_below_the_landlord_and_slower_to_grow()
   local troll = Entities.byId.cave_troll
   local function hp(d) return Entities.monster(troll, 1, 1, d).hp end
-  eq(hp(15), math.floor(41 * (1 + 0.15 * 9) + 0.5), "floors 1 to 15 as they were")
+  eq(hp(15), math.floor(41 * (1 + Entities.TUNING.hpGrowth * 9) + 0.5), "floors 1 to 15 as they were")
   assert(hp(17) > hp(15))
   assert(hp(17) - hp(15) < (hp(15) - hp(13)) * 0.7, "gentler from here")
   local n14, n16 = 0, 0
