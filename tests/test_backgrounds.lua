@@ -54,15 +54,16 @@ end
 
 function t.lamplighter_brings_oil_not_knives()
   local g = Game.new(4, "lamplighter")
-  eq(count(g, "oil_flask"), 2)
+  eq(count(g, "oil_flask"), 1)
+  eq(count(g, "potion"), 1, "(without it, 1 in 28 died on floor 1)")
   eq(count(g, "throwing_knife"), 0)
 end
 
 function t.lamplighter_sees_further_and_burns_longer()
   local a, b = Game.new(4), Game.new(4, "lamplighter")
-  eq(b.floorTimer, a.floorTimer + 100, "a longer torch")
+  eq(b.floorTimer, a.floorTimer + 75, "a longer torch")
   eq(b.player.maxHp, 15, "and frailer"); eq(b.player.hp, 15)
-  eq(count(b, "oil_flask"), 2)
+  eq(count(b, "oil_flask"), 1)
   local seenA, seenB = 0, 0
   for i = 1, a.map.w * a.map.h do
     if a.map.visible[i] then seenA = seenA + 1 end

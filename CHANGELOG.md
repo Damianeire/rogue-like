@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.44.1 (2026-12-30)
+- The Lamplighter starts with a Healing Potion. He was dying on floor 1 far too often, mostly to bats. To pay
+  for it he brings one Oil Flask instead of two, and his torch lasts 75 turns longer, not 100.
+- Try it: New descent, Lamplighter.
+Sim: Lamplighter reaches floor 10 in 81% over seeds 1 to 800, with one death on floor 1 (it was about 1 run in 28).
+The other two heroes are unchanged: Duellist 80%, dumb bot 0/200.
+
 ## v0.44.0 (2026-12-30)
 - No blessing at a shrine is worse than walking past any more. Some of the old ones quietly did more harm than good (Anvil
   Skin and Pilgrim's Stamina most of all), so six of the eight have a better gift, a lighter price, or both.

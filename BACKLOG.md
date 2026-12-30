@@ -537,8 +537,11 @@ Do these first, in this order, before Phase 1.
 - [x] Clear the drawing code of names that hide others (v0.38.0's crash was a local called `bar` over the
   function `bar`): a small test that reads the source for locals reusing a file-level function's name.
   (v0.40.0: tests/test_shadowing.lua, over the whole game. It found no others.)
-- [ ] The careful bot's Lamplighter dies on floor 1 in 14 runs of 300, the Duellist in 1 of 400. Find out why (no
+- [x] The careful bot's Lamplighter dies on floor 1 in 14 runs of 300, the Duellist in 1 of 400. Find out why (no
   knives? the smaller Max HP?) and make his first floor a little kinder without helping him later.
+  (v0.44.1: bats and rats against 15 HP. Even at 18 HP 1 in 50 died there; a Healing Potion in the kit makes it 1 in
+  800. To pay for it: one flask, not two (85.9% reach floor 10), and torch +75, not +100: 81.1%, seeds 1-800.)
+- [ ] A fourth background, once the three have settled: somebody who isn't a fighter at all.
 - [ ] More gods: two or three new blessings, so four shrines don't show most of the eight. Use the table at the top of
   `blessings.lua` to price them, then measure each alone (`--shrines 2 --force id`).
 - [ ] A shrine you can see: put the standing stone itself in the first room of a shrine floor, once you've chosen.
