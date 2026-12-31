@@ -54,7 +54,7 @@ end
 
 -- Everything in view worth looking at: monsters first (nearest first), then the merchant,
 -- a vault's door, traps, then items (nearest first). Each entry is
--- { kind = "monster"|"merchant"|"vault"|"armoury"|"altar"|"trap"|"item", ref = the table, x = , y = }.
+-- { kind = "monster"|"merchant"|"vault"|"armoury"|"altar"|"furniture"|"trap"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -89,6 +89,12 @@ function Examine.targets(game)
   end
   local al = game.altar
   if al and map:isVisible(al.x, al.y) then mons[#mons + 1] = { kind = "altar", ref = al, x = al.x, y = al.y } end
+  -- the nearest of the Landlord's tables (one is enough: they're all alike)
+  local near
+  for _, f in ipairs(game.furniture or {}) do
+    if not f.broken and map:isVisible(f.x, f.y) and (not near or byDistance(f, near)) then near = f end
+  end
+  if near then mons[#mons + 1] = { kind = "furniture", ref = near, x = near.x, y = near.y } end
   -- traps you've found, nearest first, before the items
   local traps = {}
   for _, t in ipairs(game.traps or {}) do
@@ -145,6 +151,7 @@ function Examine.traits(m)
     out[#out + 1] = "Your first blow can't miss, and hurts"
   end
   if m.captain then out[#out + 1] = "The captain: tougher, and well equipped" end
+  if m.dazed then out[#out + 1] = ("Dazed: loses %d turn%s"):format(m.dazed, m.dazed == 1 and "" or "s") end
   if m.statue then
     out[#out + 1] = "An empty suit of armour. Probably"
     out[#out + 1] = "Take anything here and it wakes"
@@ -158,6 +165,7 @@ function Examine.traits(m)
       if not m.sunk and not m.charge then out[#out + 1] = h end
     end
     out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole) and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
+    if d.final then out[#out + 1] = "Charges: keep a table between you" end
     out[#out + 1] = "Bars the stairs while it lives"
   end
   if d.ranged then out[#out + 1] = ("Shoots from up to %d tiles"):format(d.ranged.range) end

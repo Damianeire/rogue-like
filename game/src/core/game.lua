@@ -17,6 +17,7 @@ local Traps = require("src.core.traps")
 local Vault = require("src.core.vault")
 local Armoury = require("src.core.armoury")
 local Altar = require("src.core.altar")
+local Taproom = require("src.core.taproom")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
@@ -46,6 +47,7 @@ Game.Items = Items
 Game.Status = Status
 Game.Traps = Traps
 Game.Perks = Perks
+Game.Blessings = Blessings
 Game.Backgrounds = Backgrounds
 
 -- background: a hero background id (src/core/backgrounds.lua); the Duellist if left out.
@@ -169,8 +171,27 @@ function Game:offerShrine()
   local offer = Blessings.offer(self.rng, self.blessings)
   if #offer == 0 then return end
   self.shrine = { offer = offer }
+  self.stone = self:shrineSpot()
   self:message("A wayside shrine glows in the dark. Choose a blessing, or walk on by.", "info")
   self:emit("shrine", { offer = offer })
+end
+
+-- Where the shrine itself stands: a niche in the wall above the hero, or as near as can be found.
+-- { x, y } of a wall tile with floor in front of it, or nil. Looks only (render.lua): nothing is in the way.
+function Game:shrineSpot()
+  local p, map = self.player, self.map
+  local best, bestD
+  for y = p.y - 6, p.y do
+    for x = p.x - 6, p.x + 6 do
+      if map:get(x, y) == T.WALL and map:get(x, y + 1) == T.FLOOR and map:isVisible(x, y + 1) then
+        local d = math.abs(x - p.x) + math.abs(y - p.y)
+        -- (it looks best in a stretch of wall, not on the end of one)
+        if map:get(x - 1, y) ~= T.WALL or map:get(x + 1, y) ~= T.WALL or map:get(x, y - 1) ~= T.WALL then d = d + 4 end
+        if not best or d < bestD then best, bestD = { x = x, y = y }, d end
+      end
+    end
+  end
+  return best
 end
 
 -- index 1..3 takes that blessing; 0 (or nil) walks on by. Returns true if a choice was made.
@@ -186,6 +207,7 @@ function Game:chooseBlessing(index)
   end
   local d = Blessings.byId[id]
   self.blessings[#self.blessings + 1] = id
+  if self.stone then self.stone.god = id end      -- (that god has the shrine now)
   self:refreshStats(true)
   -- catches reach the monsters already on this floor too
   for _, m in ipairs(self.monsters) do
@@ -572,6 +594,18 @@ function Game:newFloor(depth)
         and not self:hasItemAt(x, y) and not self:trapAt(x, y)
     end)
     if self.altar then map:block(self.altar.x, self.altar.y) end
+  end
+
+  -- the last boss's floor: tables and stools about his taproom (its own dice: see src/core/taproom.lua)
+  self.stone = nil
+  self.furniture = nil
+  local tap = self:taproom()
+  if tap then
+    self.furniture = Taproom.place(self.seed, depth, tap, function(x, y)
+      return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+        and not self:hasItemAt(x, y) and not self:trapAt(x, y)
+    end, function(x, y) return map:isWalkable(x, y) end)
+    for _, f in ipairs(self.furniture) do map:block(f.x, f.y) end
   end
 
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
@@ -1219,14 +1253,32 @@ function Game:upFromDice()
   end
 end
 
--- The Landlord's taproom: the room with the stairs on the last boss's floor (looks only: it has a
--- wooden floor and a stocked back wall, see render.lua). Nil anywhere else.
+-- The Landlord's taproom: the room with the stairs on the last boss's floor. It has a wooden floor and a
+-- stocked back wall (looks only, see render.lua), and tables (src/core/taproom.lua). Nil anywhere else.
 function Game:taproom()
   if self.depth ~= Game.FINAL_DEPTH then return nil end
   local s = self.stairs
   for _, r in ipairs(self.rooms) do
     if s.x >= r.x and s.x < r.x + r.w and s.y >= r.y and s.y < r.y + r.h then return r end
   end
+end
+
+-- The table or stool standing at x, y (not one that's been through a charge), or nil.
+function Game:furnitureAt(x, y)
+  for _, f in ipairs(self.furniture or {}) do
+    if f.x == x and f.y == y and not f.broken then return f end
+  end
+end
+
+-- A charging boss meets the furniture: it breaks, and he's left standing in it, dazed.
+function Game:smashFurniture(m, f)
+  f.broken = true
+  self.map:unblock(f.x, f.y)
+  self.map.rev = self.map.rev + 1
+  m.x, m.y = f.x, f.y
+  m.dazed = Taproom.DAZE
+  self:message(("The %s charges straight through a %s! He's dazed."):format(m.name, f.id), "good")
+  self:emit("smash", { monster = m, x = f.x, y = f.y, id = f.id })
 end
 
 -- A guard has fallen: was that the last of them?
@@ -2244,6 +2296,11 @@ local NEIGHBOURS8 = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 
 -- Tries the boss's special move. Returns true if it used the boss's action.
 function Game:bossMove(m)
   local def = m.def
+  if m.dazed then
+    -- picking splinters out of himself
+    m.dazed = m.dazed > 1 and m.dazed - 1 or nil
+    return true
+  end
   if m.charge then
     m.charge = m.charge - 1
     if m.charge <= 0 then
@@ -2328,6 +2385,7 @@ function Game:bossSummon(m)
 end
 
 -- From two or three tiles away in a straight, clear line: charge up to the player and hit hard.
+-- Furniture doesn't count as in the way until he's in it.
 function Game:bossCharge(m)
   local p, map = self.player, self.map
   local dx, dy = p.x - m.x, p.y - m.y
@@ -2338,7 +2396,13 @@ function Game:bossCharge(m)
   local sx, sy = (dx > 0 and 1) or (dx < 0 and -1) or 0, (dy > 0 and 1) or (dy < 0 and -1) or 0
   for k = 1, dist - 1 do
     local x, y = m.x + sx * k, m.y + sy * k
-    if not map:isWalkable(x, y) or self:monsterAt(x, y) then return false end
+    if self:monsterAt(x, y) then return false end
+    if not map:isWalkable(x, y) then
+      local f = self:furnitureAt(x, y)
+      if not f then return false end
+      self:smashFurniture(m, f)
+      return true
+    end
   end
   m.x, m.y = p.x - sx, p.y - sy
   self:message(moveText(m, "charge", ("The %s charges across the room!"):format(m.name)), "bad")

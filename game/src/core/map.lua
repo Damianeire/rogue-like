@@ -55,6 +55,11 @@ function Map:block(x, y)
   self.blocked[(y - 1) * self.w + x] = true
 end
 
+-- And it's gone again.
+function Map:unblock(x, y)
+  if self.blocked then self.blocked[(y - 1) * self.w + x] = nil end
+end
+
 function Map:isBlocked(x, y)
   return self.blocked ~= nil and self.blocked[(y - 1) * self.w + x] == true
 end

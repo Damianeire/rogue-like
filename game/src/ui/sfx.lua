@@ -21,7 +21,7 @@ local PRIORITY = {
   arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6, split = 5,
   sting = 5, sizzle = 4, daze = 5, clatter = 5, reform = 6, hook = 5, clank = 6, bell = 7, spot = 4,
   splash = 5, crackle = 6, zap = 7, wave = 8, jingle = 6, locked = 4, unlock = 9, gulp = 8, victory = 11,
-  shrine = 8, blessed = 9,
+  shrine = 8, blessed = 9, smash = 8,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -142,6 +142,7 @@ local function onEvent(game, name, d)
   elseif name == "vault_locked" then Sfx.play("locked")
   elseif name == "vault_open" then Sfx.play("unlock")
   elseif name == "armoury_enter" then Sfx.play(d.kind == "dice" and "spot" or "boss_move")
+  elseif name == "smash" then Sfx.play("smash")
   elseif name == "dice_over" then Sfx.play("clatter")
   elseif name == "armoury_cleared" then Sfx.play("chest")
   elseif name == "boss_phase" then Sfx.play("boss")

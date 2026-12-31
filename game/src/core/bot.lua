@@ -476,6 +476,37 @@ function Bot.dodgeHook(game, M)
   return nil
 end
 
+-- Bot.TABLES = false: the clever bot takes no notice of the Landlord's furniture (for measuring).
+Bot.TABLES = true
+Bot.TABLE_REACH = 3
+
+-- With a charge due and a table handy (src/core/taproom.lua), get it between us and him: a step toward
+-- the nearest spot in line behind one, or a wait if we're in it. Returns an action or nil.
+function Bot.behindTable(game)
+  local b, p, map = game.boss, game.player, game.map
+  if not Bot.TABLES or not game.furniture or not b or b.hp <= 0 or b.dazed or not b.awake
+      or not map:isVisible(b.x, b.y) then return nil end
+  for _, m in ipairs(adjacentMonsters(game)) do if m ~= b then return nil end end
+  if p.hp <= monsterBurst(game, b) * 1.5 then return nil end
+  local function safe(x, y)
+    local dx, dy = x - b.x, y - b.y
+    if dx ~= 0 and dy ~= 0 then return false end
+    local d = math.abs(dx) + math.abs(dy)
+    if d < 2 or d > 3 then return false end
+    local sx, sy = dx / d, dy / d
+    for k = 1, d - 1 do
+      if game:monsterAt(b.x + sx * k, b.y + sy * k) then return false end
+      if game:furnitureAt(b.x + sx * k, b.y + sy * k) then return true end
+    end
+    return false
+  end
+  local due = b.cooldown or 0             -- his actions until he can charge
+  if safe(p.x, p.y) then return due <= 1 and { type = "wait" } or nil end
+  local step, len = Bot.bfs(game, safe, false, game:occupancy())
+  if step and len <= Bot.TABLE_REACH and due <= len then return stepTo(step) end
+  return nil
+end
+
 -- Share of Max HP the clever bot keeps back when it feeds the Thirsty Stone (above 1: never does).
 Bot.ALTAR_KEEP = 0.4
 
@@ -517,6 +548,8 @@ function Bot.decideClever(game)
 
   local dodge = Bot.dodgeShock(game)
   if dodge then return dodge end
+  local cover = Bot.behindTable(game)
+  if cover then return cover end
 
   ---------------------------------------------------------------- in a fight
   if #adj > 0 then

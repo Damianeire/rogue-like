@@ -194,6 +194,39 @@ Host.lines = {
     "Excellent. Now when you die, it'll be on purpose.",
     "Blessing received. I'll add harps.",
   },
+  -- (and a word or two on each of the gods, more often than not)
+  blessed_anvil = {
+    "The Anvil Saint. Patron of being hit repeatedly. You'll get on.",
+    "Skin like an anvil. Nobody ever saw an anvil dodge, mind.",
+  },
+  blessed_ember = {
+    "The Ember Widow. Nobody asks what happened to the husbands.",
+    "Kissed by the Ember Widow. That'll leave a mark on somebody.",
+  },
+  blessed_hound = {
+    "The Laughing Hound. I've never been told what's funny. I worry.",
+    "Good dog. Large dog. Larger teeth than I'd been led to expect.",
+  },
+  blessed_hungry = {
+    "The Hungry Saint. Every kill a snack. Please don't tell me the details.",
+    "Saint's Appetite. They'll all be awake for dinner. They are dinner.",
+  },
+  blessed_miser = {
+    "The Old Miser gave you something. Check it. Then check your pockets.",
+    "More treasure, more company. The Miser never gives, he invests.",
+  },
+  blessed_pilgrim = {
+    "The Grey Pilgrim. Walked everywhere, arrived nowhere. My kind of god.",
+    "Stamina of a pilgrim. Reflexes of one too, sadly.",
+  },
+  blessed_moth = {
+    "The Moth Queen. Light on your feet, and oddly drawn to candles.",
+    "Moth wings. Metaphorical, I hope. I'm not rhyming 'antennae'.",
+  },
+  blessed_bell = {
+    "The Drowned Bell. It doesn't ring. That's rather the point of it.",
+    "Hush, says the Bell. It costs you some fame. Nobody heard how.",
+  },
   shrine_skip = {
     "Walking past free power. Bold. Unwise, but bold.",
     "Fine, keep your soul. I'm sure you'll find a use for it.",
@@ -568,6 +601,11 @@ Host.lines = {
     "He's changed his mind about you. Not for the better.",
     "I've seen men barred for less. Keep hitting him.",
   },
+  smash = {
+    "Straight through his own table. He'll be putting that on your bill.",
+    "Mind the furniture! He did not mind the furniture.",
+    "That was good oak. He's picking bits of it out of his apron. Hit him.",
+  },
   victory = {
     "It's done. The hero wins. I had a sad ending written and everything.",
     "You beat him. All that way down, over one pint. I'm not crying. It's the dust.",
@@ -606,7 +644,7 @@ Host.chance = {
   ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
   rears = 0.5, kelpie_surface = 0.7, kelpie_dive = 0.7, kelpie_boss_phase = 1, kelpie_boss_kill = 1,
   winds_up = 0.4, ferryman_hooked = 0.6, ferryman_boss_phase = 1, ferryman_boss_kill = 1,
-  boss_phase = 1, victory = 1, retired = 1, delve_on = 1,
+  boss_phase = 1, smash = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_dice = 1, armoury_captain = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_choice = 1, warden_wakes = 1, vault_missed = 1,
@@ -619,7 +657,7 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true, vault_choice = true, warden_wakes = true,
   armoury_enter = true, armoury_dice = true, armoury_captain = true, armoury_cleared = true,
-  altar_nothing = true, altar_company = true, boss_phase = true, victory = true, retired = true, delve_on = true,
+  altar_nothing = true, altar_company = true, boss_phase = true, smash = true, victory = true, retired = true, delve_on = true,
   kelpie_boss_phase = true, kelpie_boss_kill = true, ferryman_boss_phase = true, ferryman_boss_kill = true }
 
 Host.COOLDOWN = 5
@@ -667,6 +705,10 @@ function Host.onEvent(game, name, data)
   -- killed by something that has killed you before: a rivalry
   if name == "death" and data and data.killer and game.nemeses and game.nemeses[data.killer.name] then
     lines = Host.lines.death_nemesis
+  end
+  -- a blessing: usually a word about the god who gave it
+  if name == "blessed" and data and data.id and Host.lines["blessed_" .. data.id] and game.flavor:chance(0.75) then
+    lines = Host.lines["blessed_" .. data.id]
   end
   if not Host.priority[name] and game.turn < (game.hostQuietUntil or 0) then return end
   if not game.flavor:chance(Host.chance[name] or 1) then return end

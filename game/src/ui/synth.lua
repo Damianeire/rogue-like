@@ -321,6 +321,13 @@ Synth.sounds = {
     { wave = "noise", f = 900, to = 250, dur = 0.40, vol = 0.40, at = 0.20, decay = 2 },
     { wave = "saw", f = 90, to = 55, dur = 0.35, vol = 0.18, at = 0.20, decay = 2 },
   },
+  -- a large man going through an oak table: the crack, the crash, the bits landing
+  smash = {
+    { wave = "square", f = 260, to = 70, dur = 0.08, vol = 0.30, duty = 0.4, decay = 3 },
+    { wave = "noise", f = 1400, to = 200, dur = 0.30, vol = 0.42, at = 0.02, decay = 2.5 },
+    { wave = "square", f = 520, to = 420, dur = 0.03, vol = 0.12, duty = 0.2, at = 0.30, decay = 6 },
+    { wave = "square", f = 390, to = 320, dur = 0.03, vol = 0.10, duty = 0.2, at = 0.38, decay = 6 },
+  },
   -- status effects: a sickly two-note sting, a hiss of flame, a ringing head
   sting = {
     { wave = "sine", f = note(4), to = note(-2), dur = 0.10, vol = 0.30, decay = 2 },

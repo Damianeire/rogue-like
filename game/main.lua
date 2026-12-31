@@ -606,7 +606,8 @@ function love.load(args)
       end
     end
     if opts.finale then
-      -- screenshot helper: floor 15. "see": the Landlord across the room; "bell"/"last": his second and
+      -- screenshot helper: floor 15. "see": the Landlord across the room; "table"/"smash": before and
+      -- after he charges you through one; "bell"/"last": his second and
       -- third phases beginning; "won": the victory screen (--sel 2 for the other choice); "home": retired
       g:newFloor(Game.FINAL_DEPTH)
       local b, p = g.boss, g.player
@@ -622,9 +623,22 @@ function love.load(args)
           if far and math.abs(far - 3) < best then best, p.x, p.y = math.abs(far - 3), x, y end
         end
       end
+      if opts.finale == "table" or opts.finale == "smash" then
+        -- (him one side of a table, you the other)
+        for _, f in ipairs(g.furniture) do
+          if f.id == "table" and g.map:isWalkable(f.x - 1, f.y) and g.map:isWalkable(f.x + 1, f.y) then
+            b.x, b.y, p.x, p.y = f.x - 1, f.y, f.x + 1, f.y
+            break
+          end
+        end
+      end
       g:updateFOV()
       Render.attach(g)
       g.popups = {}
+      if opts.finale == "smash" then
+        g:bossCharge(b)
+        g.popups = {}
+      end
       if opts.finale == "bell" or opts.finale == "last" then
         b.hp = math.floor(b.maxHp * (opts.finale == "bell" and 0.6 or 0.3))
         g:playerAction({ type = "wait" })
@@ -634,6 +648,13 @@ function love.load(args)
         g.popups = {}
         state.mode, state.victorySel = "victory", opts.sel or 1
         if opts.finale == "home" then g:playerAction({ type = "retire" }); state.mode = "gameover" end
+      end
+      if opts.mode == "examine" then
+        -- (at the table, if there is one between you)
+        startExamine(g)
+        for i, e in ipairs(state.examine and state.examine.list or {}) do
+          if opts.finale == "table" and e.kind == "furniture" then state.examine.idx = i; Render.focus = e end
+        end
       end
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
@@ -800,6 +821,23 @@ function love.load(args)
       -- screenshot helper: a shrine on the current floor
       if not g.shrine then g:offerShrine() end
       state.shrineSel = opts.sel or 1
+    end
+    if state.mode == "chosen" then
+      -- screenshot helper: the same, a moment after taking a blessing (--sel 1-3) or walking past (0)
+      g.shrine = nil
+      g:offerShrine()
+      g:playerAction({ type = "bless", index = opts.sel or 1 })
+      g.popups = {}
+      state.mode = "play"
+    end
+    if state.mode == "hero" and opts.sel then
+      -- screenshot helper: that many blessings, and every knack there is (--sel 0-8)
+      g.blessings, g.perks = {}, {}
+      for i = 1, opts.sel do g.blessings[i] = g.Blessings.defs[i].id end
+      for i = 1, opts.sel * 3 do
+        local d = g.Perks.defs[(i - 1) % #g.Perks.defs + 1]
+        if i <= #g.Perks.defs or not d.once then g.perks[#g.perks + 1] = d.id end
+      end
     end
     Render.update(0, g)
   elseif not opts.screenshot then
@@ -1256,6 +1294,19 @@ function handlers.inventory(b)
       g:playerAction({ type = "drop", index = state.invSel })
       state.invSel = math.max(1, math.min(state.invSel, #g.player.inventory))
     end
+  elseif b == "l1" or b == "r1" then
+    state.mode = "hero"
+    Sfx.play("menu")
+  elseif b == "b" or b == "x" or b == "start" then
+    state.mode = "play"
+  end
+end
+
+-- The pack's other page: your blessings and knacks, and what they do.
+function handlers.hero(b)
+  if b == "l1" or b == "r1" then
+    state.mode = "inventory"
+    Sfx.play("menu")
   elseif b == "b" or b == "x" or b == "start" then
     state.mode = "play"
   end
@@ -1486,12 +1537,14 @@ function love.draw()
   elseif g then
     Render.drawWorld(g)
     Render.showMinimap = Settings.values.minimap
+    Render.packOpen = state.mode == "inventory" or state.mode == "hero"
     Render.drawHUD(g)
     -- the log would give the chest away, and the end screen has its own summary
     if state.mode ~= "chest" and state.mode ~= "gameover" and state.mode ~= "legends" then Render.drawLog(g) end
     if state.mode == "play" and Settings.values.minimap and not g.dead then Render.drawMinimap(g) end
     if state.mode ~= "shop" and state.mode ~= "chest" and state.mode ~= "altar" and state.mode ~= "victory" then Render.drawPopup() end
     if state.mode == "inventory" then Render.drawInventory(g, state.invSel, L)
+    elseif state.mode == "hero" then Render.drawHero(g, L)
     elseif state.mode == "chest" then Render.drawChestReveal(state.chest, L)
     elseif state.mode == "pause" then Render.drawPause(state.pauseSel, pauseLabels(), g.twist)
     elseif state.mode == "map" then Render.drawMapScreen(g)

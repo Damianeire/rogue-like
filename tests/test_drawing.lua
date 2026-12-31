@@ -147,6 +147,39 @@ function t.the_bosses_wounded()
   end)
 end
 
+function t.the_landlords_furniture_whole_and_broken()
+  withRender(function(R, frame)
+    local g = Game.new(7)
+    R.attach(g)
+    g:newFloor(15)
+    local b, f = g.boss, g.furniture[1]
+    b.x, b.y, g.player.x, g.player.y = f.x - 1, f.y, f.x + 1, f.y
+    g:updateFOV()
+    frame(g)
+    for _, e in ipairs(Examine.targets(g)) do R.drawExamine(g, e, LABELS, 2) end
+    assert(g:bossCharge(b))
+    frame(g)
+    R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+  end)
+end
+
+function t.the_hero_page_from_nothing_to_everything()
+  withRender(function(R, frame)
+    for n = 0, #Game.Blessings.defs do
+      local g = Game.new(5)
+      R.attach(g)
+      for i = 1, n do g.blessings[i] = Game.Blessings.defs[i].id end
+      for i = 1, n * 3 do g.perks[i] = Game.Perks.defs[(i - 1) % #Game.Perks.defs + 1].id end
+      R.drawHero(g, LABELS)
+      -- and the shrine in the wall, before and after
+      g:offerShrine()
+      frame(g)
+      if g.shrine then g:chooseBlessing(1) end
+      frame(g)
+    end
+  end)
+end
+
 function t.gear_looked_at_and_in_the_pack()
   withRender(function(R)
     local g = Game.new(5)

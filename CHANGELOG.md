@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.45.0 (2026-12-31)
+- The Landlord has furniture. His taproom on floor 15 has tables and stools you can't walk through. Get one between
+  you when he charges and he goes through it instead of into you, and spends two turns picking out the splinters.
+- In his last phase he charges if he has a run at you, and shouts if he hasn't.
+- The pack has a second page: L1 or R1 shows every blessing you have, its gift and its price, and what your knacks do.
+- The shrine is really there now, set in the wall near where you arrive, lit up if you took a blessing.
+- Pell has something to say about each of the eight gods.
+- New art for the stairs (and their bars), all three traps, throwing knives, oil flasks and the Thirsty Stone.
+- One new feat, 39 in all.
+- Try it: title screen, Skip ahead to Floor 15, for the tables. For the new page, open the pack and press L1.
+Sim: clever bot reaches floor 10 in 79% over seeds 1 to 400 (nothing changed up there but looks). Dumb bot 0/100.
+The careful bot still wins 51% of its fights with the Landlord. It hardly uses the tables, so they may help you more.
+
 ## v0.44.1 (2026-12-30)
 - The Lamplighter starts with a Healing Potion. He was dying on floor 1 far too often, mostly to bats. To pay
   for it he brings one Oil Flask instead of two, and his torch lasts 75 turns longer, not 100.

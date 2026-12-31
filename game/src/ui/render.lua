@@ -10,6 +10,7 @@ local Daily = require("src.core.daily")
 local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
+local Taproom = require("src.core.taproom")
 local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
@@ -386,6 +387,9 @@ function R.update(dt, game)
         for _, g in ipairs(d.gone) do
           R.floaters[#R.floaters + 1] = { x = g.x, y = g.y - 0.2, text = "DUST", c = "G", t = 0, life = 1.2 }
         end
+      elseif ev.name == "smash" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "CRASH!", c = "y", t = 0, life = 1.3 }
+        shake(8, 0.3)
       elseif ev.name == "dice_over" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1, text = "OI!", c = "R", t = 0, life = 1.2 }
       elseif ev.name == "warden_wakes" then
@@ -717,6 +721,7 @@ end
 -- world
 ---------------------------------------------------------------------------
 
+local NONE = {}
 local ALTAR_RING = {}   -- the ring round the Thirsty Stone, by place in the 3 x 3 (the stone is on 5)
 for i = 1, 9 do ALTAR_RING[i] = i ~= 5 and ("altar_ring" .. i) or false end
 
@@ -792,11 +797,35 @@ function R.drawWorld(game)
     end
   end
 
+  -- the wayside shrine, in the wall where you arrived; lit, and with its god's sign over it, if you took a blessing
+  local st = game.stone
+  if st and map:isSeen(st.x, st.y) then
+    local vis = map:isVisible(st.x, st.y)
+    local px, py = (st.x - 1) * TS, (st.y - 1) * TS
+    if vis then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+    sprite("shrine", px, py)
+    if vis and st.god then
+      love.graphics.setColor(col("C", 0.07 + 0.04 * math.sin(R.time * 2)))
+      love.graphics.circle("fill", px + TS / 2, py + TS / 2, TS * 0.95)
+      love.graphics.circle("fill", px + TS / 2, py + TS / 2, TS * 0.6)
+      love.graphics.setColor(1, 1, 1)
+      sprite("god_" .. st.god, px + TS / 2 - 16, py - 34 + math.floor(math.sin(R.time * 2) * 3), 2)
+    end
+  end
+
   -- traps you've found stay marked, like the walls (dim when out of view)
   for _, t in ipairs(game.traps or {}) do
     if t.found and t.x >= x0 and t.x <= x1 and t.y >= y0 and t.y <= y1 and map:isSeen(t.x, t.y) then
       if map:isVisible(t.x, t.y) then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
       sprite(Traps.defs[t.id].sprite, (t.x - 1) * TS, (t.y - 1) * TS)
+    end
+  end
+
+  -- the Landlord's tables and stools, remembered like the walls (flat on the floor once he's been through one)
+  for _, f in ipairs(game.furniture or NONE) do
+    if map:isSeen(f.x, f.y) then
+      if map:isVisible(f.x, f.y) then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+      sprite(f.broken and "bar_wreck" or Taproom.defs[f.id].sprite, (f.x - 1) * TS, (f.y - 1) * TS)
     end
   end
 
@@ -1066,7 +1095,7 @@ end
 -- Shrine blessings taken, top-right under the minimap (or in its place when it's hidden).
 function R.drawBlessings(game)
   local bl = game.blessings
-  if not bl or #bl == 0 then return end
+  if not bl or #bl == 0 or R.packOpen then return end   -- (their names would stick out from behind the pack)
   local ry = R.TOP + (R.showMinimap and (R.MINIMAP_H + 36) or 14)
   for _, id in ipairs(bl) do
     local d = Blessings.byId[id]
@@ -1554,7 +1583,77 @@ function R.drawInventory(game, sel, labels)
 
   love.graphics.setFont(R.font.small)
   love.graphics.setColor(col("y"))
-  love.graphics.printf(("%s Use / Equip / Throw     %s Drop one     %s Back"):format(labels.a, labels.y, labels.b), x, y + h - 36, w, "center")
+  love.graphics.printf(("%s Use / Equip / Throw     %s Drop one     %s / %s Blessings and knacks     %s Back"):format(labels.a, labels.y, labels.l1, labels.r1, labels.b), x, y + h - 36, w, "center")
+end
+
+-- The pack's other page (L1 / R1): each blessing with its gift and its price, and each knack.
+function R.drawHero(game, labels)
+  local p = game.player
+  local bl = game.blessings
+  local x, y, w, h = 140, 70, 1000, 580
+  -- (four shrines as a rule, but the daily delve can have more: a taller panel, and they close up)
+  if #bl > 4 then y, h = 28, 664 end
+  panel(x, y, w, h, "c")
+  shadowText(("%s   Level %d"):format(Game.Backgrounds.get(game.background).name:upper(), p.level), R.font.med, x + 24, y + 16, w - 48, "left", "w")
+  local top, room = y + 104, h - 104 - 48
+  local lx, rx, cw = x + 24, x + 500, 440
+  shadowText("BLESSINGS", R.font.body, lx, y + 66, cw, "left", "y")
+  shadowText("KNACKS", R.font.body, rx, y + 66, cw, "left", "y")
+
+  if #bl == 0 then
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("No god has taken an interest in you yet. There's a shrine on floors 2, 4, 6 and 8.", lx, top, cw, "left")
+  end
+  local pitch = math.min(104, math.floor(room / math.max(1, #bl)))
+  local font = pitch >= 72 and R.font.body or R.font.small
+  local lh = font:getHeight()
+  for i, id in ipairs(bl) do
+    local d = Blessings.byId[id]
+    local ry = top + (i - 1) * pitch
+    if d then
+      love.graphics.setColor(1, 1, 1)
+      sprite("god_" .. id, lx, ry + 2, pitch >= 72 and 4 or 3)
+      love.graphics.setFont(font)
+      love.graphics.setColor(col("C"))
+      love.graphics.print(d.name, lx + 78, ry)
+      love.graphics.setColor(col("l"))
+      love.graphics.print(d.boon, lx + 78, ry + lh)
+      love.graphics.setColor(col("R"))
+      love.graphics.print(d.catch, lx + 78, ry + 2 * lh)
+    end
+  end
+
+  local counts, order = Perks.counts(game.perks), {}
+  for _, id in ipairs(game.perks) do
+    if counts[id] and Perks.byId[id] then
+      order[#order + 1] = { d = Perks.byId[id], n = counts[id] }
+      counts[id] = nil
+    end
+  end
+  if #order == 0 then
+    love.graphics.setFont(R.font.body)
+    love.graphics.setColor(col("G"))
+    love.graphics.printf("None yet. You pick one up at every new level.", rx, top, cw, "left")
+  end
+  -- two lines each while there's room, then one
+  local roomy = #order <= 7
+  pitch = roomy and 60 or 34
+  love.graphics.setFont(R.font.body)
+  lh = R.font.body:getHeight()
+  for i, k in ipairs(order) do
+    local ry = top + (i - 1) * pitch
+    local name = k.n > 1 and (k.d.name .. " x" .. k.n) or k.d.name
+    love.graphics.setColor(col("w"))
+    love.graphics.print(name, rx, ry)
+    love.graphics.setColor(col("l"))
+    if roomy then love.graphics.print(k.d.text .. (k.n > 1 and ", each" or ""), rx, ry + lh)
+    else love.graphics.print(k.d.text, rx + R.font.body:getWidth(name .. "  "), ry) end
+  end
+
+  love.graphics.setFont(R.font.small)
+  love.graphics.setColor(col("y"))
+  love.graphics.printf(("%s / %s Pack     %s Back"):format(labels.l1, labels.r1, labels.b), x, y + h - 36, w, "center")
 end
 
 ---------------------------------------------------------------------------
@@ -2359,6 +2458,7 @@ function R.drawExamine(game, target, labels, count)
   local w = 470
   local rows = {}
   if target.kind == "trap" then e = Traps.defs[e.id] end
+  if target.kind == "furniture" then e = Taproom.defs[e.id] end
   local ripples = target.kind == "monster" and e.sunk
   local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
   local lvl, cmp
@@ -2379,7 +2479,7 @@ function R.drawExamine(game, target, labels, count)
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
     add(e.def.desc or "", "C", nil, 10)
-  elseif target.kind == "trap" then
+  elseif target.kind == "trap" or target.kind == "furniture" then
     add(e.desc, "w")
   elseif target.kind == "vault" then
     e = VAULT_DOOR
@@ -2448,7 +2548,7 @@ function R.drawExamine(game, target, labels, count)
   else
     local tag = (ripples and "Trouble") or (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
       or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap")
-      or (target.kind == "altar" and "A gamble") or "Item"
+      or (target.kind == "altar" and "A gamble") or (target.kind == "furniture" and "Furniture") or "Item"
     love.graphics.setColor(col((target.kind == "merchant" and "m") or ((target.kind == "trap" or ripples) and "R")
       or (target.kind == "vault" and "C") or ((target.kind == "armoury" or target.kind == "altar") and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")

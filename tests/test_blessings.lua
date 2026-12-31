@@ -190,6 +190,46 @@ function t.shrine_feats()
   assert(g:inventoryCount() == inv, "shrine feats give no chests (balance)")
 end
 
+function t.the_shrine_stands_in_a_wall_you_can_see()
+  local T = require("src.core.map").T
+  local found = 0
+  for seed = 1, 40 do
+    local g = Game.new(seed)
+    g:descend()
+    local s = g.stone
+    if s then
+      found = found + 1
+      assert(g.map:get(s.x, s.y) == T.WALL and g.map:get(s.x, s.y + 1) == T.FLOOR, "a wall with floor before it")
+      assert(g.map:isVisible(s.x, s.y + 1) and s.god == nil)
+      local want = g.shrine.offer[2]
+      g:chooseBlessing(2)
+      assert(s.god == want, "it is that god's now")
+      local h = assert(Game.deserialize(g:serialize()))
+      assert(h.stone.god == want and h.stone.x == s.x)
+    end
+    g:newFloor(3)
+    assert(g.stone == nil, "left behind")
+  end
+  assert(found >= 38, "nearly always somewhere to put it: " .. found)
+end
+
+function t.pell_has_a_word_about_every_god()
+  local Host = require("src.core.host")
+  for _, d in ipairs(Blessings.defs) do
+    assert(#(Host.lines["blessed_" .. d.id] or {}) >= 2, d.id)
+    local own = {}
+    for _, l in ipairs(Host.lines["blessed_" .. d.id]) do own[Host.NAME .. ": " .. l] = true end
+    local n = 0
+    for seed = 1, 20 do
+      local g = Game.new(seed)
+      g.shrine = { offer = { d.id } }
+      g:chooseBlessing(1)
+      for _, l in ipairs(g.log) do if own[l.text] then n = n + 1 end end
+    end
+    assert(n >= 8 and n <= 20, "more often than not, " .. d.id .. ": " .. n)
+  end
+end
+
 function t.every_god_has_a_face()
   local Sprites = require("src.ui.sprites")
   for _, d in ipairs(Blessings.defs) do assert(Sprites.data["god_" .. d.id], "no picture of " .. d.god) end

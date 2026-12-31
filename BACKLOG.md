@@ -453,7 +453,8 @@ Do these first, in this order, before Phase 1.
   plainest monsters, v0.39.0; kobold, archer, snatchling and the first three bosses, v0.40.0; weapons, armour,
   helmets and the tower shield, the hero and the Landlord, v0.42.0; potions, rings, chests,
   scrolls, buckler, lantern and Mother Gannet, v0.43.0; amulets, wolf tooth, kite shield, shrine and wooden door, and an emblem
-  for each god, v0.44.0. Next: stairs, traps, throwing knife and oil flask, the Thirsty Stone.)
+  for each god, v0.44.0; stairs and their bars, the three traps, throwing knife, oil flask and the Thirsty Stone, v0.45.0.
+  Next: the Flooded Halls' monsters, the merchant's stall, the imp, the wisp and the troll again.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -512,8 +513,15 @@ Do these first, in this order, before Phase 1.
   `deepDmg` and two trolls. 120 heroes set down on floor 21 by `tests/deep.lua`: 40% clear it (34% before, when
   the boss was a walkover but there were more monsters). Alone with the boss at full health the clever bot beats
   the Ferryman 68%, floor 24's 55%, floor 27's 40%. `--ferry see|wide|close|swing|aboard|guards` helper.)
-- [ ] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
+- [x] Tables and stools in the Landlord's taproom that really are in the way: something to put between you and
   his charge. Needs his win rate measuring again (about half the fights, see v0.36.0).
+  (v0.45.0: `src/core/taproom.lua`, up to four tables, some with a stool. His charge goes through one: it breaks, and
+  he loses `Taproom.DAZE` turns. `Bot.behindTable` uses them. 240 heroes brought to floor 15 warded, two layouts each:
+  he's beaten in 51.0% of 337 fights, give or take 2.7 (50.6% of 340 without furniture), so his numbers stay. The bot
+  mostly fights him from the corridor and breaks one table in 20 fights; set down in the taproom at full health, alone
+  with him, one in 5, and it wins 59.7% (58.8% ignoring them, 720 fights each: no real difference). So what they're worth
+  to a person who baits him on purpose isn't known. In his last phase he now charges if he has a run at you and shouts
+  if not (it was the other way round), so they still matter then. `--finale table|smash` helper.)
 - [x] The daily delve, a twist a day: one rule that changes (twice the traps, no merchant, torches burn short).
   Show it on the daily screen; check each with `sim.lua --daily`. (v0.43.0: nine of them, `src/core/twists.lua`;
   none touches the torch or healing. `sim.lua --daily --twist id`, clever, 100 days, share reaching floor 10:
@@ -544,6 +552,12 @@ Do these first, in this order, before Phase 1.
 - [ ] A fourth background, once the three have settled: somebody who isn't a fighter at all.
 - [ ] More gods: two or three new blessings, so four shrines don't show most of the eight. Use the table at the top of
   `blessings.lua` to price them, then measure each alone (`--shrines 2 --force id`).
-- [ ] A shrine you can see: put the standing stone itself in the first room of a shrine floor, once you've chosen.
-- [ ] Say in the character sheet what your blessings do (gift and price), not just their names.
-- [ ] A few more lines for Pell at a shrine, one or two for each god.
+- [x] A shrine you can see: put the standing stone itself in the first room of a shrine floor, once you've chosen.
+  (v0.45.0: `game.stone`, in the wall near where you arrive, so it's never in the way. `--mode chosen` helper.)
+- [x] Say in the character sheet what your blessings do (gift and price), not just their names. (v0.45.0: the pack's
+  other page, L1 / R1, `R.drawHero`, with the knacks as well. `--mode hero --sel N` helper.)
+- [x] A few more lines for Pell at a shrine, one or two for each god. (v0.45.0: `Host.lines.blessed_<god>`.)
+- [ ] Teach the clever bot to fight the Landlord inside his taproom, tables and all, so they can be measured properly.
+- [ ] Furniture elsewhere: the odd crate or barrel in an ordinary room, to fight round. (`Taproom.place` keeps a room
+  in one piece. Shooters and Gafflings make it matter; measure at floor 10.)
+- [ ] The Hero page could say what the hero's background does as well.

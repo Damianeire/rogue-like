@@ -258,7 +258,7 @@ Entities.final = {
     { below = 1.01, moves = { "charge" }, cooldown = 4 },
     { below = 0.67, moves = { "summon", "charge" }, cooldown = 5,
       say = "The Landlord reaches for the bell. \"REGULARS! We've got a runner!\"" },
-    { below = 0.34, moves = { "shout", "charge" }, cooldown = 5,
+    { below = 0.34, moves = { "charge", "shout" }, cooldown = 5,   -- (shouts when he has no run at you)
       say = "The Landlord rolls up his sleeves. \"Right. LAST ORDERS.\"" },
   },
   text = {
