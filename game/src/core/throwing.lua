@@ -8,6 +8,7 @@
 local RNG = require("src.core.rng")
 local Items = require("src.core.items")
 local Map = require("src.core.map")
+local Drift = require("src.core.drift")
 
 local T = Map.T
 
@@ -100,7 +101,10 @@ Throwing.AROUND = { { 0, -1 }, { 1, -1 }, { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 
 -- Whether the hero stands in the splash of a flask bursting at (x, y).
 function Throwing.heroInSplash(game, x, y)
   local p = game.player
-  return math.abs(p.x - x) <= 1 and math.abs(p.y - y) <= 1
+  if math.abs(p.x - x) <= 1 and math.abs(p.y - y) <= 1 then return true end
+  -- (or in the same cloud of spores as it lands in: see src/core/drift.lua)
+  local d = Drift.at(game.drifts, game.map, x, y)
+  return d ~= nil and d.zone[game.map:idx(p.x, p.y)] ~= nil
 end
 
 -- Whether a pack entry is something to throw.

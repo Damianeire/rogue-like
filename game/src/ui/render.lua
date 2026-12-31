@@ -11,6 +11,7 @@ local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
 local Taproom = require("src.core.taproom")
+local Drift = require("src.core.drift")
 local Omens = require("src.core.omens")
 local Game = require("src.core.game")
 local Bot = require("src.core.bot")
@@ -387,6 +388,10 @@ function R.update(dt, game)
         for _, g in ipairs(d.gone) do
           R.floaters[#R.floaters + 1] = { x = g.x, y = g.y - 0.2, text = "DUST", c = "G", t = 0, life = 1.2 }
         end
+      elseif ev.name == "drift_burns" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, fire = true, life = 0.7 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "WHOOMPH!", c = "y", t = 0, life = 1.3 }
+        shake(9, 0.35)
       elseif ev.name == "smash" then
         R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "CRASH!", c = "y", t = 0, life = 1.3 }
         shake(8, 0.3)
@@ -560,6 +565,18 @@ function R.drawMissiles()
         love.graphics.line(cx + c * from, cy + s * from, cx + c * to, cy + s * to)
       end
       love.graphics.setLineWidth(1)
+    elseif f.fire then
+      -- a spore drift going up: every tile of it alight, tongues climbing out of each
+      for i in pairs(f.zone) do
+        local zx, zy = (i - 1) % f.w, math.floor((i - 1) / f.w)
+        love.graphics.setColor(col("R", 0.6 * a))
+        love.graphics.rectangle("fill", zx * TS, zy * TS, TS, TS)
+        for n = 0, 2 do
+          local sz = math.floor((20 - 5 * ((i + n) % 3)) * (1 - k)) + 3
+          love.graphics.setColor(col((i + n) % 2 == 0 and "y" or "R", a))
+          love.graphics.rectangle("fill", (zx + 0.2 + 0.3 * n) * TS - sz / 2, (zy + 0.9) * TS - k * TS * (0.5 + 0.2 * n) - sz * 2, sz, sz * 2)
+        end
+      end
     elseif f.zone then
       -- a Thunder Eel letting go: every tile it reaches lights up, a jagged bolt across each
       for i in pairs(f.zone) do
@@ -873,6 +890,19 @@ function R.drawWorld(game)
       love.graphics.setColor(col("R", 0.07 + 0.05 * math.sin(R.time * 3)))
       love.graphics.circle("fill", (al.x - 0.5) * TS, (al.y - 0.5) * TS, TS * 0.95)
       love.graphics.circle("fill", (al.x - 0.5) * TS, (al.y - 0.5) * TS, TS * 0.65)
+    end
+  end
+
+  -- spore drifts: what you can see of each cloud (it's gone from the map the moment you look away)
+  for _, d in ipairs(game.drifts or NONE) do
+    for i, far in pairs(d.zone) do
+      if map.visible[i] then
+        local zx, zy = map:xy(i)
+        local sway = math.floor(math.sin(R.time * 1.3 + i) * 4)
+        love.graphics.setColor(1, 1, 1, (far >= 2 and 0.20 or 0.27) + 0.05 * math.sin(R.time * 2 + i * 1.7))
+        -- (each puff half as big again as its tile, so they run together)
+        sprite(i % 2 == 0 and "drift_puff" or "drift_puff2", (zx - 1) * TS - 16 + sway, (zy - 1) * TS - 16, 5)
+      end
     end
   end
 
@@ -1594,7 +1624,9 @@ function R.drawHero(game, labels)
   -- (four shrines as a rule, but the daily delve can have more: a taller panel, and they close up)
   if #bl > 4 then y, h = 28, 664 end
   panel(x, y, w, h, "c")
-  shadowText(("%s   Level %d"):format(Game.Backgrounds.get(game.background).name:upper(), p.level), R.font.med, x + 24, y + 16, w - 48, "left", "w")
+  local bg = Game.Backgrounds.get(game.background)
+  shadowText(("%s   Level %d"):format(bg.name:upper(), p.level), R.font.med, x + 24, y + 16, w - 48, "left", "w")
+  shadowText(bg.lasting, R.font.body, x + 24, y + 22, w - 48, "right", "G")
   local top, room = y + 104, h - 104 - 48
   local lx, rx, cw = x + 24, x + 500, 440
   shadowText("BLESSINGS", R.font.body, lx, y + 66, cw, "left", "y")
@@ -2017,6 +2049,7 @@ local function monsterSprite(name)
     for _, d in pairs(Entities.bossById) do spriteByName[d.name] = d.sprite end
     spriteByName["Spike Plate"] = "trap_spikes"
     spriteByName["Oil Flask"] = "oil_flask"
+    spriteByName["Spore Drift"] = "drift_puff"
   end
   return spriteByName[name]
 end
@@ -2419,6 +2452,7 @@ end
 local ARMOURY_DOOR = { name = "Armoury Door", sprite = "door_arms" }
 local RIPPLES = { name = "Ripples", sprite = "ripples" }
 local STONE = { name = "Thirsty Stone", sprite = "altar" }
+local DRIFT = { name = "Spore Drift", sprite = "drift_puff" }
 local VAULT_DOOR = { name = "Vault Door", sprite = "door_locked" }
 
 -- How a piece of gear measures up to what you're wearing (Examine.compare), in a word and a colour.
@@ -2481,6 +2515,10 @@ function R.drawExamine(game, target, labels, count)
     add(e.def.desc or "", "C", nil, 10)
   elseif target.kind == "trap" or target.kind == "furniture" then
     add(e.desc, "w")
+  elseif target.kind == "drift" then
+    e = DRIFT
+    add("Poisons anyone standing in it, monsters too. It wanders from room to room, slower than you walk.", "w")
+    add("Spores burn. An oil flask thrown into it would light the lot.", "C", nil, 10)
   elseif target.kind == "vault" then
     e = VAULT_DOOR
     add(target.ref.hasKey and "You have the key. Walk into the door to open it."
@@ -2548,7 +2586,7 @@ function R.drawExamine(game, target, labels, count)
   else
     local tag = (ripples and "Trouble") or (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
       or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap")
-      or (target.kind == "altar" and "A gamble") or (target.kind == "furniture" and "Furniture") or "Item"
+      or (target.kind == "altar" and "A gamble") or (target.kind == "furniture" and "Furniture") or (target.kind == "drift" and "Trouble") or "Item"
     love.graphics.setColor(col((target.kind == "merchant" and "m") or ((target.kind == "trap" or ripples) and "R")
       or (target.kind == "vault" and "C") or ((target.kind == "armoury" or target.kind == "altar") and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")
@@ -2596,7 +2634,7 @@ function R.drawAim(game, aim, labels)
   end
 
   -- a flask's splash: the eight tiles around where it bursts
-  local splashHero = false
+  local splashHero, drift = false, nil
   if d.burns then
     splashHero = Throwing.heroInSplash(game, m.x, m.y)
     for _, a in ipairs(Throwing.AROUND) do
@@ -2604,6 +2642,15 @@ function R.drawAim(game, aim, labels)
       if game.map:isVisible(x, y) and game.map:isWalkable(x, y) then
         local hero = (x == game.player.x and y == game.player.y)
         love.graphics.setColor(col(hero and "r" or "R", (hero and 0.45 or 0.22) * pulse))
+        love.graphics.rectangle("fill", ox + (x - 1) * TS + 2, oy + (y - 1) * TS + 2, TS - 4, TS - 4, 4, 4)
+      end
+    end
+    -- (and the whole of a spore drift, if it lands in one)
+    drift = Drift.at(game.drifts, game.map, m.x, m.y)
+    for i in pairs(drift and drift.zone or NONE) do
+      if game.map.visible[i] then
+        local x, y = game.map:xy(i)
+        love.graphics.setColor(col("R", 0.35 * pulse))
         love.graphics.rectangle("fill", ox + (x - 1) * TS + 2, oy + (y - 1) * TS + 2, TS - 4, TS - 4, 4, 4)
       end
     end
@@ -2656,7 +2703,8 @@ function R.drawAim(game, aim, labels)
   love.graphics.setColor(col("w"))
   if d.burns then
     love.graphics.printf(("Burns %d-%d, armour or not"):format(lo, hi), x + 20, ly, w - 40, "left")
-    love.graphics.printf(("Splash %d-%d to everything next to it"):format(d.splash[1], d.splash[2]),
+    local blast = drift and Drift.BLAZE or d.splash
+    love.graphics.printf((drift and "Lights the spores: %d-%d to all in them" or "Splash %d-%d to everything next to it"):format(blast[1], blast[2]),
       x + 20, ly + 28, w - 40, "left")
     ly = ly + 56
   else

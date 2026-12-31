@@ -163,6 +163,37 @@ function t.the_landlords_furniture_whole_and_broken()
   end)
 end
 
+function t.a_spore_drift_and_a_flask_into_it()
+  withRender(function(R, frame)
+    local g = Game.new(4)
+    R.attach(g)
+    g:newFloor(11)
+    local d, p = g.drifts[1], g.player
+    p.x, p.y = d.x, d.y
+    g:updateFOV()
+    frame(g)
+    for _, e in ipairs(Examine.targets(g)) do R.drawExamine(g, e, LABELS, 2) end
+    for i in pairs(d.zone) do
+      local x, y = g.map:xy(i)
+      if d.zone[i] == 2 and not g:monsterAt(x, y) then
+        local m = Entities.monster(Entities.byId.cave_troll, x, y, 11)
+        g.monsters = { m }
+        g:addToInventory(Items.create("oil_flask"))
+        for k, it in ipairs(p.inventory) do
+          if it.id == "oil_flask" then
+            R.drawAim(g, { index = k, idx = 1, list = g:throwTargets(k), kinds = 1 }, LABELS)
+            assert(g:throw(k, x, y))
+            break
+          end
+        end
+        break
+      end
+    end
+    assert(#g.drifts < 2)
+    for _ = 1, 10 do frame(g) end
+  end)
+end
+
 function t.the_hero_page_from_nothing_to_everything()
   withRender(function(R, frame)
     for n = 0, #Game.Blessings.defs do

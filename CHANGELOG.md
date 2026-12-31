@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.46.0 (2026-12-31)
+- The Fungal Caverns have weather. On floors 11, 13 and 14 clouds of spores drift from room to room, slower than you
+  walk. Stand in one and you're poisoned, but so is anything chasing you.
+- Spores burn. Throw an oil flask at something in a cloud and the whole cloud goes up, with everyone in it (you too).
+  The aiming screen shows how far it will reach.
+- The pack's second page also says what your hero is good at.
+- One new feat, 40 in all.
+- Try it: title screen, Skip ahead to Floor 11, and bring a flask.
+Sim: clever bot reaches floor 10 in 85/100 (as before), dumb bot 0/100. Set down on floor 11, the careful bot gets to
+floor 12 in 64% of tries with the clouds and 67% without, and to floor 15 just as often.
+
 ## v0.45.0 (2026-12-31)
 - The Landlord has furniture. His taproom on floor 15 has tables and stools you can't walk through. Get one between
   you when he charges and he goes through it instead of into you, and spends two turns picking out the splinters.

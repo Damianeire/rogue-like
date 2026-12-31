@@ -606,6 +606,16 @@ Host.lines = {
     "Mind the furniture! He did not mind the furniture.",
     "That was good oak. He's picking bits of it out of his apron. Hit him.",
   },
+  drift_seen = {
+    "That cloud is moving. On its own. I'd let it have the room.",
+    "Spores, adrift. Hold your breath, or hold a lit flask. Preferably from over there.",
+    "A wandering cloud. It's slower than you. Most things that glow are.",
+  },
+  drift_burns = {
+    "Whoomph. That's the technical term.",
+    "You set fire to the air. I didn't know that was allowed.",
+    "There goes the cloud. And both of my eyebrows.",
+  },
   victory = {
     "It's done. The hero wins. I had a sad ending written and everything.",
     "You beat him. All that way down, over one pint. I'm not crying. It's the dust.",
@@ -644,7 +654,7 @@ Host.chance = {
   ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
   rears = 0.5, kelpie_surface = 0.7, kelpie_dive = 0.7, kelpie_boss_phase = 1, kelpie_boss_kill = 1,
   winds_up = 0.4, ferryman_hooked = 0.6, ferryman_boss_phase = 1, ferryman_boss_kill = 1,
-  boss_phase = 1, smash = 1, victory = 1, retired = 1, delve_on = 1,
+  boss_phase = 1, smash = 1, drift_seen = 1, drift_burns = 1, victory = 1, retired = 1, delve_on = 1,
   altar_seen = 1, altar_gift = 0.7, altar_nothing = 1, altar_company = 1,
   armoury_seen = 1, armoury_enter = 1, armoury_dice = 1, armoury_captain = 1, armoury_cleared = 1,
   vault_seen = 1, keeper_seen = 1, key_found = 0.6, vault_open = 1, vault_choice = 1, warden_wakes = 1, vault_missed = 1,
@@ -657,7 +667,7 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   omen = true, merchant_seen = true, nemesis_seen = true, stolen = true, thief_escaped = true,
   trap_alarm = true, trap_trapdoor = true, vault_open = true, vault_missed = true, vault_choice = true, warden_wakes = true,
   armoury_enter = true, armoury_dice = true, armoury_captain = true, armoury_cleared = true,
-  altar_nothing = true, altar_company = true, boss_phase = true, smash = true, victory = true, retired = true, delve_on = true,
+  altar_nothing = true, altar_company = true, boss_phase = true, smash = true, drift_seen = true, drift_burns = true, victory = true, retired = true, delve_on = true,
   kelpie_boss_phase = true, kelpie_boss_kill = true, ferryman_boss_phase = true, ferryman_boss_kill = true }
 
 Host.COOLDOWN = 5

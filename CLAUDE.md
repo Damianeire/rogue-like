@@ -54,6 +54,7 @@ game/                LOVE game folder (main.lua, conf.lua)
                      vault (locked treasuries: where they go, their three kinds, who has the key),
                      armoury (guard rooms full of gear behind crossed-sword doors),
                      taproom (the Landlord's tables and stools, which stop his charge),
+                     drift (clouds of spores that wander the Fungal Caverns; a flask sets one alight),
                      altar (the Thirsty Stone: pay HP for a roll of the dice, odds on show),
                      tally (the Reckoning: lifetime numbers over every finished run)
                      daily (the daily delve: a day's seed and hero, best result per day, streaks),

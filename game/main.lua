@@ -221,6 +221,7 @@ local function parseArgs(args)
     elseif a == "--status" then opts.status = args[i + 1]; i = i + 1
     elseif a == "--traps" then opts.traps = true
     elseif a == "--spores" then opts.spores = true
+    elseif a == "--drift" then opts.drift = args[i + 1]; i = i + 1
     elseif a == "--grudge" then opts.grudge = args[i + 1]; i = i + 1
     elseif a == "--hook" then opts.hook = true
     elseif a == "--reckoning" then opts.reckoning = true
@@ -741,6 +742,38 @@ function love.load(args)
           for i, e in ipairs(state.examine and state.examine.list or {}) do
             if e.kind == "vault" or e.ref.vaultKey or (kind and (e.ref.pick or e.ref.statue)) then state.examine.idx = i; Render.focus = e; break end
           end
+        end
+      end
+    end
+    if opts.drift then
+      -- screenshot helper (with --floor 11, 13 or 14): a spore drift rolling in with a troll in it. "see": from
+      -- outside; "in": you're in it; "burn": a flask has just gone into it, --at seconds in; "aim" (--mode aim)
+      local p, d = g.player, g.drifts[1]
+      for i = #g.monsters, 1, -1 do g.monsters[i] = nil end
+      local m = require("src.core.entities").monster(require("src.core.entities").byId.cave_troll, d.x, d.y, g.depth)
+      m.awake = true
+      g.monsters[1] = m
+      local want = opts.drift == "in" and 2 or 4
+      local far = g.map:distances(d.x, d.y, want)
+      for i, k in pairs(far) do
+        local x, y = g.map:xy(i)
+        if k == want and (x == d.x or y == d.y) then p.x, p.y = x, y end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      if opts.drift == "burn" or opts.drift == "aim" then g:addToInventory(Items.create("oil_flask")) end
+      local slot
+      for i, it in ipairs(p.inventory) do if it.id == "oil_flask" then slot = i end end
+      if opts.drift == "burn" then g:throw(slot, d.x, d.y)
+      elseif opts.drift == "aim" then startAim(g, slot)
+      else g:tickDrifts() end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      if opts.mode == "examine" then
+        startExamine(g)
+        for i, e in ipairs(state.examine and state.examine.list or {}) do
+          if e.kind == "drift" then state.examine.idx = i; Render.focus = e; break end
         end
       end
     end

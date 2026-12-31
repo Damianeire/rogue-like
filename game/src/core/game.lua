@@ -18,6 +18,7 @@ local Vault = require("src.core.vault")
 local Armoury = require("src.core.armoury")
 local Altar = require("src.core.altar")
 local Taproom = require("src.core.taproom")
+local Drift = require("src.core.drift")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
 local Themes = require("src.core.themes")
@@ -48,6 +49,7 @@ Game.Status = Status
 Game.Traps = Traps
 Game.Perks = Perks
 Game.Blessings = Blessings
+Game.Drift = Drift
 Game.Backgrounds = Backgrounds
 
 -- background: a hero background id (src/core/backgrounds.lua); the Duellist if left out.
@@ -595,6 +597,9 @@ function Game:newFloor(depth)
     end)
     if self.altar then map:block(self.altar.x, self.altar.y) end
   end
+
+  -- the Fungal Caverns: clouds of spores adrift (their own dice: see src/core/drift.lua)
+  self.drifts = Drift.place(self.seed, depth, map, rooms, start)
 
   -- the last boss's floor: tables and stools about his taproom (its own dice: see src/core/taproom.lua)
   self.stone = nil
@@ -1602,18 +1607,25 @@ function Game:throw(index, tx, ty)
     if not self:burn(m, self.rng:int(d.dmg[1], d.dmg[2])) and d.ignite and m.hp > 0 then
       self:inflict(m, "burning", d.ignite.turns, d.ignite.dmg, it.name)
     end
-    -- the splash: everyone on the eight tiles around (the hero included, if stood too close)
+    -- the splash: everyone on the eight tiles around (the hero included, if stood too close), and
+    -- everyone in the spore drift it lands in, if it lands in one
+    local caught = Throwing.heroInSplash(self, cx, cy)
+    local zone = self:igniteDrift(cx, cy) or {}
+    -- (the one it burst on is in the middle of it as well)
+    if next(zone) and m.hp > 0 then self:burn(m, self.rng:int(Drift.BLAZE[1], Drift.BLAZE[2]), true) end
     local hit = {}
     for _, o in ipairs(self.monsters) do
-      if o.hp > 0 and not o.sunk and math.abs(o.x - cx) <= 1 and math.abs(o.y - cy) <= 1 and not (o.x == cx and o.y == cy) then
+      if o.hp > 0 and not o.sunk and (zone[self.map:idx(o.x, o.y)] or (math.abs(o.x - cx) <= 1 and math.abs(o.y - cy) <= 1)) and not (o.x == cx and o.y == cy) then
         hit[#hit + 1] = o
       end
     end
     for _, o in ipairs(hit) do
-      if not self.dead and o.hp > 0 then self:burn(o, self.rng:int(d.splash[1], d.splash[2]), true) end
+      local by = zone[self.map:idx(o.x, o.y)] and Drift.BLAZE or d.splash
+      if not self.dead and o.hp > 0 then self:burn(o, self.rng:int(by[1], by[2]), true) end
     end
-    if not self.dead and Throwing.heroInSplash(self, cx, cy) then
-      self:burn(p, self.rng:int(d.splash[1], d.splash[2]), true)
+    if not self.dead and caught then
+      local by = zone[self.map:idx(p.x, p.y)] and Drift.BLAZE or d.splash
+      self:burn(p, self.rng:int(by[1], by[2]), true)
     end
     if self.dead then return true end
   else
@@ -1729,6 +1741,7 @@ function Game:endPlayerTurn()
     if self.dead then return end
   end
   self:searchTraps()
+  if self.drifts then self:tickDrifts() end
 
   self.playerDist = self.map:distances(p.x, p.y, 30)
   local list = {}
@@ -1782,6 +1795,43 @@ function Game:endPlayerTurn()
 
   self:tickTimer()
   self:tickOmen()
+end
+
+-- Once a turn: the spore drifts poison whoever is standing in them, then move on (so when one rolls over
+-- you there's a turn to step out of it). Only monsters awake and in view breathe any: nothing dies of
+-- it out of sight, and the cavern's own Bloatcaps don't mind it.
+function Game:tickDrifts()
+  local p, map, dose = self.player, self.map, Drift.POISON
+  if Drift.at(self.drifts, map, p.x, p.y) and self:perk("noPoison") ~= true then
+    local had = Status.has(p, "poison")
+    self:inflict(p, "poison", dose.turns, dose.dmg, "Spore Drift", true)
+    if not had then self:message("You're breathing spores! Get out of the cloud.", "bad") end
+  end
+  for _, m in ipairs(self.monsters) do
+    if m.awake and not m.sunk and not m.boss and not m.def.bursts and m.hp > 0 and map:isVisible(m.x, m.y)
+        and Drift.at(self.drifts, map, m.x, m.y) then
+      self:inflict(m, "poison", dose.turns, dose.dmg, "Spore Drift", true)
+    end
+  end
+  for _, d in ipairs(self.drifts) do
+    Drift.advance(d, self.seed, self.depth, map, self.rooms)
+    if not self.drifts.seen and map:isVisible(d.x, d.y) then
+      self.drifts.seen = true
+      self:message("A cloud of spores drifts through the dark. Don't stand in it.", "info")
+      self:emit("drift_seen", { x = d.x, y = d.y })
+    end
+  end
+end
+
+-- Fire in the spores: the whole cloud goes up, and is gone. Returns the tiles it covered, or nil if there's
+-- no drift at x, y.
+function Game:igniteDrift(x, y)
+  local d, k = Drift.at(self.drifts, self.map, x, y)
+  if not d then return nil end
+  table.remove(self.drifts, k)
+  self:message("The spores catch. The whole cloud goes up!", "good")
+  self:emit("drift_burns", { x = d.x, y = d.y, zone = d.zone })
+  return d.zone
 end
 
 function Game:tickTimer()

@@ -1,7 +1,8 @@
 -- Hero backgrounds: who fell through the tavern floor. Chosen when a new descent starts.
 -- Pure Lua, no LOVE.
 --
--- name, sprite, tagline, good / bad (lines for the picker's cards), intro (Pell's first words)
+-- name, sprite, tagline, good / bad (lines for the picker's cards), intro (Pell's first words),
+-- lasting (what it goes on doing all run, for the pack's second page)
 -- A background may carry:
 --   stats    changes to the hero's base stats (attack, defence, accuracy, evasion, crit, maxHp)
 --   weapon   the starting weapon's item id
@@ -22,6 +23,7 @@ Backgrounds.defs = {
   sellsword = {
     name = "Sellsword", sprite = "sword",
     tagline = "Paid to be here. Not enough.",
+    lasting = "+5 Max HP",
     good = { "+5 Max HP", "Starts with a Short Sword" },
     bad = { "No throwing knives" },
     stats = { maxHp = 5 },
@@ -31,6 +33,7 @@ Backgrounds.defs = {
   duellist = {
     name = "Duellist", sprite = "dagger",
     tagline = "Fought for honour. Left the rapier upstairs.",
+    lasting = "Every 4th hit in a row on one foe is a sure crit",
     good = { "Every 4th hit in a row on the same foe is a sure crit", "Starts with two throwing knives" },
     bad = { "No crit chance to start. Luck is for amateurs.", "A miss or a new foe breaks it" },
     stats = { crit = -8 },
@@ -40,6 +43,7 @@ Backgrounds.defs = {
   lamplighter = {
     name = "Lamplighter", sprite = "lantern",
     tagline = "Lit the tavern's lamps. Brought one down.",
+    lasting = "Torch +75 turns, sees 2 tiles further, 5 less Max HP",
     good = { "Torch lasts 75 turns longer", "You see 2 tiles further", "Starts with an Oil Flask and a Healing Potion" },
     bad = { "5 less Max HP", "No throwing knives" },
     stats = { maxHp = -5 },

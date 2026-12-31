@@ -800,9 +800,33 @@ end
 
 ---------------------------------------------------------------------------
 
+-- Spore drifts (src/core/drift.lua): the clever bot steps out of one if nothing is beside it, and stops short
+-- of walking into one for a while (it'll move on; if it doesn't, a little poison is better than standing about).
+Bot.MIND_DRIFTS = true
+Bot.DRIFT_WAIT = 12
+
+function Bot.mindDrift(game, action)
+  local p, map, M = game.player, game.map, mem(game)
+  if not Bot.MIND_DRIFTS or game:perk("noPoison") == true or #adjacentMonsters(game) > 0 then return action end
+  local function inOne(x, y) return game.Drift.at(game.drifts, map, x, y) ~= nil end
+  if inOne(p.x, p.y) then
+    if action.type ~= "move" and action.type ~= "wait" then return action end
+    local step, len = Bot.bfs(game, function(x, y) return not inOne(x, y) end, false, game:occupancy())
+    return step and len <= 4 and stepTo(step) or action
+  end
+  if action.type == "move" and inOne(p.x + action.dx, p.y + action.dy) and (M.driftWait or 0) < Bot.DRIFT_WAIT then
+    M.driftWait = (M.driftWait or 0) + 1
+    return { type = "wait" }
+  end
+  if action.type == "move" then M.driftWait = 0 end
+  return action
+end
+
 function Bot.decide(game, kind)
   if (kind or Bot.DEFAULT) == "dumb" then return Bot.decideDumb(game) end
-  return Bot.decideClever(game)
+  local action = Bot.decideClever(game)
+  if game.drifts then action = Bot.mindDrift(game, action) end
+  return action
 end
 
 -- Shrine blessings, best first, for the clever bot (measured one by one, v0.44: see BACKLOG.md).

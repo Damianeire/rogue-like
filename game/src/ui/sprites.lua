@@ -1718,6 +1718,44 @@ D.st_stun = {
   "............k...",
 }
 
+-- a spore drift, tile by tile (drawn see-through), src/core/drift.lua
+D.drift_puff = {
+  "......llll......",
+  "...l.llllll.....",
+  "..lllllllllll...",
+  ".llllllyllllll..",
+  ".lllllllllllllll",
+  "llylllllllllllll",
+  "llllllllllllylll",
+  "llllllleelllllll",
+  "llllllllllllllll",
+  "lllllllllllllll.",
+  ".lllyllllllllll.",
+  ".llllllllleelll.",
+  "..llllllllllll..",
+  "...lllllllll....",
+  ".....lllll..l...",
+  "................",
+}
+D.drift_puff2 = {
+  "................",
+  "...l...lllll....",
+  ".....lllllllll..",
+  "...lllllllllll..",
+  "..lllllllylllll.",
+  ".llllllllllllll.",
+  "lllllllllllllll.",
+  "lllyllllllllllll",
+  "llllllllllllllll",
+  "llllleellllyllll",
+  ".lllllllllllllll",
+  ".lllllllllllll..",
+  "..lllyllllllll..",
+  "...llllllllll...",
+  ".....lllll......",
+  "..........l.....",
+}
+
 -- traps, once found (drawn over the floor): a plate of spikes, a glowing rune, a wooden hatch
 D.trap_spikes = {
   "................",

@@ -8,6 +8,7 @@
 #         hero is the pack's other page (--sel N: with N blessings and three times as many knacks)
 #         chosen is just after a shrine (--sel 1-3 the blessing taken, 0 walked past)
 #   --spores (any play mode): the nearest Bloatcap in view bursts, shown --at SECONDS in (0.25)
+#   --drift see|in|burn|aim (with --floor 11, 13 or 14): a spore drift with a troll in it
 #   --hook: a Gaffling three tiles off in a line; with --at SECONDS it hooks you and shows that moment
 #   --vault door|key|open|keeper|choice|warden|wakes: a vault on this floor or the next with one, seen from there
 #   --flood ripples|ambush|eel|shock: the Flooded Halls' monsters beside you (with --floor 16 or deeper)

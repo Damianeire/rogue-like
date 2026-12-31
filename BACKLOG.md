@@ -531,7 +531,11 @@ Do these first, in this order, before Phase 1.
 - [x] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
   (v0.43.0: `armoury.kind`, its own dice: asleep 50, dice 25 (`m.dicing`, a chest for the winner, the first blow
   can't miss), captain 25 (`m.captain`, `m.prize`). Clever, seeds 1-400, floor 10: 79.25%. `--armoury dice|captain`.)
-- [ ] A floor event for the Fungal Caverns (floors 11 to 15): spore drifts that move from room to room.
+- [x] A floor event for the Fungal Caverns (floors 11 to 15): spore drifts that move from room to room.
+  (v0.46.0: `src/core/drift.lua`, two clouds on floors 11, 13 and 14, a tile every three turns; poison to whoever is awake
+  and in view in one, and a flask lights the lot (`Drift.BLAZE`). 200 clever heroes set
+  down on floor 11, four layouts each, without / with drifts: 66.8 / 63.6% reach floor 12, 37.1 / 34.0% 13, 16.4 / 16.1% 14,
+  6.6 / 6.8% 15, give or take 1.7 each: a little harder at most. The bot keeps out of them (`Bot.mindDrift`) but hardly ever lights one. `--drift see|in|burn|aim` helper.)
 - [x] Look at a worn item beside the one on the floor in the examine panel (better or worse, at a glance).
   (v0.42.0: `Examine.compare`; and a green arrow in the pack on anything better than what's worn.)
 - [x] The same green arrow on gear lying in the dungeon. (v0.43.0: `isBetter`, worked out once a turn. Mother
@@ -560,4 +564,6 @@ Do these first, in this order, before Phase 1.
 - [ ] Teach the clever bot to fight the Landlord inside his taproom, tables and all, so they can be measured properly.
 - [ ] Furniture elsewhere: the odd crate or barrel in an ordinary room, to fight round. (`Taproom.place` keeps a room
   in one piece. Shooters and Gafflings make it matter; measure at floor 10.)
-- [ ] The Hero page could say what the hero's background does as well.
+- [x] The Hero page could say what the hero's background does as well. (v0.46.0: `lasting` in backgrounds.lua.)
+- [ ] The clever bot never throws a flask into a spore drift on purpose: teach it, and see what the flasks are worth there.
+- [ ] Something of their own for the Flooded Halls (16 on), as the caverns have their drifts: a tide that comes and goes?
