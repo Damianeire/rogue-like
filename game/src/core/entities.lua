@@ -279,6 +279,9 @@ Entities.final = {
 --   everything up to `near` tiles off, diagonals included, or everything beyond that out to `far`,
 --   whichever you're in. `back` = the winding up before it comes round the other way (in a phase with `again`).
 -- "dive" is a lurker's dive (see `lurks` above), once a phase.
+-- leap = the "leap" move (Game:bossLeap): crouches for `charge` of its own actions, then comes down on
+--   the tile the hero stood on, hurting everything within `radius` of it (diagonals included), and lies
+--   winded for `winded` actions. In a phase with `again` it goes straight up a second time first.
 Entities.floorBosses = {
   [18] = {
     id = "kelpie", name = "Kelpie", sprite = "boss_kelpie", floorCount = 0.5,
@@ -314,6 +317,24 @@ Entities.floorBosses = {
     habits = { "Swings wide: get in close to him", "Swings short: step back" },
     desc = "Takes the dead across. Doesn't say across what. Isn't strict about \"dead\".",
     intro = "The Ferryman. When he swings that pole wide, get in close. Yes, I heard myself.",
+  },
+  [24] = {
+    id = "toad_king", name = "Toad King", sprite = "boss_toad", floorCount = 0.5,
+    hp = 310, dmg = { 13, 17 }, acc = 3, eva = -1, armor = 2, speed = 100, xp = 180,
+    leap = { range = 6, radius = 1, charge = 2, winded = 2, dmg = { 24, 32 } },
+    minion = "bog_ooze", maxMinions = 2, summons = 2, minionHp = 0.5,
+    phases = {
+      { below = 1.01, moves = { "leap" }, cooldown = 4 },
+      { below = 0.6, moves = { "summon", "leap" }, cooldown = 4,
+        say = "The Toad King's throat swells. Something in the muck answers." },
+      { below = 0.3, moves = { "leap" }, cooldown = 3, again = true,
+        say = "The Toad King is hopping mad. Twice, now." },
+    },
+    text = { summon = "The Toad King croaks, and the muck gets up to see what he wants." },
+    cry = { summon = "RIBBIT!" },
+    habits = { "Leaps at your spot: get two tiles off", "Winded after landing: hit him then" },
+    desc = "Crowned himself. Nobody in the pond was tall enough to argue.",
+    intro = "The Toad King. Don't stand where he's looking. And whatever you've heard, don't kiss him.",
   },
 }
 
@@ -375,6 +396,7 @@ function Entities.boss(def, x, y, lap, depth)
     dmg = { def.dmg[1] + up, def.dmg[2] + up },
     waveDmg = def.waves and { def.waves.dmg[1] + up, def.waves.dmg[2] + up } or nil,
     poleDmg = def.pole and { def.pole.dmg[1] + up, def.pole.dmg[2] + up } or nil,
+    leapDmg = def.leap and { def.leap.dmg[1] + up, def.leap.dmg[2] + up } or nil,
     acc = def.acc + lap, eva = def.eva, armor = def.armor + math.floor(lap / 2),
     speed = def.speed,
     xp = def.xp * (1 + lap),

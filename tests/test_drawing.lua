@@ -359,6 +359,26 @@ function t.the_ferryman()
   end)
 end
 
+function t.the_toad_king()
+  withRender(function(R, frame)
+    local g = Game.new(5)
+    R.attach(g)
+    g:newFloor(24)
+    local b, p = g.boss, g.player
+    g.monsters = { b }
+    for k = 1, 3 do g.map:set(b.x + k, b.y, 2) end
+    p.x, p.y, p.hp, p.maxHp = b.x + 3, b.y, 900, 900
+    g:updateFOV()
+    b.awake, b.cooldown = true, 0
+    g:monsterAct(b)
+    assert(b.leap, "crouching")
+    frame(g)
+    R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+    for _ = 1, 3 do g:monsterAct(b) frame(g) end
+    for _ = 1, 8 do frame(g) end
+  end)
+end
+
 function t.the_daily_screen_and_every_twist()
   withRender(function(R)
     local Daily = require("src.core.daily")

@@ -2212,10 +2212,12 @@ function Game:zap(e, dmg, by)
   if e == p then
     self.stats.damageTaken = self.stats.damageTaken + dmg
     self.stats.cleanKills = 0
-    self:message(((by.def.waves or by.def.pole) and "The %s's %s slams into you for %d!" or "The %s's %s goes through you for %d!")
-      :format(by.name, blowName(by), dmg), "bad")
+    if by.def.leap then self:message(("The %s comes down on you for %d!"):format(by.name, dmg), "bad")
+    else self:message(((by.def.waves or by.def.pole) and "The %s's %s slams into you for %d!" or "The %s's %s goes through you for %d!")
+      :format(by.name, blowName(by), dmg), "bad") end
   elseif self.map:isVisible(e.x, e.y) then
-    self:message(("The %s hits the %s for %d."):format(blowName(by), e.name, dmg), "info")
+    if by.def.leap then self:message(("The %s lands on the %s for %d."):format(by.name, e.name, dmg), "info")
+    else self:message(("The %s hits the %s for %d."):format(blowName(by), e.name, dmg), "info") end
   end
   self:emit("damage", { x = e.x, y = e.y, amount = dmg, byPlayer = e ~= p, ranged = true, monster = e ~= p and e or nil })
   if e.hp > 0 then return false end
@@ -2354,7 +2356,9 @@ function Game:bossMove(m)
   if m.charge then
     m.charge = m.charge - 1
     if m.charge <= 0 then
-      if m.swing then self:landSwing(m) else self:breakWave(m) end
+      if m.swing then self:landSwing(m)
+      elseif m.leap then self:landLeap(m)
+      else self:breakWave(m) end
     end
     return true
   end
@@ -2388,7 +2392,8 @@ function Game:bossTry(m, move)
   elseif move == "shout" then return self:bossShout(m)
   elseif move == "dive" then return self:dive(m)
   elseif move == "wave" then return self:bossWave(m)
-  elseif move == "swing" then return self:bossSwing(m) end
+  elseif move == "swing" then return self:bossSwing(m)
+  elseif move == "leap" then return self:bossLeap(m) end
   return false
 end
 
@@ -2587,6 +2592,74 @@ function Game:landSwing(m)
     self:bossSwing(m, kind == "wide" and "close" or "wide", m.def.pole.back)
   else
     m.swungBack = nil
+  end
+end
+
+-- Crouches for a leap (def.leap) at the tile the hero is on now (m.leap), with m.zone the tiles it will
+-- come down on. Lands when m.charge, its own actions, has run down. `again`: the second hop of a pair.
+function Game:bossLeap(m, again)
+  local p, map, leap = self.player, self.map, m.def.leap
+  if not again then
+    if not map:isVisible(m.x, m.y) then return false end
+    if math.max(math.abs(p.x - m.x), math.abs(p.y - m.y)) > leap.range then return false end
+  end
+  local zone = {}
+  for y = p.y - leap.radius, p.y + leap.radius do
+    for x = p.x - leap.radius, p.x + leap.radius do
+      if map:isWalkable(x, y) then zone[map:idx(x, y)] = math.max(math.abs(x - p.x), math.abs(y - p.y)) end
+    end
+  end
+  m.charge, m.zone, m.leap = leap.charge, zone, { x = p.x, y = p.y }
+  if map:isVisible(m.x, m.y) then
+    self:message(again and ("The %s is up again before the splash settles. Move!"):format(m.name)
+      or ("The %s crouches, eyeing the spot you're standing on. Get well clear!"):format(m.name), "bad")
+  end
+  self:emit("crouches", { monster = m, x = m.x, y = m.y })
+  return true
+end
+
+-- Where a leaping boss comes to rest: the tile it aimed at, or the nearest free floor beside it.
+function Game:landingSpot(m, tx, ty)
+  local p, map = self.player, self.map
+  local function free(x, y)
+    local o = self:monsterAt(x, y)
+    return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and (not o or o == m) and not (x == p.x and y == p.y)
+  end
+  if free(tx, ty) then return tx, ty end
+  for _, d in ipairs(NEIGHBOURS8) do
+    if free(tx + d[1], ty + d[2]) then return tx + d[1], ty + d[2] end
+  end
+  return m.x, m.y
+end
+
+-- Down it comes: everything in the zone is hurt.
+function Game:landLeap(m)
+  local p, map, leap = self.player, self.map, m.def.leap
+  local zone, aim = m.zone or {}, m.leap
+  m.charge, m.zone, m.leap = nil, nil, nil
+  local fx, fy = m.x, m.y
+  m.x, m.y = self:landingSpot(m, aim.x, aim.y)
+  self:emit("slam", { monster = m, x = m.x, y = m.y, fx = fx, fy = fy, zone = zone })
+  local hit = {}
+  if zone[map:idx(p.x, p.y)] then hit[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and not o.sunk and zone[map:idx(o.x, o.y)] then hit[#hit + 1] = o end
+  end
+  if hit[1] ~= p and map:isVisible(m.x, m.y) then
+    self:message(("The %s lands with an almighty splat, right where you aren't."):format(m.name), "good")
+  end
+  for _, e in ipairs(hit) do
+    if e.hp > 0 then self:zap(e, self.rng:int(m.leapDmg[1], m.leapDmg[2]), m) end
+    if self.dead then return end
+  end
+  local _, phase = Entities.phaseOf(m)
+  if phase and phase.again and not m.hoppedAgain then
+    m.hoppedAgain = true
+    self:bossLeap(m, true)
+  else
+    m.hoppedAgain = nil
+    m.dazed = leap.winded
+    if map:isVisible(m.x, m.y) then self:message(("The %s lies there, winded. Now's your chance."):format(m.name), "good") end
   end
 end
 

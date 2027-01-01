@@ -408,6 +408,9 @@ function R.update(dt, game)
       elseif ev.name == "swing" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, swing = d.kind, life = 0.4 }
         shake(6, 0.2)
+      elseif ev.name == "slam" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, slam = true, life = 0.45 }
+        shake(10, 0.32)
       elseif ev.name == "wave" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, sx = d.sx, sy = d.sy, life = 0.6 }
         shake(7, 0.3)
@@ -549,6 +552,18 @@ function R.drawMissiles()
           end
         end
       end
+    elseif f.slam then
+      -- the Toad King landing: the water thrown out of every tile under him, and two rings running off it
+      love.graphics.setColor(col("O", 0.55 * a))
+      for i in pairs(f.zone) do
+        love.graphics.rectangle("fill", ((i - 1) % f.w) * TS + 1, math.floor((i - 1) / f.w) * TS + 1, TS - 2, TS - 2)
+      end
+      love.graphics.setLineWidth(5)
+      love.graphics.setColor(col("C", a))
+      love.graphics.ellipse("line", cx, cy + TS * 0.25, TS * (0.4 + k * 1.8), TS * (0.25 + k * 1.1))
+      love.graphics.setColor(col("w", 0.7 * a))
+      love.graphics.ellipse("line", cx, cy + TS * 0.25, TS * (0.2 + k * 1.3), TS * (0.1 + k * 0.8))
+      love.graphics.setLineWidth(1)
     elseif f.swing then
       -- the Ferryman's pole going round once: the tiles it swept, and the pole with its tail of spray
       love.graphics.setColor(col("O", 0.45 * a))
@@ -906,7 +921,7 @@ function R.drawWorld(game)
     end
   end
 
-  -- a crackling eel, a rearing Kelpie or the Ferryman's pole: every tile its shock will reach, brighter as the moment gets near
+  -- a crackling eel, a rearing Kelpie, the Ferryman's pole or a leaping Toad King: every tile its shock will reach, brighter as the moment gets near
   for _, m in ipairs(game.monsters) do
     if m.charge and m.zone and map:isVisible(m.x, m.y) then
       local soon = m.charge <= 1
@@ -918,6 +933,15 @@ function R.drawWorld(game)
           love.graphics.rectangle("fill", (zx - 1) * TS + 2, (zy - 1) * TS + 2, TS - 4, TS - 4, 4, 4)
         end
       end
+    end
+  end
+
+  -- the Toad King's shadow, growing on the spot he's about to come down on
+  for _, m in ipairs(game.monsters) do
+    if m.leap and map.visible[map:idx(m.leap.x, m.leap.y)] then
+      local grow = m.charge <= 1 and 1.15 or 0.75
+      love.graphics.setColor(col("k", 0.6))
+      love.graphics.ellipse("fill", (m.leap.x - 0.5) * TS, (m.leap.y - 0.5) * TS + 6, TS * 0.65 * grow, TS * 0.4 * grow)
     end
   end
 
@@ -935,6 +959,14 @@ function R.drawWorld(game)
       sprite(m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
       drawFlash(m, m.sprite, bx + TS / 2 - 8 * s, by + TS - 16 * s, s)
       if m.charge then R.drawCharge(m, bx + TS * 0.25, by - TS * 0.4) end
+      if m.dazed then
+        -- winded or picking out splinters: stars going round its head
+        love.graphics.setColor(1, 1, 1)
+        for k = 0, 1 do
+          local ang = R.time * 3 + k * math.pi
+          sprite("st_stun", bx + TS / 2 - 16 + math.cos(ang) * 22, by - TS * 0.55 + math.sin(ang) * 7, 2)
+        end
+      end
     end
   end
   for _, m in ipairs(game.monsters) do

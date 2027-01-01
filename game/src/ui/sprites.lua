@@ -2287,6 +2287,24 @@ D.ripples2 = {
 
 -- Each region below the cellars (src/core/themes.lua) gets its own doors, stairs and grate:
 -- the same drawings with the cellars' stone and floor colours swapped for the region's.
+D.boss_toad = {
+  "....y..yy..y....",
+  "....yy.yy.yy....",
+  ".kkkyyyyyyyykkk.",
+  "kyyykrryyrrkyyyk",
+  "kykyykkkkkkyykyk",
+  "kyyykeeeeeekyyyk",
+  "kkkkeeeeeeeekkkk",
+  "keeeeeeeeeeeeeek",
+  "kEkkkkkkkkkkkkEk",
+  "kekrrrrrrrrrrkek",
+  "keekkkkkkkkkkeek",
+  "kEeEllyllyllEeEk",
+  "EkEllllllllllEkE",
+  "keekEllllllEkeek",
+  "leeekkkkkkkkeeel",
+  "lkllk......kllkl",
+}
 D.boss_ferryman = {
   ".....kkkk....k..",
   "....kHHhhkk.kNk.",

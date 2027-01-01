@@ -165,10 +165,10 @@ end
 
 function t.old_bosses_come_back_bigger_with_trolls()
   local g = Game.new(3)
-  g:newFloor(24)
+  g:newFloor(27)
   local b = g.boss
-  eq(b.def.id, "ogre_brute")
-  assert(b.maxHp >= 220 and b.dmg[1] >= 11, "stands up beside a troll")
+  eq(b.def.id, "banshee")
+  assert(b.maxHp >= 220 and b.dmg[1] >= 10, "stands up beside a troll")
   local guards = 0
   for _, m in ipairs(g.monsters) do
     if m.def.id == "cave_troll" and math.max(math.abs(m.x - b.x), math.abs(m.y - b.y)) == 1 then guards = guards + 1 end

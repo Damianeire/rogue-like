@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.48.0 (2027-01-01)
+- Somebody new on floor 24: the Toad King, in place of the Ogre Brute and his trolls. He leaps at the spot you're
+  standing on, so get two tiles away. Then he lies winded for a moment, and that's your chance.
+- Hurt, he calls up the muck, and near the end he hops twice running.
+- One new feat, 41 in all.
+- Try it: title screen, Skip ahead to Floor 24. He's by the stairs.
+Sim: nothing above floor 24 changed. Alone with him at full health the careful bot wins 65% (the old floor 24 boss
+and guards: 74% in the same test). It dodges perfectly, so expect him to be harder for a person.
+
 ## v0.47.0 (2027-01-01)
 - Five monsters redrawn. The imp has proper wings and a forked tail, the will-o'-wisp is a cold blue flame, the cave
   troll is a grey hulk with mossy shoulders, the Sump Hag looks like a hag, and the Thunder Eel actually crackles.

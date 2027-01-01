@@ -543,7 +543,11 @@ Do these first, in this order, before Phase 1.
   (v0.42.0: `Examine.compare`; and a green arrow in the pack on anything better than what's worn.)
 - [x] The same green arrow on gear lying in the dungeon. (v0.43.0: `isBetter`, worked out once a turn. Mother
   Gannet's cards already say "Better than your ...".)
-- [ ] A floor boss for 24, 27 or 30 of its own, so those who get that far meet somebody new.
+- [x] A floor boss for 24, 27 or 30 of its own, so those who get that far meet somebody new.
+  (v0.48.0: the Toad King on 24, `Game:bossLeap` / `landLeap`, then `m.dazed`. 160 heroes brought to floor 23
+  warded, three layouts of 24 each, alone with the boss at full health: he's beaten in 65% (ogre and trolls 74%).
+  A longer daze makes him harder for the bot, which would sooner dodge a leap than trade blows. `--toad` helper.)
+- [ ] Floor 27 (a Banshee come round again) could have somebody of its own too.
 - [x] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
   (v0.44.0: `Tunes.defs.gannet`, heard within `Music.EARSHOT` steps once you've seen her; `shrine` and `blessed`
   sounds. As with the other tunes, only the tests have listened to it.)

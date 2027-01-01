@@ -229,6 +229,7 @@ local function parseArgs(args)
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
     elseif a == "--kelpie" then opts.kelpie = args[i + 1]; i = i + 1
     elseif a == "--ferry" then opts.ferry = args[i + 1]; i = i + 1
+    elseif a == "--toad" then opts.toad = args[i + 1]; i = i + 1
     elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
     elseif a == "--vault" then opts.vault = args[i + 1]; i = i + 1
@@ -544,8 +545,8 @@ function love.load(args)
     end
     if opts.ferry then
       -- screenshot helper: floor 21. "see": the Ferryman across the room; "wide" / "close": winding up;
-      -- "swing": round it comes (--at seconds in); "aboard": his passengers; "guards": floor 24's boss instead
-      g:newFloor(opts.ferry == "guards" and 24 or 21)
+      -- "swing": round it comes (--at seconds in); "aboard": his passengers; "guards": floor 27's boss instead
+      g:newFloor(opts.ferry == "guards" and 27 or 21)
       local b, p = g.boss, g.player
       p.level, p.base.maxHp = 16, 90
       g:refreshStats()
@@ -566,6 +567,29 @@ function love.load(args)
       for _ = 1, ({ wide = 1, close = 1, swing = 3, aboard = 1 })[opts.ferry] or 0 do g:monsterAct(b) end
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      if opts.mode == "examine" then startExamine(g) end
+    end
+    if opts.toad then
+      -- screenshot helper: floor 24. "see": the Toad King across the room; "crouch": about to leap;
+      -- "slam": coming down (--at seconds in); "winded": landed, with you beside him
+      g:newFloor(24)
+      local b, p = g.boss, g.player
+      p.level, p.base.maxHp = 18, 100
+      g:refreshStats()
+      p.hp = p.maxHp
+      for i = #g.monsters, 1, -1 do if g.monsters[i] ~= b then table.remove(g.monsters, i) end end
+      local best, d = 99, g.map:distances(b.x, b.y, 5)
+      for i = 1, g.map.w * g.map.h do
+        local x, y = g.map:xy(i)
+        if d[i] and d[i] > 0 and math.abs(d[i] - 3) < best then best, p.x, p.y = math.abs(d[i] - 3), x, y end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      b.awake, b.cooldown = true, 0
+      for _ = 1, ({ crouch = 1, slam = 3, winded = 3 })[opts.toad] or 0 do g:monsterAct(b) end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or (opts.toad == "winded" and 1 or 0.15)) / dt + 0.5) do Render.update(dt, g) end
       if opts.mode == "examine" then startExamine(g) end
     end
     if opts.armoury then

@@ -122,6 +122,8 @@ local function onEvent(game, name, d)
   elseif name == "wave" then Sfx.play("wave")
   elseif name == "winds_up" then Sfx.play("creak")
   elseif name == "swing" then Sfx.play("swing")
+  elseif name == "crouches" then Sfx.play("croak")
+  elseif name == "slam" then Sfx.play("slam")
   elseif name == "shock" then Sfx.play("zap")
   elseif name == "trap" then
     if d.id == "spikes" then Sfx.play("clank") elseif d.id == "alarm" then Sfx.play("bell") end

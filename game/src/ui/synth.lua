@@ -295,6 +295,15 @@ Synth.sounds = {
     { wave = "noise", f = 3400, to = 500, dur = 0.20, vol = 0.32, at = 0.14, decay = 2 },
     { wave = "square", f = 140, to = 70, dur = 0.10, vol = 0.26, duty = 0.4, at = 0.16, decay = 3 },
   },
+  -- the Toad King: a wet two-part croak as he crouches, and the belly-flop when he lands
+  croak = {
+    { wave = "saw", f = 120, to = 85, dur = 0.10, vol = 0.30, decay = 1 },
+    { wave = "square", f = 95, to = 150, dur = 0.18, vol = 0.22, duty = 0.2, at = 0.12, decay = 2 },
+  },
+  slam = {
+    { wave = "square", f = 110, to = 40, dur = 0.22, vol = 0.40, duty = 0.5, decay = 2 },
+    { wave = "noise", f = 1500, to = 200, dur = 0.34, vol = 0.40, at = 0.02, decay = 3 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },

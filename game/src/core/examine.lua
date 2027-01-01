@@ -167,7 +167,7 @@ function Examine.traits(m)
     for _, h in ipairs(d.habits or {}) do
       if not m.sunk and not m.charge then out[#out + 1] = h end
     end
-    out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole) and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
+    out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole or d.leap) and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
     if d.final then out[#out + 1] = "Charges: keep a table between you" end
     out[#out + 1] = "Bars the stairs while it lives"
   end
@@ -180,7 +180,10 @@ function Examine.traits(m)
     return out
   end
   if d.lurks and not m.dived and not m.boss then out[#out + 1] = "Badly hurt, it dives and comes back" end
-  if m.swing then
+  if m.dazed then out[#out + 1] = "Dazed: free hits while it lasts" end
+  if m.leap then
+    out[#out + 1] = ("LEAPING in %d: get two tiles away"):format(m.charge)
+  elseif m.swing then
     out[#out + 1] = (m.swing == "wide" and "SWINGING WIDE in %d: get in close" or "SWINGING SHORT in %d: step back"):format(m.charge)
   elseif m.charge then
     out[#out + 1] = ("CHARGING: %d turn%s left. Get clear"):format(m.charge, m.charge == 1 and "" or "s")
