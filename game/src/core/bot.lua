@@ -510,6 +510,23 @@ end
 -- Share of Max HP the clever bot keeps back when it feeds the Thirsty Stone (above 1: never does).
 Bot.ALTAR_KEEP = 0.4
 
+-- A woken Vault Warden is half as fast as we are: when fighting it would cost more than this share of
+-- the HP we have, the clever bot takes its prize and walks away instead of standing there. Nil: always fight.
+Bot.SHUN_WARDEN = 0.5
+
+-- The warden the bot is walking away from this turn, if any: awake, slow, dear, and the only thing beside us.
+function Bot.shunnedWarden(game, adj, hp)
+  if not Bot.SHUN_WARDEN then return nil end
+  for _, m in ipairs(game.monsters) do
+    if m.def.warden and not m.statue and m.speed < 100 and game.map:isVisible(m.x, m.y)
+        and (#adj == 0 or (#adj == 1 and adj[1] == m))
+        and fightCost(game, { m }) >= hp * Bot.SHUN_WARDEN then
+      return m
+    end
+  end
+  return nil
+end
+
 function Bot.decideClever(game)
   local p, map = game.player, game.map
   local inv = p.inventory
@@ -532,6 +549,14 @@ function Bot.decideClever(game)
     if m.loot then runaway = m else visible[#visible + 1] = m end
   end
   local adj = adjacentMonsters(game)
+  -- (left out of both lists, so the bot goes on about its business with its back to it)
+  local shunned = Bot.shunnedWarden(game, adj, hp)
+  if shunned then
+    for i = #visible, 1, -1 do
+      if visible[i] == shunned then table.remove(visible, i) end
+    end
+    if adj[1] == shunned then adj = {} end
+  end
 
   -- the way out, and whether it's time to take it
   local stairsStep, stairsLen
@@ -697,7 +722,7 @@ function Bot.decideClever(game)
 
   -- rest while it's quiet and the clock allows; resting on the stairs is safest
   local restTarget = onStairs and 0.9 or 0.7
-  if #visible == 0 and p.hp < p.maxHp * restTarget and budget > (p.maxHp * restTarget - p.hp) * 6 then
+  if #visible == 0 and not shunned and p.hp < p.maxHp * restTarget and budget > (p.maxHp * restTarget - p.hp) * 6 then
     return { type = "wait" }
   end
   if hp < p.maxHp * 0.5 and tonic and deficit >= 12 then return { type = "use", index = tonic } end

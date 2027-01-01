@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.47.0 (2027-01-01)
+- Five monsters redrawn. The imp has proper wings and a forked tail, the will-o'-wisp is a cold blue flame, the cave
+  troll is a grey hulk with mossy shoulders, the Sump Hag looks like a hag, and the Thunder Eel actually crackles.
+- Happy new year.
+- Try it: title screen, Skip ahead to Floor 11 for trolls and wisps. The hag and eel live from floor 16.
+Sim: clever bot reaches floor 10 in 80% over seeds 1 to 800 (it now walks away from a dear fight with a vault's
+suit of armour: no real difference). Dumb bot 0/100. No change to the game's difficulty.
+
 ## v0.46.0 (2026-12-31)
 - The Fungal Caverns have weather. On floors 11, 13 and 14 clouds of spores drift from room to room, slower than you
   walk. Stand in one and you're poisoned, but so is anything chasing you.

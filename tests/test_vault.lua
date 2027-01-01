@@ -367,6 +367,27 @@ function t.the_armour_also_minds_being_hit()
   assert(g.achievements.unlocked.not_on_display)
 end
 
+function t.the_careful_bot_walks_away_from_a_dear_fight_with_the_armour()
+  local g, _, w = opened("warden", 150)
+  w.statue, w.awake, w.sprite = nil, true, w.def.sprite
+  local p = g.player
+  for _, d in ipairs(Map.DIRS) do
+    if g.map:isWalkable(w.x + d[1], w.y + d[2]) then p.x, p.y = w.x + d[1], w.y + d[2] end
+  end
+  g:updateFOV()
+  p.maxHp, p.hp = 20, 20
+  p.inventory = {}
+  w.hp, w.maxHp = 200, 200
+  assert(Bot.shunnedWarden(g, { w }, p.hp) == w)
+  local a = Bot.decide(g, "clever")
+  assert(not (a.type == "move" and p.x + a.dx == w.x and p.y + a.dy == w.y), "no swinging at it")
+  -- a nearly finished one is worth finishing, and one with company beside us is no longer the choice
+  w.hp = 1
+  assert(Bot.shunnedWarden(g, { w }, p.hp) == nil)
+  w.hp = 200
+  assert(Bot.shunnedWarden(g, { w, { def = {} } }, p.hp) == nil)
+end
+
 function t.the_armour_is_slow_and_grows_with_the_floor()
   local a, b = Vault.warden(2, 1, 1), Vault.warden(12, 1, 1)
   assert(a.speed == 50 and b.maxHp > a.maxHp * 2 and b.dmg[1] > a.dmg[1])

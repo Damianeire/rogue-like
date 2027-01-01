@@ -454,7 +454,8 @@ Do these first, in this order, before Phase 1.
   helmets and the tower shield, the hero and the Landlord, v0.42.0; potions, rings, chests,
   scrolls, buckler, lantern and Mother Gannet, v0.43.0; amulets, wolf tooth, kite shield, shrine and wooden door, and an emblem
   for each god, v0.44.0; stairs and their bars, the three traps, throwing knife, oil flask and the Thirsty Stone, v0.45.0.
-  Next: the Flooded Halls' monsters, the merchant's stall, the imp, the wisp and the troll again.)
+  the Sump Hag, Thunder Eel, imp, wisp and troll, v0.47.0.
+  Next: the merchant's stall, the golem, ooze and jelly, the Sump Hag's ripples.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -527,7 +528,9 @@ Do these first, in this order, before Phase 1.
   none touches the torch or healing. `sim.lua --daily --twist id`, clever, 100 days, share reaching floor 10:
   no twist 77%, rent 89, stars 86, tempers 85 (at 2 and 2 only 45), gods 83, market 80, flagstones 79,
   insomnia 79, bruisers 76, muster 74.)
-- [ ] The clever bot always fights a Vault Warden: teach it to grab and go when the fight looks dear.
+- [x] The clever bot always fights a Vault Warden: teach it to grab and go when the fight looks dear.
+  (v0.47.0: `Bot.shunnedWarden`, when the fight would cost half its HP or more. Clever, seeds 1-800, floor 10:
+  80.5% against 79.9% without, so nothing was re-tuned.)
 - [x] Armoury variety, as with vaults: now and then the guards are awake and playing dice, or one is a captain.
   (v0.43.0: `armoury.kind`, its own dice: asleep 50, dice 25 (`m.dicing`, a chest for the winner, the first blow
   can't miss), captain 25 (`m.captain`, `m.prize`). Clever, seeds 1-400, floor 10: 79.25%. `--armoury dice|captain`.)
