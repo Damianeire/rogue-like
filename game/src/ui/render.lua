@@ -11,6 +11,7 @@ local Achievements = require("src.core.achievements")
 local Examine = require("src.core.examine")
 local Blessings = require("src.core.blessings")
 local Taproom = require("src.core.taproom")
+local Menhirs = require("src.core.menhirs")
 local Drift = require("src.core.drift")
 local Omens = require("src.core.omens")
 local Game = require("src.core.game")
@@ -408,6 +409,14 @@ function R.update(dt, game)
       elseif ev.name == "swing" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, swing = d.kind, life = 0.4 }
         shake(6, 0.2)
+      elseif ev.name == "breath" then
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 1.3, text = "HIDE!", c = "R", t = 0, life = 1.3 }
+      elseif ev.name == "keen" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, keen = true, life = 0.7 }
+        shake(7, 0.5)
+      elseif ev.name == "menhir_falls" then
+        R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, splash = true, life = 0.5 }
+        R.floaters[#R.floaters + 1] = { x = d.x, y = d.y - 0.6, text = "CRACK!", c = "G", t = 0, life = 1.3 }
       elseif ev.name == "slam" then
         R.flames[#R.flames + 1] = { x = d.x, y = d.y, t = 0, zone = d.zone, w = game.map.w, slam = true, life = 0.45 }
         shake(10, 0.32)
@@ -550,6 +559,16 @@ function R.drawMissiles()
               else love.graphics.rectangle("fill", zx + n * TS / 4, zy + (f.sy > 0 and TS - 14 + off or 2 + off), TS / 4 - 2, 9) end
             end
           end
+        end
+      end
+    elseif f.keen then
+      -- the Washerwoman keening: a pale ring running out over every tile she can see, and no others
+      local front = k * 10
+      for i, off in pairs(f.zone) do
+        local behind = front - off
+        if behind >= 0 and behind < 4 then
+          love.graphics.setColor(col(behind < 1.2 and "w" or "C", math.max(0, 0.7 - behind * 0.17) * math.min(1, 3 * (1 - k))))
+          love.graphics.rectangle("fill", ((i - 1) % f.w) * TS, math.floor((i - 1) / f.w) * TS, TS, TS)
         end
       end
     elseif f.slam then
@@ -861,6 +880,17 @@ function R.drawWorld(game)
     end
   end
 
+  -- the standing stones round the Washerwoman's ford: each on a bit of floor (the map has them as wall)
+  for _, s in ipairs(game.menhirs or NONE) do
+    if map:isSeen(s.x, s.y) then
+      if map:isVisible(s.x, s.y) then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+      local px, py = (s.x - 1) * TS, (s.y - 1) * TS
+      sprite(floorVariant(s.x, s.y, tiles), px, py)
+      if s.broken then sprite("menhir_rubble", px, py)
+      else sprite(Menhirs.SPRITE, px - 3, py - 9, R.SCALE * 1.125) end
+    end
+  end
+
   -- items (only where currently visible)
   love.graphics.setColor(1, 1, 1)
   for _, it in ipairs(game.items) do
@@ -884,6 +914,9 @@ function R.drawWorld(game)
   local mc = game.merchant
   if mc and map:isSeen(mc.x, mc.y) then
     local vis = map:isVisible(mc.x, mc.y)
+    -- her rug, spread a little over the tiles either side (flat: you can walk on it)
+    if vis then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.36, 0.38, 0.52) end
+    sprite("gannet_rug", (mc.x - 0.5) * TS - 40, mc.y * TS - 70, 5)
     if vis then
       love.graphics.setColor(col("m", 0.22 + 0.08 * math.sin(R.time * 2)))
       love.graphics.ellipse("fill", (mc.x - 0.5) * TS, mc.y * TS - 6, TS * 0.5, TS * 0.18)
@@ -921,9 +954,9 @@ function R.drawWorld(game)
     end
   end
 
-  -- a crackling eel, a rearing Kelpie, the Ferryman's pole or a leaping Toad King: every tile its shock will reach, brighter as the moment gets near
+  -- a crackling eel, a rearing Kelpie, the Ferryman's pole, a leaping Toad King or the Washerwoman drawing breath: every tile its shock will reach, brighter as the moment gets near
   for _, m in ipairs(game.monsters) do
-    if m.charge and m.zone and map:isVisible(m.x, m.y) then
+    if m.charge and m.zone and (m.def.keen or map:isVisible(m.x, m.y)) then
       local soon = m.charge <= 1
       local a = (soon and 0.42 or 0.26) + 0.12 * math.sin(R.time * (soon and 16 or 8))
       for i in pairs(m.zone) do
@@ -1306,11 +1339,14 @@ end
 -- Big HP bar across the top of the play view while the floor boss is in view.
 function R.drawBossBar(game)
   local b = game.boss
-  if not b or b.hp <= 0 or not game.map:isVisible(b.x, b.y) then return end
+  if not b or b.hp <= 0 then return end
+  -- (hidden from the Washerwoman you can still hear her breathing in, so the count stays up)
+  local vis, keening = game.map:isVisible(b.x, b.y), b.charge and b.def.keen
+  if not vis and not keening then return end
   local w, h = 560, 58
   local x, y = (R.W - w) / 2, R.TOP + 8
   -- keep the bar on the opposite side of the screen from the boss so it never hides it
-  local bossY = (b.y - 0.5) * R.TS + R.TOP - math.floor(R.cam.y)
+  local bossY = ((vis and b.y or game.player.y) - 0.5) * R.TS + R.TOP - math.floor(R.cam.y)
   if bossY < R.TOP + R.VIEW_H / 2 then y = R.H - R.BOTTOM - h - 8 end
   love.graphics.setColor(col("k", 0.85))
   love.graphics.rectangle("fill", x, y, w, h, 6, 6)
@@ -1318,7 +1354,7 @@ function R.drawBossBar(game)
   love.graphics.setColor(col("r"))
   love.graphics.rectangle("line", x, y, w, h, 6, 6)
   love.graphics.setLineWidth(1)
-  shadowText(b.name:upper(), R.font.body, x, y + 4, w, "center", "y")
+  shadowText(keening and ("%s: KEENS IN %d"):format(b.name:upper(), b.charge) or b.name:upper(), R.font.body, x, y + 4, w, "center", keening and "R" or "y")
   bar(x + 16, y + 32, w - 32, 18, b.hp / b.maxHp, "r", "K")
   -- notches where he changes tactics
   local phases = b.def.phases
@@ -2482,6 +2518,7 @@ end
 ---------------------------------------------------------------------------
 
 local ARMOURY_DOOR = { name = "Armoury Door", sprite = "door_arms" }
+local MENHIR = { name = Menhirs.NAME, sprite = Menhirs.SPRITE, desc = Menhirs.DESC }
 local RIPPLES = { name = "Ripples", sprite = "ripples" }
 local STONE = { name = "Thirsty Stone", sprite = "altar" }
 local DRIFT = { name = "Spore Drift", sprite = "drift_puff" }
@@ -2525,6 +2562,7 @@ function R.drawExamine(game, target, labels, count)
   local rows = {}
   if target.kind == "trap" then e = Traps.defs[e.id] end
   if target.kind == "furniture" then e = Taproom.defs[e.id] end
+  if target.kind == "menhir" then e = MENHIR end
   local ripples = target.kind == "monster" and e.sunk
   local function add(text, c, font, gap) rows[#rows + 1] = { text, c, font or R.font.body, gap or 0 } end
   local lvl, cmp
@@ -2545,7 +2583,7 @@ function R.drawExamine(game, target, labels, count)
     add(stats, "w")
     for i, t in ipairs(Examine.traits(e)) do add("- " .. t, "G", R.font.small, i == 1 and 6 or 0) end
     add(e.def.desc or "", "C", nil, 10)
-  elseif target.kind == "trap" or target.kind == "furniture" then
+  elseif target.kind == "trap" or target.kind == "furniture" or target.kind == "menhir" then
     add(e.desc, "w")
   elseif target.kind == "drift" then
     e = DRIFT
@@ -2618,7 +2656,7 @@ function R.drawExamine(game, target, labels, count)
   else
     local tag = (ripples and "Trouble") or (target.kind == "merchant" and "Pedlar") or (target.kind == "vault" and "Vault")
       or (target.kind == "armoury" and "Dangerous") or (target.kind == "trap" and "Trap")
-      or (target.kind == "altar" and "A gamble") or (target.kind == "furniture" and "Furniture") or (target.kind == "drift" and "Trouble") or "Item"
+      or (target.kind == "altar" and "A gamble") or (target.kind == "furniture" and "Furniture") or (target.kind == "menhir" and "Cover") or (target.kind == "drift" and "Trouble") or "Item"
     love.graphics.setColor(col((target.kind == "merchant" and "m") or ((target.kind == "trap" or ripples) and "R")
       or (target.kind == "vault" and "C") or ((target.kind == "armoury" or target.kind == "altar") and "R") or "G"))
     love.graphics.printf(tag, x + 96, y + 56, w - 112, "left")

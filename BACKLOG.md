@@ -454,8 +454,8 @@ Do these first, in this order, before Phase 1.
   helmets and the tower shield, the hero and the Landlord, v0.42.0; potions, rings, chests,
   scrolls, buckler, lantern and Mother Gannet, v0.43.0; amulets, wolf tooth, kite shield, shrine and wooden door, and an emblem
   for each god, v0.44.0; stairs and their bars, the three traps, throwing knife, oil flask and the Thirsty Stone, v0.45.0.
-  the Sump Hag, Thunder Eel, imp, wisp and troll, v0.47.0.
-  Next: the merchant's stall, the golem, ooze and jelly, the Sump Hag's ripples.)
+  the Sump Hag, Thunder Eel, imp, wisp and troll, v0.47.0; golem, ooze, jelly, ripples and Mother Gannet's rug, v0.49.0.
+  `--parade id,id` stands monsters round you for a look. Next: Banshee, Warlord and Ogre beside the newer bosses, the floors' odd tiles.)
 - [x] Write five new feats. (v0.38.0: Encore, Shortcut, Mine Actually, Recount, Well Dressed. The gallery now
   scrolls (`R.featScroll`), so there's room for as many as we like. None of the new ones pays a chest.)
 - [x] Profile on a large map and fix any frame time spikes. (v0.40.0, on a desktop, so ratios only: a play frame is
@@ -547,7 +547,15 @@ Do these first, in this order, before Phase 1.
   (v0.48.0: the Toad King on 24, `Game:bossLeap` / `landLeap`, then `m.dazed`. 160 heroes brought to floor 23
   warded, three layouts of 24 each, alone with the boss at full health: he's beaten in 65% (ogre and trolls 74%).
   A longer daze makes him harder for the bot, which would sooner dodge a leap than trade blows. `--toad` helper.)
-- [ ] Floor 27 (a Banshee come round again) could have somebody of its own too.
+- [x] Floor 27 (a Banshee come round again) could have somebody of its own too.
+  (v0.49.0: the Washerwoman, `Game:bossKeen` / `letKeen`, with standing stones for cover in `src/core/menhirs.lua`.
+  134 heroes brought to floor 27 warded, three layouts each, alone with her at full health: beaten in 61% (57.5% at
+  300 HP, 66% at 260). One keening in five starts with no cover in reach, mostly when the bot is fighting in a
+  corridor. Skip ahead now goes to 27. `--washer` helper.)
+- [ ] Floor 30 is a Goblin Warlord with 195 HP and two trolls: weaker than the bosses above him. Somebody of its own,
+  or more `deepHp` with each lap.
+- [ ] The clever bot fights the Washerwoman in corridors, where there's nowhere to hide. Teach it to hold its ground by a stone.
+- [ ] Standing stones or pillars in the odd big hall higher up (`Menhirs.place`): cover from archers. Measure at floor 10.
 - [x] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
   (v0.44.0: `Tunes.defs.gannet`, heard within `Music.EARSHOT` steps once you've seen her; `shrine` and `blessed`
   sounds. As with the other tunes, only the tests have listened to it.)

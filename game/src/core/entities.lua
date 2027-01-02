@@ -282,6 +282,10 @@ Entities.final = {
 -- leap = the "leap" move (Game:bossLeap): crouches for `charge` of its own actions, then comes down on
 --   the tile the hero stood on, hurting everything within `radius` of it (diagonals included), and lies
 --   winded for `winded` actions. In a phase with `again` it goes straight up a second time first.
+-- keen = the "keen" move (Game:bossKeen): draws breath for `charge` of its own actions, then screams: everything
+--   it can see within `range` is hurt, and it's hoarse for `winded` actions. Anything that blocks sight
+--   is cover. In a phase with `cracks` the standing stone (src/core/menhirs.lua) you hid behind falls down.
+-- menhirs = its floor has standing stones.
 Entities.floorBosses = {
   [18] = {
     id = "kelpie", name = "Kelpie", sprite = "boss_kelpie", floorCount = 0.5,
@@ -336,6 +340,24 @@ Entities.floorBosses = {
     desc = "Crowned himself. Nobody in the pond was tall enough to argue.",
     intro = "The Toad King. Don't stand where he's looking. And whatever you've heard, don't kiss him.",
   },
+  [27] = {
+    id = "washerwoman", name = "Washerwoman", sprite = "boss_washer", floorCount = 0.5,
+    hp = 280, dmg = { 12, 16 }, acc = 4, eva = 1, armor = 1, speed = 100, xp = 200,
+    keen = { range = 8, charge = 4, winded = 1, dmg = { 30, 38 } }, menhirs = true,
+    minion = "will_o_wisp", maxMinions = 2, summons = 2, minionHp = 0.5,
+    phases = {
+      { below = 1.01, moves = { "keen" }, cooldown = 5 },
+      { below = 0.6, moves = { "summon", "keen" }, cooldown = 5,
+        say = "The Washerwoman holds the shirt up to the light. \"That'll never come out.\"" },
+      { below = 0.3, moves = { "keen" }, cooldown = 4, cracks = true,
+        say = "The Washerwoman wrings the shirt dry. The stones begin to hum." },
+    },
+    text = { summon = "Two cold lights come up off the water, for the Washerwoman to see by." },
+    cry = { summon = "MORE LIGHT!" },
+    habits = { "Keens at all she can see: hide", "A wall or standing stone is cover" },
+    desc = "Washes the shirts of those about to die. She's never short of work. That one looks familiar.",
+    intro = "The Washerwoman. That's your shirt she's scrubbing. When she breathes in, get behind a stone.",
+  },
 }
 
 Entities.bossById = {}
@@ -355,7 +377,7 @@ function Entities.phaseOf(m)
 end
 
 Entities.BOSS_TUNING = {
-  -- the ordinary three when they come round again below the Landlord (floors 24, 27, 30...): bulk enough
+  -- the ordinary three when they come round again below the Landlord (floors 30, 33...): bulk enough
   -- to stand beside a troll down there, and trolls to stand beside
   deepHp = 100, deepDmg = 3, guards = 2, guard = "cave_troll",
   hpPerLap = 0.6,       -- extra HP (fraction of base) each time the cycle comes round again
@@ -397,6 +419,7 @@ function Entities.boss(def, x, y, lap, depth)
     waveDmg = def.waves and { def.waves.dmg[1] + up, def.waves.dmg[2] + up } or nil,
     poleDmg = def.pole and { def.pole.dmg[1] + up, def.pole.dmg[2] + up } or nil,
     leapDmg = def.leap and { def.leap.dmg[1] + up, def.leap.dmg[2] + up } or nil,
+    keenDmg = def.keen and { def.keen.dmg[1] + up, def.keen.dmg[2] + up } or nil,
     acc = def.acc + lap, eva = def.eva, armor = def.armor + math.floor(lap / 2),
     speed = def.speed,
     xp = def.xp * (1 + lap),

@@ -18,6 +18,7 @@ local Vault = require("src.core.vault")
 local Armoury = require("src.core.armoury")
 local Altar = require("src.core.altar")
 local Taproom = require("src.core.taproom")
+local Menhirs = require("src.core.menhirs")
 local Drift = require("src.core.drift")
 local Perks = require("src.core.perks")
 local Backgrounds = require("src.core.backgrounds")
@@ -611,6 +612,17 @@ function Game:newFloor(depth)
         and not self:hasItemAt(x, y) and not self:trapAt(x, y)
     end, function(x, y) return map:isWalkable(x, y) end)
     for _, f in ipairs(self.furniture) do map:block(f.x, f.y) end
+  end
+
+  -- the Washerwoman's floor: standing stones to get behind (their own dice: see src/core/menhirs.lua)
+  self.menhirs = nil
+  if self.boss and self.boss.def.menhirs then
+    local p = self.player
+    self.menhirs = Menhirs.place(self.seed, depth, rooms, function(x, y)
+      return map:get(x, y) == T.FLOOR and not map:isBlocked(x, y) and not self:monsterAt(x, y)
+        and not self:hasItemAt(x, y) and not self:trapAt(x, y) and not (x == p.x and y == p.y)
+    end, function(x, y) return map:isWalkable(x, y) end)
+    for _, s in ipairs(self.menhirs) do map:set(s.x, s.y, T.WALL) end
   end
 
   self.floorTimer = 450 + depth * 30 + (self.boss and 75 or 0) + self:perk("torch") + self:bgMod("torch")
@@ -2198,7 +2210,7 @@ end
 
 -- What a monster's own special blow is called in the log.
 local function blowName(m)
-  return (m.def.waves and "wave") or (m.def.pole and "pole") or "lightning"
+  return (m.def.waves and "wave") or (m.def.pole and "pole") or (m.def.keen and "keening") or "lightning"
 end
 
 -- Something other than a hero's blow hurts e (the hero or a monster): the hero's armour soaks some of it
@@ -2358,6 +2370,7 @@ function Game:bossMove(m)
     if m.charge <= 0 then
       if m.swing then self:landSwing(m)
       elseif m.leap then self:landLeap(m)
+      elseif m.def.keen then self:letKeen(m)
       else self:breakWave(m) end
     end
     return true
@@ -2393,7 +2406,8 @@ function Game:bossTry(m, move)
   elseif move == "dive" then return self:dive(m)
   elseif move == "wave" then return self:bossWave(m)
   elseif move == "swing" then return self:bossSwing(m)
-  elseif move == "leap" then return self:bossLeap(m) end
+  elseif move == "leap" then return self:bossLeap(m)
+  elseif move == "keen" then return self:bossKeen(m) end
   return false
 end
 
@@ -2661,6 +2675,76 @@ function Game:landLeap(m)
     m.dazed = leap.winded
     if map:isVisible(m.x, m.y) then self:message(("The %s lies there, winded. Now's your chance."):format(m.name), "good") end
   end
+end
+
+-- Draws breath to keen (def.keen) if the hero is where she can see them. m.zone is every floor tile she has
+-- a clear view of from there (index -> steps off); the safe places are all the others, and the lee of a stone.
+function Game:bossKeen(m)
+  local p, map, keen = self.player, self.map, m.def.keen
+  if not map:isVisible(m.x, m.y) then return false end
+  local zone = {}
+  FOV.compute(map, m.x, m.y, keen.range, function(x, y)
+    if map:isWalkable(x, y) and not (x == m.x and y == m.y) then
+      zone[map:idx(x, y)] = math.max(math.abs(x - m.x), math.abs(y - m.y))
+    end
+  end)
+  for _, s in ipairs(self.menhirs or {}) do
+    if not s.broken then Menhirs.lee(s, m.x, m.y, function(x, y) zone[map:idx(x, y)] = nil end) end
+  end
+  if not zone[map:idx(p.x, p.y)] then return false end
+  m.charge, m.zone = keen.charge, zone
+  self:message(("The %s draws a long, long breath. Get behind something!"):format(m.name), "bad")
+  self:emit("breath", { monster = m, x = m.x, y = m.y })
+  return true
+end
+
+-- And out it comes. Late in the fight the stone that sheltered the hero doesn't survive it (`cracks`).
+function Game:letKeen(m)
+  local p, map = self.player, self.map
+  local zone = m.zone or {}
+  m.charge, m.zone = nil, nil
+  self:emit("keen", { monster = m, x = m.x, y = m.y, zone = zone })
+  local hit = {}
+  if zone[map:idx(p.x, p.y)] then hit[1] = p end
+  for _, o in ipairs(self.monsters) do
+    if o ~= m and o.hp > 0 and not o.sunk and zone[map:idx(o.x, o.y)] then hit[#hit + 1] = o end
+  end
+  if hit[1] ~= p then
+    self:message("The keening goes by on either side of you, and takes the warmth with it.", "good")
+    local _, phase = Entities.phaseOf(m)
+    if phase and phase.cracks then self:crackMenhir(m) end
+  end
+  for _, e in ipairs(hit) do
+    if e.hp > 0 then self:zap(e, self.rng:int(m.keenDmg[1], m.keenDmg[2]), m) end
+    if self.dead then return end
+  end
+  m.dazed = m.def.keen.winded
+end
+
+-- The standing stone at x, y (not one that has fallen), or nil.
+function Game:menhirAt(x, y)
+  for _, s in ipairs(self.menhirs or {}) do
+    if s.x == x and s.y == y and not s.broken then return s end
+  end
+end
+
+-- The stone nearest the hero, if they're right beside one, comes down: the one on her side of them first.
+function Game:crackMenhir(m)
+  local p, map = self.player, self.map
+  local best, bestD
+  for _, d in ipairs(NEIGHBOURS8) do
+    local s = self:menhirAt(p.x + d[1], p.y + d[2])
+    if s then
+      local off = (s.x - m.x) ^ 2 + (s.y - m.y) ^ 2
+      if not best or off < bestD then best, bestD = s, off end
+    end
+  end
+  if not best then return end
+  best.broken = true
+  map:set(best.x, best.y, T.FLOOR)
+  self:updateFOV()
+  self:message("The stone you hid behind shivers, and falls to bits.", "bad")
+  self:emit("menhir_falls", { x = best.x, y = best.y })
 end
 
 ---------------------------------------------------------------------------

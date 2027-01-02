@@ -13,7 +13,9 @@
 #   --vault door|key|open|keeper|choice|warden|wakes: a vault on this floor or the next with one, seen from there
 #   --flood ripples|ambush|eel|shock: the Flooded Halls' monsters beside you (with --floor 16 or deeper)
 #   --kelpie see|rears|wave|under: the Kelpie on floor 18
-#   --ferry see|wide|close|swing|aboard|guards: the Ferryman on floor 21 (guards: floor 27's boss and her trolls)
+#   --ferry see|wide|close|swing|aboard|guards: the Ferryman on floor 21 (guards: floor 30's boss and his trolls)
+#   --parade mud_golem,bog_ooze: those monsters stood round you; --parade gannet: beside Mother Gannet
+#   --washer see|breath|hide|keen|crack: the Washerwoman on floor 27
 #   --toad see|crouch|slam|winded: the Toad King on floor 24
 #   --armoury door|in|dice|captain: outside an armoury's door, or in the doorway (of one of that kind)
 #   --finale see|table|smash|bell|last|won|home: the Landlord on floor 15 (table: one between you; smash: he

@@ -9,7 +9,7 @@ local Bot = require("src.core.bot")
 
 local Skip = {}
 
-Skip.MIN, Skip.MAX = 2, 24
+Skip.MIN, Skip.MAX = 2, 27
 Skip.FLOOR_STEPS = 4000   -- a floor the bot hasn't finished in this many steps is skipped outright
 
 function Skip.new(seed, target, background)

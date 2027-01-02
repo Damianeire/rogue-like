@@ -229,6 +229,8 @@ local function parseArgs(args)
     elseif a == "--armoury" then opts.armoury = args[i + 1]; i = i + 1
     elseif a == "--kelpie" then opts.kelpie = args[i + 1]; i = i + 1
     elseif a == "--ferry" then opts.ferry = args[i + 1]; i = i + 1
+    elseif a == "--parade" then opts.parade = args[i + 1]; i = i + 1
+    elseif a == "--washer" then opts.washer = args[i + 1]; i = i + 1
     elseif a == "--toad" then opts.toad = args[i + 1]; i = i + 1
     elseif a == "--finale" then opts.finale = args[i + 1]; i = i + 1
     elseif a == "--altar" then opts.altar = args[i + 1]; i = i + 1
@@ -545,8 +547,8 @@ function love.load(args)
     end
     if opts.ferry then
       -- screenshot helper: floor 21. "see": the Ferryman across the room; "wide" / "close": winding up;
-      -- "swing": round it comes (--at seconds in); "aboard": his passengers; "guards": floor 27's boss instead
-      g:newFloor(opts.ferry == "guards" and 27 or 21)
+      -- "swing": round it comes (--at seconds in); "aboard": his passengers; "guards": floor 30's boss instead
+      g:newFloor(opts.ferry == "guards" and 30 or 21)
       local b, p = g.boss, g.player
       p.level, p.base.maxHp = 16, 90
       g:refreshStats()
@@ -591,6 +593,84 @@ function love.load(args)
       local dt = 1 / 60
       for _ = 1, math.floor((opts.at or (opts.toad == "winded" and 1 or 0.15)) / dt + 0.5) do Render.update(dt, g) end
       if opts.mode == "examine" then startExamine(g) end
+    end
+    if opts.washer then
+      -- screenshot helper: floor 27. "see": the Washerwoman across the room; "breath": about to keen; "hide": the
+      -- same, with you behind a stone; "keen": letting go (--at seconds in); "crack": the stone you hid behind falls
+      g:newFloor(27)
+      local b, p = g.boss, g.player
+      p.level, p.base.maxHp = 20, 110
+      g:refreshStats()
+      p.hp = p.maxHp
+      for i = #g.monsters, 1, -1 do if g.monsters[i] ~= b then table.remove(g.monsters, i) end end
+      local best, d = 99, g.map:distances(b.x, b.y, 6)
+      for i = 1, g.map.w * g.map.h do
+        local x, y = g.map:xy(i)
+        if d[i] and d[i] > 0 and math.abs(d[i] - 4) < best then
+          p.x, p.y = x, y
+          g:updateFOV()
+          if g.map:isVisible(b.x, b.y) then best = math.abs(d[i] - 4) end
+          b.sx, b.sy = best == math.abs(d[i] - 4) and x or b.sx, best == math.abs(d[i] - 4) and y or b.sy
+        end
+      end
+      p.x, p.y, b.sx, b.sy = b.sx, b.sy, nil, nil
+      g:updateFOV()
+      b.awake, b.cooldown = true, 0
+      if opts.washer == "crack" then b.hp, b.phase = math.floor(b.maxHp * 0.25), 3 end
+      if opts.washer ~= "see" then g:monsterAct(b) end
+      if opts.washer == "hide" or opts.washer == "crack" then
+        local bd, bx, by = 99, nil, nil
+        for _, s in ipairs(g.menhirs) do
+          for i, n in pairs(g.map:distances(p.x, p.y, 20)) do
+            local x, y = g.map:xy(i)
+            if math.max(math.abs(x - s.x), math.abs(y - s.y)) == 1 and n <= 6 and not b.zone[i] and n < bd
+                and not (x == b.x and y == b.y) and g.map:get(x, y) == 2 then bd, bx, by = n, x, y end
+          end
+        end
+        if bx then p.x, p.y = bx, by end
+        g:updateFOV()
+      end
+      Render.attach(g)
+      g.popups = {}
+      if opts.washer == "keen" or opts.washer == "crack" then for _ = 1, 4 do g:monsterAct(b) end end
+      local dt = 1 / 60
+      for _ = 1, math.floor((opts.at or 0.25) / dt + 0.5) do Render.update(dt, g) end
+      if opts.mode == "examine" then startExamine(g) end
+    end
+    if opts.parade then
+      -- screenshot helper, for looking at new art: the named monsters ("mud_golem,bog_ooze") stood round you, or
+      -- "gannet" to stand beside Mother Gannet (on this floor or the next she visits)
+      local p, map = g.player, g.map
+      if opts.parade == "gannet" then
+        local d = g.depth
+        while not g.merchant and d < 30 do d = d + 1; g:newFloor(d) end
+        map = g.map
+        for _, s in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+          local x, y = g.merchant.x + s[1], g.merchant.y + s[2]
+          if map:isWalkable(x, y) and not g:monsterAt(x, y) then p.x, p.y = x, y break end
+        end
+      else
+        g.monsters = {}
+        local Entities = require("src.core.entities")
+        local spots = {}
+        for i, n in pairs(map:distances(p.x, p.y, 4)) do
+          local x, y = map:xy(i)
+          if n > 0 and map:isVisible(x, y) and (x + y - p.x - p.y) % 2 == 0 then spots[#spots + 1] = { x, y, n } end
+        end
+        table.sort(spots, function(a, b)
+          if a[3] ~= b[3] then return a[3] < b[3] end
+          if a[2] ~= b[2] then return a[2] < b[2] end
+          return a[1] < b[1]
+        end)
+        for id in opts.parade:gmatch("[%w_]+") do
+          local at = table.remove(spots, 1)
+          if at then g.monsters[#g.monsters + 1] = Entities.monster(Entities.byId[id], at[1], at[2], g.depth) end
+        end
+      end
+      g:updateFOV()
+      Render.attach(g)
+      g.popups = {}
+      for _ = 1, 20 do Render.update(1 / 60, g) end
     end
     if opts.armoury then
       -- screenshot helper: an armoury on this floor (or the next that has one). "door": outside one of

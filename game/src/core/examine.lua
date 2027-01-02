@@ -54,7 +54,7 @@ end
 
 -- Everything in view worth looking at: monsters first (nearest first), then the merchant,
 -- a vault's door, traps, then items (nearest first). Each entry is
--- { kind = "monster"|"merchant"|"vault"|"armoury"|"altar"|"furniture"|"drift"|"trap"|"item", ref = the table, x = , y = }.
+-- { kind = "monster"|"merchant"|"vault"|"armoury"|"altar"|"furniture"|"menhir"|"drift"|"trap"|"item", ref = the table, x = , y = }.
 function Examine.targets(game)
   local p, map = game.player, game.map
   local mons, items = {}, {}
@@ -95,6 +95,11 @@ function Examine.targets(game)
     if not f.broken and map:isVisible(f.x, f.y) and (not near or byDistance(f, near)) then near = f end
   end
   if near then mons[#mons + 1] = { kind = "furniture", ref = near, x = near.x, y = near.y } end
+  near = nil
+  for _, s in ipairs(game.menhirs or {}) do
+    if not s.broken and map:isVisible(s.x, s.y) and (not near or byDistance(s, near)) then near = s end
+  end
+  if near then mons[#mons + 1] = { kind = "menhir", ref = near, x = near.x, y = near.y } end
   for _, d in ipairs(game.drifts or {}) do
     if map:isVisible(d.x, d.y) then mons[#mons + 1] = { kind = "drift", ref = d, x = d.x, y = d.y } end
   end
@@ -167,7 +172,7 @@ function Examine.traits(m)
     for _, h in ipairs(d.habits or {}) do
       if not m.sunk and not m.charge then out[#out + 1] = h end
     end
-    out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole or d.leap) and "he's" or "it's") .. " hurt" or moves[d.move] or "A boss"
+    out[#out + 1] = d.phases and "Changes tactics as " .. ((d.final or d.pole or d.leap) and "he's" or d.keen and "she's" or "it's") .. " hurt" or moves[d.move] or "A boss"
     if d.final then out[#out + 1] = "Charges: keep a table between you" end
     out[#out + 1] = "Bars the stairs while it lives"
   end
@@ -185,6 +190,8 @@ function Examine.traits(m)
     out[#out + 1] = ("LEAPING in %d: get two tiles away"):format(m.charge)
   elseif m.swing then
     out[#out + 1] = (m.swing == "wide" and "SWINGING WIDE in %d: get in close" or "SWINGING SHORT in %d: step back"):format(m.charge)
+  elseif m.charge and d.keen then
+    out[#out + 1] = ("KEENING in %d: get behind something"):format(m.charge)
   elseif m.charge then
     out[#out + 1] = ("CHARGING: %d turn%s left. Get clear"):format(m.charge, m.charge == 1 and "" or "s")
   elseif d.shocks then

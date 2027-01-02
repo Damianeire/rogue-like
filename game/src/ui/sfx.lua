@@ -21,7 +21,7 @@ local PRIORITY = {
   arrow = 2, miss = 1, step = 0, menu = 0, throw = 4, burst = 5, steal = 6, split = 5,
   sting = 5, sizzle = 4, daze = 5, clatter = 5, reform = 6, hook = 5, clank = 6, bell = 7, spot = 4,
   splash = 5, crackle = 6, zap = 7, wave = 8, jingle = 6, locked = 4, unlock = 9, gulp = 8, victory = 11,
-  shrine = 8, blessed = 9, smash = 8,
+  shrine = 8, blessed = 9, smash = 8, breath = 7, keen = 8,
 }
 
 -- Sounds are built one per frame (see Sfx.update) rather than all at once: the browser build
@@ -124,6 +124,9 @@ local function onEvent(game, name, d)
   elseif name == "swing" then Sfx.play("swing")
   elseif name == "crouches" then Sfx.play("croak")
   elseif name == "slam" then Sfx.play("slam")
+  elseif name == "breath" then Sfx.play("breath")
+  elseif name == "keen" then Sfx.play("keen")
+  elseif name == "menhir_falls" then Sfx.play("smash")
   elseif name == "shock" then Sfx.play("zap")
   elseif name == "trap" then
     if d.id == "spikes" then Sfx.play("clank") elseif d.id == "alarm" then Sfx.play("bell") end

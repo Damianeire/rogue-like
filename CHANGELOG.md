@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.49.0 (2027-01-02)
+- Somebody new on floor 27: the Washerwoman, in place of the Banshee and her trolls. She's scrubbing your shirt. When
+  she draws breath you have four turns to get behind a standing stone or round a corner; the floor lights up where
+  it isn't safe. Near the end, the stone you hide behind falls to bits.
+- Don't fight her in a corridor. There's nowhere to hide.
+- New art for the mud golem, bog ooze and quiverjelly. Ripples have eyes in them now, and Mother Gannet has a rug.
+- Skip ahead on the title screen goes down to floor 27. One new feat, 42 in all.
+- Try it: title screen, Skip ahead to Floor 27. She's by the stairs.
+Sim: nothing above floor 27 changed. Clever bot reaches floor 10 in 85/100, dumb bot 0/100, both as before. Alone with
+her at full health the careful bot wins 61% (the Toad King: 65%).
+
 ## v0.48.0 (2027-01-01)
 - Somebody new on floor 24: the Toad King, in place of the Ogre Brute and his trolls. He leaps at the spot you're
   standing on, so get two tiles away. Then he lies winded for a moment, and that's your chance.

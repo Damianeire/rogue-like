@@ -379,6 +379,30 @@ function t.the_toad_king()
   end)
 end
 
+function t.the_washerwoman_and_her_stones()
+  withRender(function(R, frame)
+    local g = Game.new(5)
+    R.attach(g)
+    g:newFloor(27)
+    local b, p, s = g.boss, g.player, g.menhirs[1]
+    g.monsters = { b }
+    g.map:revealAll()
+    b.x, b.y, p.x, p.y, p.hp, p.maxHp = s.x - 1, s.y - 1, s.x - 1, s.y + 1, 900, 900
+    g:updateFOV()
+    b.awake, b.cooldown, b.phase, b.hp = true, 0, 3, 60
+    g:monsterAct(b)
+    assert(b.zone, "drawing breath")
+    frame(g)
+    R.drawExamine(g, { kind = "monster", ref = b, x = b.x, y = b.y }, LABELS, 1)
+    R.drawExamine(g, { kind = "menhir", ref = s, x = s.x, y = s.y }, LABELS, 1)
+    p.x, p.y = s.x + 1, s.y + 1
+    g:updateFOV()
+    for _ = 1, 4 do g:monsterAct(b) frame(g) end
+    assert(s.broken, "the stone fell")
+    for _ = 1, 8 do frame(g) end
+  end)
+end
+
 function t.the_daily_screen_and_every_twist()
   withRender(function(R)
     local Daily = require("src.core.daily")

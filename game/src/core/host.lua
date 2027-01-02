@@ -531,6 +531,24 @@ Host.lines = {
     "The king is dead. I'm not hailing whoever's next.",
     "Regicide, in a pond. It'll sing better than it smells.",
   },
+  -- the Washerwoman, floor 27
+  breath = {
+    "She's breathing in. Nobody needs that much breath for anything nice. Hide!",
+    "Behind a stone! Any stone! I've picked mine.",
+    "That's a big breath. Be somewhere she isn't looking.",
+  },
+  menhir_falls = {
+    "That stone stood four thousand years. Then it met you.",
+    "I'd find another stone. I'd find it now.",
+  },
+  washerwoman_boss_phase = {
+    "She's found a stain she doesn't like. I think it's you.",
+    "She's rolled up her sleeves. Forearms like a blacksmith.",
+  },
+  washerwoman_boss_kill = {
+    "She's hung up her washing for good. Is that... that is your shirt.",
+    "The Washerwoman's done. Check the collar for your name. Actually, don't.",
+  },
   shock_kill = {
     "The {monster}, felled by its own side. I'll call it weather.",
     "That's the {monster} cooked, and you never lifted a finger.",
@@ -667,6 +685,7 @@ Host.chance = {
   hero_poison = 0.6, hero_burning = 0.6, hero_stun = 0.5, monster_burning = 0.3, monster_stun = 0.4,
   ripples = 0.7, surface = 0.6, surface_struck = 0.5, dive = 0.4, charging = 0.5, shock_kill = 1,
   rears = 0.5, kelpie_surface = 0.7, kelpie_dive = 0.7, kelpie_boss_phase = 1, kelpie_boss_kill = 1,
+  breath = 0.5, menhir_falls = 0.8, washerwoman_boss_phase = 1, washerwoman_boss_kill = 1,
   crouches = 0.4, toad_king_boss_phase = 1, toad_king_boss_kill = 1,
   winds_up = 0.4, ferryman_hooked = 0.6, ferryman_boss_phase = 1, ferryman_boss_kill = 1,
   boss_phase = 1, smash = 1, drift_seen = 1, drift_burns = 1, victory = 1, retired = 1, delve_on = 1,
@@ -684,7 +703,8 @@ Host.priority = { intro = true, floor_start = true, low_hp = true, level_up = tr
   armoury_enter = true, armoury_dice = true, armoury_captain = true, armoury_cleared = true,
   altar_nothing = true, altar_company = true, boss_phase = true, smash = true, drift_seen = true, drift_burns = true, victory = true, retired = true, delve_on = true,
   kelpie_boss_phase = true, kelpie_boss_kill = true, ferryman_boss_phase = true, ferryman_boss_kill = true,
-  toad_king_boss_phase = true, toad_king_boss_kill = true }
+  toad_king_boss_phase = true, toad_king_boss_kill = true,
+  washerwoman_boss_phase = true, washerwoman_boss_kill = true }
 
 Host.COOLDOWN = 5
 

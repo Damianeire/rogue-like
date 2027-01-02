@@ -415,6 +415,11 @@ function Bot.dodgeShock(game)
       if m.zone[me] then near = m else foe = m end
     end
   end
+  -- (out of the Washerwoman's sight, we haven't forgotten what she was about to do)
+  local b = game.boss
+  if not near and not foe and b and b.def.keen and b.charge and b.zone and b.hp > 0 then
+    if b.zone[me] then near = b else foe = b end
+  end
   if near then
     local adj = math.abs(near.x - p.x) + math.abs(near.y - p.y) == 1
     if adj and turnsToKill(game, near) <= near.charge then
@@ -425,6 +430,10 @@ function Bot.dodgeShock(game)
       local i = map:idx(x, y)
       return not near.zone[i] and not occ[i]
     end, false, occ)
+    -- (a keening gives time to spare when there's cover close by: get a blow in first)
+    if step and adj and near.def.keen and len < near.charge then
+      return { type = "move", dx = near.x - p.x, dy = near.y - p.y }
+    end
     if step and len <= near.charge then return stepTo(step) end
     return nil
   end

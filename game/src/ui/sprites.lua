@@ -441,7 +441,6 @@ D.wall_top_flooded = {
   "Oxxxxxxxxxxxxxxx",
 }
 
-
 D.stairs = {
   "GGGGGGGGGGGGGGGG",
   "GkkkkkkkkkkkkkkK",
@@ -460,7 +459,6 @@ D.stairs = {
   "GkkkkkkkkkkkkkkK",
   "gKKKKKKKKKKKKKKK",
 }
-
 
 D.rat = {
   "................",
@@ -500,44 +498,43 @@ D.bat = {
   "................",
 }
 
-
 D.ooze = {
   "................",
-  "................",
   "......kkkk......",
-  "....kkllwlkk....",
+  "....kkllwwkk....",
   "...klwwlllllk...",
-  "..klwllllllllk..",
-  "..kllllllllllek.",
-  ".klkwkllllkwkek.",
-  ".klkkkllllkkkeek",
-  "kllllllllllllelk",
-  "kllelkkkkkklleek",
-  "klllekrrrrkleeEk",
-  "kelllekkkeleeeEk",
-  "kEeelleeeleeeEEk",
-  ".kEEeeeeeeeEEEk.",
-  "..kkkkkkkkkkkk..",
+  "..klwwlllllllk..",
+  "..klllllllllek..",
+  ".klkkllllkklleek",
+  ".kkwwkllkwwkleek",
+  ".kkkwkllkkwklelk",
+  "kllllllllllleeek",
+  "kllkkkkkkkklleEk",
+  "klllkwrrwklleeEk",
+  "kelllkkkklleeeEk",
+  "klelllllleekeEEk",
+  "kekeElleEkk.kEEk",
+  ".k.kkkkkk....kk.",
 }
 
 -- a wobbling jelly with a seam down the middle, forever on the point of becoming two jellies
 D.jelly = {
   "................",
-  "................",
-  "......kkkk......",
-  "....kkCCwCkk....",
-  "...kCCwwCCCck...",
-  "..kCCwCCkCCCCk..",
-  "..kCCCCCkCCCCk..",
-  ".kCCkCCCkCCkCCk.",
-  ".kCCkCCCkCCkCCk.",
-  ".kCCCCCCkCCCCck.",
-  ".kcCCCCCkCCCCck.",
-  ".kccCCCCkCCCcck.",
-  ".kBccccckccccBk.",
-  "..kBBBBBkBBBBk..",
-  "...kkkkkkkkkk...",
-  "................",
+  "...kkkk..kkkk...",
+  "..kCwCCkkCwCCk..",
+  ".kCwCCCCCCCCCck.",
+  ".kCCCCCCCCCCCck.",
+  "kCCkkCCCCkkCCCck",
+  "kCCkwCCCCkwCCCck",
+  "kCCCCCCCCCCCCcck",
+  "kcCCCCkkkCCCCcck",
+  "kcCwCCkrkCCwCcBk",
+  ".kcCCCCkCCCCcBk.",
+  "kcCCCcCCCcCCCcBk",
+  "kccCcccCcccCccBk",
+  "kBcccBccccBcccBk",
+  ".kBBBkBBBBkBBBk.",
+  "..kkk.kkkk.kkk..",
 }
 
 D.imp = {
@@ -561,21 +558,21 @@ D.imp = {
 
 D.golem = {
   ".....kkkkkk.....",
-  "...kkNNNNNNkk...",
-  "...kNNnNNNNnk...",
-  "...kNkkNNkkNk...",
-  "...kNykNNykNk...",
-  ".kkknNNNNNNnkkk.",
-  "kNNNknkkkkknkNNk",
-  "kNNnkknnnnnkNNnk",
-  "kNnnkNNNnNNNkNnk",
-  "kkkkNNNNkNNNnkkk",
-  "kNNkNnNkkkNnnkNk",
-  "kNNnknNNkNNntkNk",
-  "kNnnknnNNnnntknk",
-  "knnkkktttttkkknk",
-  ".kkknNnk.knNnkk.",
-  "...kkkkk.kkkkk..",
+  "...kkNNeNNekk...",
+  "...kNNeeNNNnk...",
+  "..kNNkNNNNkNnk..",
+  "..kNkykNNkyknk..",
+  ".kkknNNkkNNnkkk.",
+  "kNeNknnNNnnkNNnk",
+  "kNNnkkkkkkkkNnnk",
+  "kNnnkNNnNNnkNnnk",
+  "kktkkNknnNnkkttk",
+  "kNNkkNNkNnnkkNNk",
+  "kNnnknNnknntknnk",
+  "kNnnknnnkkntknnk",
+  ".kkkktttktttkkk.",
+  "..kNNnk..kNnnk..",
+  "..kkkkk..kkkkk..",
 }
 
 D.troll = {
@@ -655,7 +652,6 @@ D.potion_red = {
   ".....kkkk.......",
 }
 
-
 D.mapscroll = {
   "..kkkkkkkkkkkk..",
   ".kNssssssssssnk.",
@@ -674,9 +670,6 @@ D.mapscroll = {
   ".knssssssssssNk.",
   "..kkkkkkkkkkkk..",
 }
-
-
-
 
 D.axe = {
   "......kkk.......",
@@ -697,10 +690,6 @@ D.axe = {
   "..k.............",
 }
 
-
-
-
-
 local function recolor(rows, map)
   local out = {}
   for i, row in ipairs(rows) do
@@ -710,7 +699,6 @@ local function recolor(rows, map)
 end
 
 D.potion_yellow = recolor(D.potion_red, { r = "y", R = "w", p = "R" })
-
 
 -- Fantasy set: the hero, new monsters, bosses, the barred stairs, gear and chests.
 D.player = {
@@ -2252,14 +2240,14 @@ D.ripples = {
   "................",
   "................",
   "................",
-  "................",
-  "................",
-  "................",
+  "......w..w......",
+  ".......w........",
   ".....GGGGGG.....",
   "...GG......GG...",
-  "..G...wGGw...G..",
-  ".G...G....G...G.",
-  ".G...G.kk.G...G.",
+  "..G...GGGG...G..",
+  ".G..GGkkkkGG..G.",
+  ".G.G.kykkyk.G.G.",
+  ".G..GGkkkkGG..G.",
   "..G...GGGG...G..",
   "...GG......GG...",
   ".....GGGGGG.....",
@@ -2268,20 +2256,20 @@ D.ripples = {
 }
 D.ripples2 = {
   "................",
-  "................",
-  "................",
-  "................",
-  "................",
+  ".......w........",
+  ".........w......",
   "....GGGGGGGG....",
   "..GG........GG..",
-  ".G............G.",
-  "G......GG......G",
-  "G....GG..GG....G",
-  "G....Gk..kG....G",
-  "G.....GGGG.....G",
-  ".G............G.",
+  ".G....GGGG....G.",
+  "G...GG....GG...G",
+  "G..G........G..G",
+  "G.G...kkkk...G.G",
+  "G..G.kykkyk.G..G",
+  "G...GG....GG...G",
+  ".G....GGGG....G.",
   "..GG........GG..",
   "....GGGGGGGG....",
+  "................",
   "................",
 }
 
@@ -2322,6 +2310,82 @@ D.boss_ferryman = {
   ".kkHhhhhhhjjAnAk",
   ".kcACcAAcCAcAAck",
   "..kkkkkkkkkkkkk.",
+}
+
+-- Mother Gannet's rug, spread under her and the tiles either side
+D.gannet_rug = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  ".pppppppppppppp.",
+  ".pymymymymymymp.",
+  ".pmrrrrrrrrrrmp.",
+  ".pyrmmymmymmryp.",
+  ".pmrmymmmmymrmp.",
+  ".pyrrrrrrrrrryp.",
+  ".pmymymymymymyp.",
+  ".pppppppppppppp.",
+  "..y.y.y..y.y.y..",
+}
+-- the Washerwoman, floor 27: shawl, washboard, and somebody's shirt
+D.boss_washer = {
+  ".....kkkkkk.....",
+  "...kkggggggkk...",
+  "..kgggkkkkgggk..",
+  "..kggkssssKggk..",
+  ".kggGkCssCkGggk.",
+  ".kgGGksNNskGGgk.",
+  ".kgGGkkrrkkGGgk.",
+  ".kgwGGkkkkGGwgk.",
+  "kgggkEEEEEEkgggk",
+  "kggkskEEEEkskggk",
+  "kgkssskEEksssKgk",
+  ".kkkswwrrwwskkk.",
+  "..kEkwrrrwwkEk..",
+  ".kEEkkwwrwkkEEk.",
+  "kNNNNkwwwwkNNNNk",
+  "knnnnnkccknnnnnk",
+}
+-- her standing stones, and what's left of one
+D.menhir = {
+  "......kkkk......",
+  "....kkGGGgkk....",
+  "...kGGGwGggKk...",
+  "...kGGGGgggKk...",
+  "..kGGGkggggKKk..",
+  "..kGGkkkgggKKk..",
+  "..kGGGkgggGKKk..",
+  "..kGGkkkkggKKk..",
+  "..kGGGkgggGKKk..",
+  "..kGGgkkkggKKk..",
+  "..keGgkggggKKk..",
+  ".keeGkkkgggKKKk.",
+  ".kGeegkgkggKKKk.",
+  ".kGgegggggKKKek.",
+  ".kkkkkkkkkkkkkk.",
+  "................",
+}
+D.menhir_rubble = {
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "......kk........",
+  ".....kGgk...kk..",
+  "..kk.kggKk.kGKk.",
+  ".kGgkkkkkk..kk..",
+  "kGgggKk.kkkk....",
+  "kgggKKkkGGgKk.k.",
+  ".kkkkkkGgggKKkGk",
+  "...k..kkkkkkk.k.",
+  "................",
 }
 
 S.THEME_SWAPS = {

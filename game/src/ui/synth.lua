@@ -304,6 +304,15 @@ Synth.sounds = {
     { wave = "square", f = 110, to = 40, dur = 0.22, vol = 0.40, duty = 0.5, decay = 2 },
     { wave = "noise", f = 1500, to = 200, dur = 0.34, vol = 0.40, at = 0.02, decay = 3 },
   },
+  -- the Washerwoman: a long rising breath, and the keening itself, two voices sliding apart and down
+  breath = {
+    { wave = "noise", f = 300, to = 2600, dur = 0.55, vol = 0.26, decay = 0.5 },
+  },
+  keen = {
+    { wave = "sine", f = 820, to = 1250, dur = 0.18, vol = 0.26, decay = 0.5 },
+    { wave = "sine", f = 1250, to = 560, dur = 0.55, vol = 0.30, at = 0.17, decay = 1.5 },
+    { wave = "saw", f = 620, to = 265, dur = 0.55, vol = 0.10, at = 0.17, decay = 1.5 },
+  },
   -- a skeleton falling apart: a clatter of bones (short dry knocks, tumbling down)
   clatter = {
     { wave = "noise", f = 3200, to = 2400, dur = 0.03, vol = 0.30, decay = 6 },
