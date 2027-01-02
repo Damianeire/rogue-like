@@ -150,6 +150,61 @@ function t.hungry_saint_heals_on_a_kill()
   assert(p.hp == 6, "a kill heals 1")
 end
 
+function t.brambles_prick_whoever_hits_you()
+  local g = withShrine({ "bramble" })
+  g:chooseBlessing(1)
+  local p = g.player
+  p.hp, p.maxHp = 500, 500
+  local m = Entities.monster(Entities.byId.cave_troll, p.x + 1, p.y, 9)
+  m.acc = 100
+  g.monsters = { m }
+  local hp, mine = m.hp, p.hp
+  for _ = 1, 20 do if p.hp == mine then g:attack(m, p) end end
+  assert(p.hp < mine and m.hp == hp - 2, "two back for a blow that lands")
+  -- an arrow costs the archer nothing
+  hp, mine, m.ranging, m.def = m.hp, p.hp, true, Entities.byId.skeleton_archer
+  for _ = 1, 20 do if p.hp == mine then g:attack(m, p) end end
+  assert(p.hp < mine and m.hp == hp)
+  -- and the last blow can be its own undoing
+  m.ranging, m.def, m.hp, mine = nil, Entities.byId.cave_troll, 1, p.hp
+  local kills = g.stats.kills
+  for _ = 1, 20 do if p.hp == mine then g:attack(m, p) end end
+  assert(m.hp <= 0 and #g.monsters == 0 and g.stats.kills == kills + 1)
+end
+
+function t.the_heron_only_helps_with_the_first_blow()
+  -- two heroes with the same dice, one blessed: only the blow on an unhurt foe differs
+  local function blows(blessed)
+    local g = Game.new(12)
+    if blessed then g.blessings = { "heron" } end
+    local p = g.player
+    local m = Entities.monster(Entities.byId.cave_troll, p.x + 1, p.y, 9)
+    m.hp, m.maxHp, m.eva = 400, 400, -50
+    g.monsters = { m }
+    g:attack(p, m)
+    local first = 400 - m.hp
+    g:attack(p, m)
+    return first, 400 - m.hp - first
+  end
+  local a1, a2 = blows(false)
+  local b1, b2 = blows(true)
+  assert(a1 > 0 and b1 == a1 + Blessings.byId.heron.firstBlow and b2 == a2, a1 .. " " .. b1 .. " " .. a2 .. " " .. b2)
+end
+
+function t.the_magpie_finds_better_things()
+  local Items = require("src.core.items")
+  local seen, n = {}, 0
+  local real = Items.random
+  Items.random = function(rng, depth, cat) seen[#seen + 1] = depth; return real(rng, depth, cat) end
+  local g = Game.new(12)
+  g.blessings = { "magpie" }
+  seen = {}
+  g:newFloor(3)
+  Items.random = real
+  for _, d in ipairs(seen) do if d == 3 + Blessings.byId.magpie.findDepth then n = n + 1 end end
+  assert(n >= 5, "the floor's finds: " .. n)
+end
+
 function t.bots_choose_at_a_shrine()
   local g = withShrine({ "moth", "anvil", "pilgrim" })
   assert(Bot.chooseBlessing(g, "dumb").index == 1, "dumb takes the first")

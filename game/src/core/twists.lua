@@ -59,8 +59,8 @@ Twists.defs = {
   },
   gods = {
     name = "Feast of All Gods",
-    text = "A shrine on every floor, until the gods run out of blessings.",
-    shrines = true,
+    text = "A shrine on every floor. The monsters have been praying too: 15% more health.",
+    shrines = true, monsterHp = 0.15,      -- (v0.50, with eleven gods: 94% reached floor 10 without it)
   },
   muster = {
     name = "Muster",

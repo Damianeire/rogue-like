@@ -523,11 +523,11 @@ function Game:newFloor(depth)
     local pos = any[k]
     if not pos then break end
     k = k + 1
-    self:placeItem(Items.random(self.rng, depth), pos[1], pos[2])
+    self:placeItem(Items.random(self.rng, depth + self:bless("findDepth")), pos[1], pos[2])
   end
   -- and often one extra piece of gear, on top of the usual finds
   if self.rng:chance(Game.EXTRA_GEAR) and any[k] then
-    self:placeItem(Items.random(self.rng, depth, "equipment"), any[k][1], any[k][2])
+    self:placeItem(Items.random(self.rng, depth + self:bless("findDepth"), "equipment"), any[k][1], any[k][2])
     k = k + 1
   end
   if self.rng:chance(0.45) and any[k] then
@@ -2939,6 +2939,7 @@ function Game:attack(a, d)
   local armor = self:armorOf(d)
   if armor > 0 then dmg = dmg - rng:int(0, armor) end
   dmg = math.max(1, dmg)
+  if byPlayer and d.hp >= d.maxHp then dmg = dmg + self:bless("firstBlow") end     -- the Patient Heron
   d.hp = d.hp - dmg
 
   if byPlayer then
@@ -2973,12 +2974,25 @@ function Game:attack(a, d)
     -- a sting, a scorch or a heavy blow: some monsters leave something behind
     local af = a.def and a.def.afflicts
     if af and not a.ranging and rng:chance(af.chance) then self:inflict(p, af.id, af.turns, af.dmg, a.name) end
+    local thorns = self:bless("thorns")
+    if thorns > 0 and not a.ranging then self:prick(a, thorns) end
   else
     -- a crushing blow from a blunt weapon leaves it reeling
     -- (an opening from the rhythm isn't a crit, so it doesn't)
     if crit and byPlayer and p.weapon and p.weapon.def.stuns then self:inflict(d, "stun", 1) end
     if d.sunk then self:surface(d, true) end
     if d.def.splits then self:split(d) end
+  end
+end
+
+-- The Bramble Mother's blessing: m has just hit the hero, and wishes it hadn't.
+function Game:prick(m, dmg)
+  m.hp = m.hp - dmg
+  self.stats.damageDealt = self.stats.damageDealt + dmg
+  self:emit("damage", { x = m.x, y = m.y, amount = dmg, byPlayer = true, ranged = true, monster = m })
+  if m.hp <= 0 then
+    self:message(("The %s dies on your thorns."):format(m.name), "good")
+    self:killMonster(m)
   end
 end
 

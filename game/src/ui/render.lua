@@ -1697,7 +1697,6 @@ function R.drawHero(game, labels)
   shadowText(bg.lasting, R.font.body, x + 24, y + 22, w - 48, "right", "G")
   local top, room = y + 104, h - 104 - 48
   local lx, rx, cw = x + 24, x + 500, 440
-  shadowText("BLESSINGS", R.font.body, lx, y + 66, cw, "left", "y")
   shadowText("KNACKS", R.font.body, rx, y + 66, cw, "left", "y")
 
   if #bl == 0 then
@@ -1708,6 +1707,9 @@ function R.drawHero(game, labels)
   local pitch = math.min(104, math.floor(room / math.max(1, #bl)))
   local font = pitch >= 72 and R.font.body or R.font.small
   local lh = font:getHeight()
+  -- (only the daily delve with a shrine on every floor gets past eight: then it's names and gifts)
+  local prices = pitch >= 3 * lh - 4
+  shadowText(prices and "BLESSINGS" or "BLESSINGS (and their prices, take it as read)", R.font.body, lx, y + 66, cw + 60, "left", "y")
   for i, id in ipairs(bl) do
     local d = Blessings.byId[id]
     local ry = top + (i - 1) * pitch
@@ -1719,8 +1721,10 @@ function R.drawHero(game, labels)
       love.graphics.print(d.name, lx + 78, ry)
       love.graphics.setColor(col("l"))
       love.graphics.print(d.boon, lx + 78, ry + lh)
-      love.graphics.setColor(col("R"))
-      love.graphics.print(d.catch, lx + 78, ry + 2 * lh)
+      if prices then
+        love.graphics.setColor(col("R"))
+        love.graphics.print(d.catch, lx + 78, ry + 2 * lh)
+      end
     end
   end
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.50.0 (2027-01-02)
+- Three new gods at the shrines, eleven in all. The Bramble Mother gives you thorns: whoever hits you gets hurt. The
+  Patient Heron makes your first blow on a fresh foe count. The Magpie Duchess turns up better finds.
+- Each has a picture, a price, and a word from Pell.
+- Daily delve: on "Feast of All Gods" days the monsters are a bit tougher, to make up for the extra blessings.
+- Try it: the first shrine is on floor 2, then 4, 6 and 8. You won't be offered all three every time.
+Sim: clever bot reaches floor 10 in 80% over seeds 1 to 800, dumb bot 0/100, so no change to the difficulty. Sellsword 83%,
+Lamplighter 85%.
+
 ## v0.49.0 (2027-01-02)
 - Somebody new on floor 27: the Washerwoman, in place of the Banshee and her trolls. She's scrubbing your shirt. When
   she draws breath you have four turns to get behind a standing stone or round a corner; the floor lights up where

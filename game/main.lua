@@ -968,7 +968,7 @@ function love.load(args)
       state.mode = "play"
     end
     if state.mode == "hero" and opts.sel then
-      -- screenshot helper: that many blessings, and every knack there is (--sel 0-8)
+      -- screenshot helper: that many blessings, and every knack there is (--sel 0-11)
       g.blessings, g.perks = {}, {}
       for i = 1, opts.sel do g.blessings[i] = g.Blessings.defs[i].id end
       for i = 1, opts.sel * 3 do

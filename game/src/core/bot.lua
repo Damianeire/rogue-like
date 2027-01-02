@@ -864,7 +864,7 @@ function Bot.decide(game, kind)
 end
 
 -- Shrine blessings, best first, for the clever bot (measured one by one, v0.44: see BACKLOG.md).
-Bot.BLESSING_ORDER = { "ember", "miser", "hound", "bell", "hungry", "anvil", "moth", "pilgrim" }
+Bot.BLESSING_ORDER = { "heron", "bramble", "ember", "miser", "hound", "bell", "hungry", "anvil", "magpie", "moth", "pilgrim" }
 Bot.WALK_PAST = {}       -- blessings the clever bot refuses (sim experiments: --only)
 
 -- Which shrine offer to take: the dumb bot grabs the first, the clever one its favourite.

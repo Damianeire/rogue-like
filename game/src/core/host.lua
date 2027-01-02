@@ -227,6 +227,18 @@ Host.lines = {
     "The Drowned Bell. It doesn't ring. That's rather the point of it.",
     "Hush, says the Bell. It costs you some fame. Nobody heard how.",
   },
+  blessed_bramble = {
+    "The Bramble Mother. No hugging from now on. Not that you were asked.",
+    "You've gone prickly. Pricklier. I'll walk a bit further back.",
+  },
+  blessed_heron = {
+    "The Patient Heron. Stand still. Stand still. Stand still. Stab.",
+    "The Heron says the first blow counts. I say all of them do, but I'm only a bard.",
+  },
+  blessed_magpie = {
+    "The Magpie Duchess. She likes you. Count your buttons.",
+    "An eye for shiny things. She'll want to know where you left them, later.",
+  },
   shrine_skip = {
     "Walking past free power. Bold. Unwise, but bold.",
     "Fine, keep your soul. I'm sure you'll find a use for it.",

@@ -12,12 +12,17 @@
 --   renown    fraction added to every renown gain (negative for a catch)
 --   noAlert   monsters never shout for backup
 --   awake     monsters start awake
+--   thorns    damage done back to anything that lands a melee blow on you
+--   firstBlow extra damage on your own melee blows against a foe that hasn't been hurt yet
+--   findDepth what lies about on a floor is rolled as if it were this many floors deeper
 -- Catches never touch tonics, natural healing or the torch (see CLAUDE.md).
 --
 -- What things are worth to the clever bot (v0.44, one shrine on floor 2, big doses over seeds 1-400,
 -- as the change in log-odds of reaching floor 10; 0.2 is about 3 points at 81%): +1 Evasion 0.36,
 -- -1 Evasion -0.25, +1 Accuracy 0.32, -1 Accuracy -0.44, +1 Defence 0.18, +10% Crit 0.42,
 -- +10 Max HP 0.08, one more find a floor 0.15, one more monster a floor -0.13.
+-- The three from v0.50, measured the same way (share reaching floor 10, give or take 2; no shrine 67.5%):
+-- heron 75.2, bramble 74.2 (78.5 at 10% more health), magpie 70.8, and ember, for comparison, 69.0.
 
 local Blessings = {}
 
@@ -63,6 +68,21 @@ Blessings.defs = {
     id = "bell", god = "the Drowned Bell", name = "Bell's Hush",
     boon = "+1 Accuracy, no shouts for backup", catch = "You earn a quarter less renown",
     stats = { accuracy = 1 }, noAlert = true, renown = -0.25,
+  },
+  {
+    id = "bramble", god = "the Bramble Mother", name = "Bramble Hide",
+    boon = "Whoever hits you takes 2 back", catch = "Monsters have 15% more health",
+    thorns = 2, monsterHp = 0.15,      -- (3, for one extra monster a floor: 90% reached floor 10)
+  },
+  {
+    id = "heron", god = "the Patient Heron", name = "Heron's Strike",
+    boon = "+5 damage to a foe not yet hurt", catch = "-1 Defence",
+    firstBlow = 5, stats = { defence = -1 },
+  },
+  {
+    id = "magpie", god = "the Magpie Duchess", name = "Magpie's Eye",
+    boon = "Finds as good as 3 floors deeper", catch = "One extra monster on every floor",
+    findDepth = 3, monsters = 1,
   },
 }
 

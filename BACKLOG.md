@@ -555,6 +555,8 @@ Do these first, in this order, before Phase 1.
 - [ ] Floor 30 is a Goblin Warlord with 195 HP and two trolls: weaker than the bosses above him. Somebody of its own,
   or more `deepHp` with each lap.
 - [ ] The clever bot fights the Washerwoman in corridors, where there's nowhere to hide. Teach it to hold its ground by a stone.
+- [ ] The clever bot doesn't count Bramble Hide's thorns or the Heron's first blow when it weighs up a fight (`fightCost`).
+- [ ] Two knacks that play off the new gods (a harder first blow, sharper thorns), measured as all knacks are.
 - [ ] Standing stones or pillars in the odd big hall higher up (`Menhirs.place`): cover from archers. Measure at floor 10.
 - [x] Mother Gannet, a tune of her own while you're at her stall, and a short sting for a shrine.
   (v0.44.0: `Tunes.defs.gannet`, heard within `Music.EARSHOT` steps once you've seen her; `shrine` and `blessed`
@@ -569,8 +571,13 @@ Do these first, in this order, before Phase 1.
   (v0.44.1: bats and rats against 15 HP. Even at 18 HP 1 in 50 died there; a Healing Potion in the kit makes it 1 in
   800. To pay for it: one flask, not two (85.9% reach floor 10), and torch +75, not +100: 81.1%, seeds 1-800.)
 - [ ] A fourth background, once the three have settled: somebody who isn't a fighter at all.
-- [ ] More gods: two or three new blessings, so four shrines don't show most of the eight. Use the table at the top of
+- [x] More gods: two or three new blessings, so four shrines don't show most of the eight. Use the table at the top of
   `blessings.lua` to price them, then measure each alone (`--shrines 2 --force id`).
+  (v0.50.0: the Bramble Mother (`thorns`), the Patient Heron (`firstBlow`), the Magpie Duchess (`findDepth`). One shrine on
+  floor 2, seeds 1-400: heron 75.2%, bramble 74.2, magpie 70.8, ember 69.0, none 67.5. A new god has to go in
+  `Bot.BLESSING_ORDER` or the bot walks past it. With all eleven: clever
+  80.2% (seeds 1-800), Sellsword 83.3, Lamplighter 84.7 (1-300), so the monsters stay as they were. The daily twist
+  "Feast of All Gods" had gone from 84% to 94%; monsters have 15% more health on that day now: 81%.)
 - [x] A shrine you can see: put the standing stone itself in the first room of a shrine floor, once you've chosen.
   (v0.45.0: `game.stone`, in the wall near where you arrive, so it's never in the way. `--mode chosen` helper.)
 - [x] Say in the character sheet what your blessings do (gift and price), not just their names. (v0.45.0: the pack's
